@@ -1,0 +1,1683 @@
+{
+  "version": 1,
+  "generatedAt": "2026-10-30",
+  "projects": [
+    {
+      "id": "screening-internal-api",
+      "title": "Screening Internal API: compliance-screening facade and legacy mainframe sanction-check gateway",
+      "oneLiner": "Spring Boot REST facade that fronts the company's sanctions/PEP screening microservices for internal consumers, and translates a legacy mainframe's fixed-width 100-byte text protocol into a time-budgeted sanction check.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the service",
+      "domain": "RegTech / compliance: sanctions and PEP screening of companies and their persons-in-charge, plus company background data, for a credit-data platform",
+      "problem": "Internal consumers needed a single, secured entry point to the screening platform (company report, background company data, and person/company screening against external sanctions/PEP vendors) instead of calling several backend microservices directly. A legacy mainframe system also needed sanction checks, but it speaks only fixed-length 100-byte plain-text records, not JSON, and has a hard response-time contract of about 3 seconds. Slow or hung downstream calls had to be kept from blocking the mainframe or exhausting request threads.",
+      "architecture": "A synchronous Spring Boot (Spring MVC, embedded Tomcat on HTTPS 8443) service that exposes 7 REST endpoints under one API path and orchestrates calls to two internal downstream services: a background-check (company/persons-in-charge data) service and a screening 'artifact' service that matches against external sanctions/PEP vendors. The company-report and mainframe sanction-check flows are strictly sequential: background data is fetched first, reshaped, then posted to the screening service, which merges it with sanctions matches into a consolidated response. For the mainframe channel, BeanIO unmarshals the 100-byte record, the call chain runs on a dedicated fixed thread pool capped with Future.get(timeout), and the consolidated response is reduced to a two-flag J/N verdict (company hit, person-in-charge hit) marshalled back into a 100-byte record. Outbound HTTP uses two separate pooled Apache HttpClient-backed RestTemplates: a default one (30s/30s) and a tightened mainframe-only one (1s connect / 3s read), so tuning one never affects the other. Security is layered: a Spring Security filter chain that permits only known paths, an MVC interceptor validating an app-key header, and a method-level permission annotation from a shared platform security library; it runs on OpenShift with mutual-TLS keystores built by init containers, Prometheus scraping and Sentry error alerting.",
+      "whatIBuilt": [
+        "REST facade with 7 endpoints: person/company screening (vendor-specific, general and combined routes), background-only internal company report, consolidated company report, mainframe sanction check, and a runtime log-level toggle",
+        "Mainframe sanction-check gateway: BeanIO fixed-length stream definition, custom J/N-to-Boolean TypeHandler, request/success/error record DTOs, and a translator that produces a 'T41000' success record with company and board-member flags or a 'T99999' error record with a 75-character truncated reason",
+        "Hit-status analyzer that collapses a full consolidated screening response into a JJ/JN/NJ/NN verdict, including an explicit compliance rule that missing person-in-charge data is reported as a positive flag rather than silently cleared",
+        "Time-budget wrapper for the mainframe path: dedicated 30-thread named daemon executor, Future.get(timeout) with cancellation and a MainframeTimeoutException mapped to the mainframe error record",
+        "Two isolated pooled HTTP clients (PoolingHttpClientConnectionManager with keep-alive, idle-connection eviction, connection-request timeout) replacing per-request socket creation, with a separate tighter pool for the mainframe route",
+        "Two-layer request security: Spring Security SecurityFilterChain with deny-by-default plus an app-key HandlerInterceptor that rejects missing, multi-valued or unknown keys, with Swagger and health probes deliberately excluded",
+        "Config-driven mainframe behaviour via @ConfigurationProperties: allowed sanction list types from GitOps env vars (with safe fallback), and a per-organisation-number mock switch defaulting to off for test environments",
+        "Global exception handling returning a uniform compliance error-record JSON shape, plus explicit Sentry capture of downstream-call failures tagged with component, endpoint and status code",
+        "Mock/test-data mode (classpath JSON fixtures) for every screening endpoint, and a servlet filter + ThreadLocal context propagating a mock flag to downstream calls",
+        "Operational tooling: Prometheus/Micrometer metrics, Actuator liveness/readiness probes, Logstash JSON logging, startup logging of resolved internal library versions, and OpenAPI/Swagger UI documentation",
+        "Design and reference documentation: two-layer security design, API-key implementation guide, endpoint catalogue, a byte-level mainframe flow document, and a fix write-up for the empty-board-members case"
+      ],
+      "tech": {
+        "languages": [
+          "Java (records, pattern-matching instanceof; JDK 21 runtime image)"
+        ],
+        "frameworks": [
+          "Spring Boot 2.x (via internal parent POM; Spring Cloud 2021.0.7 BOM)",
+          "Spring MVC",
+          "Spring Security",
+          "Spring Boot Actuator",
+          "springdoc-openapi / Swagger annotations",
+          "BeanIO 2.1.0",
+          "Jackson 2.13 (JSON, XML, JSR-310)",
+          "Lombok",
+          "Apache HttpClient (pooled)"
+        ],
+        "data": [
+          "JSON REST payloads",
+          "Fixed-length 100-byte plain-text records (BeanIO)",
+          "Classpath JSON fixtures for mock mode"
+        ],
+        "messaging": [],
+        "cloud_infra": [
+          "OpenShift / Kubernetes (Deployment, Service, re-encrypt TLS Routes, ServiceMonitor)",
+          "GitOps-managed manifests per environment",
+          "Sealed Secrets",
+          "Init containers building PKCS12 keystore / JKS truststore (openssl, keytool)",
+          "Docker",
+          "Prometheus (Micrometer registry)",
+          "Sentry (spring-boot-starter + logback 7.3.0)"
+        ],
+        "testing": [
+          "spring-boot-starter-test and Testcontainers JUnit Jupiter declared as dependencies; no test classes present in the repo",
+          "Built-in mock-data mode for manual/integration testing"
+        ],
+        "tools": [
+          "Maven (wrapper, antrun, dependency plugin)",
+          "GitLab CI (shared java-maven pipeline template, deploy to ST/TCS)",
+          "Logback + logstash-logback-encoder",
+          "IntelliJ IDEA"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "The mainframe requires an answer within about 3 seconds, but the sanction check chains two blocking downstream calls (background data, then screening) whose own socket timeouts could exceed that budget.",
+          "solution": "Moved the chain onto a dedicated fixed thread pool and capped the wait with Future.get(timeout) plus cancellation; added a separate, tightened pooled RestTemplate (1s connect / 3s read) used only when the request is the mainframe route; mapped timeouts to the mainframe's T99999 error record.",
+          "result": "The mainframe caller is released at the configured budget even if a downstream call is still hanging, and non-mainframe endpoints keep their original 30s timeouts so no previously-successful slow call was turned into a failure."
+        },
+        {
+          "problem": "Every downstream call opened a fresh socket via the default request factory, paying a full TCP+TLS handshake per request.",
+          "solution": "Introduced PoolingHttpClientConnectionManager-backed request factories with keep-alive, per-route limits, idle-connection eviction and a connection-request (pool borrow) timeout, in two isolated pools.",
+          "result": "Repeat calls to the same downstream host reuse connections instead of re-handshaking (per code comments; latency gain not measured in repo)."
+        },
+        {
+          "problem": "A legacy system that cannot speak JSON had to consume a modern JSON-based screening pipeline.",
+          "solution": "Defined the 100-byte request/success/error layouts with BeanIO's fluent StreamBuilder and annotated records, wrote a custom TypeHandler mapping single-letter yes/no (J/N) flags to Booleans, and reduced the consolidated response to a two-flag verdict.",
+          "result": "The mainframe receives a fixed-width record with company and board-member hit flags, or a fixed-width error record, with all HTTP error classes (400/4xx from downstream/500/timeout) mapped consistently."
+        },
+        {
+          "problem": "After an upstream change, companies without board members came back as 200 OK with null person blocks instead of 404, causing a NullPointerException in mapping and, worse, a risk of reporting a clean 'N' for missing data.",
+          "solution": "Made role mapping null-safe and added an explicit rule in the hit-status analyzer that empty/missing person data sets the person flag to 'J'.",
+          "result": "No crash on empty board structures and the mainframe gets a conservative positive flag, matching the compliance requirement documented in the fix write-up."
+        },
+        {
+          "problem": "Swagger UI and Kubernetes health probes must be reachable without credentials while every business endpoint requires an API key.",
+          "solution": "Split security into a Spring Security filter chain (permit known paths, deny everything else by default) and an MVC interceptor that validates a single, non-whitespace app-key against configured keys, with public paths excluded in both layers.",
+          "result": "Probes and API docs work unauthenticated, unknown paths are locked by default, and the design is documented for other developers."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "Separate RestTemplate beans and connection pools for the mainframe route vs all other endpoints",
+          "why": "Tightening timeouts for the mainframe's SLA must never change behaviour for other consumers that were not part of the latency work.",
+          "alternatives": "One shared client with tighter global timeouts; per-request timeout overrides on a single pool"
+        },
+        {
+          "choice": "Executor + Future.get(timeout) time budget around the synchronous call chain",
+          "why": "Guarantees a bounded response to the mainframe regardless of downstream socket timeouts, without rewriting the service to be reactive.",
+          "alternatives": "Rely solely on socket timeouts; Spring WebFlux/reactive client; Resilience4j TimeLimiter"
+        },
+        {
+          "choice": "BeanIO for the fixed-width wire format",
+          "why": "Declarative, annotation/builder-based fixed-length layouts with pluggable type handlers instead of hand-written substring padding.",
+          "alternatives": "Manual String.format/substring parsing; Spring Batch FixedLengthTokenizer"
+        },
+        {
+          "choice": "Mainframe-specific settings (allowed sanction lists, mock org numbers) injected from GitOps environment config with safe defaults",
+          "why": "Environment-specific behaviour changes without code changes; mock mode is off unless explicitly enabled.",
+          "alternatives": "Hard-coded lists; payload-driven selection by the mainframe"
+        },
+        {
+          "choice": "Explicit Sentry capture with tags in the global exception handler",
+          "why": "Most errors are converted into normal responses before Sentry's automatic capture would see them, so downstream failures are captured deliberately with searchable tags.",
+          "alternatives": "Rely on logback ERROR auto-capture; log-only alerting"
+        }
+      ],
+      "metrics": [
+        "7 REST endpoints (documented endpoint catalogue)",
+        "Mainframe wire format: fixed 100-byte records; success record = 8-char indicator + 2 J/N flags; error description truncated to 75 characters",
+        "Mainframe downstream client: 1,000 ms connect / 3,000 ms read; pool max 50 total / 25 per route",
+        "Default downstream client: 30,000 ms connect / 30,000 ms read; pool max 100 total / 50 per route; idle connections evicted after 30 s",
+        "Dedicated sanction-check executor: 30 fixed threads",
+        "Controller-level sanction-check budget configured at 30,000 ms in application.yml",
+        "Default 5 sanctions list types for the mainframe channel when not overridden by config",
+        "Production deployment: 1 replica, main container 50m/0.5Gi requests and 300m/1Gi limits, HTTPS 8443, liveness/readiness probes, Prometheus ServiceMonitor, Sentry trace sample rate 1.0",
+        "Approximately 3,900 lines of hand-written Java across about 40 classes"
+      ],
+      "cvBullets": [
+        "Built a Spring Boot REST facade exposing 7 secured endpoints that orchestrates background-data and sanctions/PEP screening microservices for a credit-data company's compliance platform.",
+        "Engineered a legacy-mainframe gateway that translates fixed-width 100-byte text records to and from JSON screening flows using BeanIO and a custom J/N type handler.",
+        "Enforced a hard response-time budget for mainframe sanction checks with a dedicated thread pool, Future.get timeouts and an isolated 1s/3s pooled RestTemplate, leaving other endpoints' timeouts untouched.",
+        "Replaced per-request socket creation with pooled, keep-alive Apache HttpClient connections and idle-connection eviction for all downstream service calls.",
+        "Designed two-layer API security (Spring Security deny-by-default filter chain plus app-key interceptor) that keeps Kubernetes probes and Swagger reachable without credentials.",
+        "Deployed on OpenShift via GitOps with mutual-TLS keystores built in init containers, Prometheus metrics, Actuator probes and tagged Sentry error alerting."
+      ],
+      "interviewPoints": [
+        "Why a time budget on an executor and not just socket timeouts: two sequential calls each with their own connect/read timeouts can exceed the caller's SLA; Future.get gives a single end-to-end ceiling, at the cost that the background task can keep running after the caller is answered.",
+        "Trade-off of the executor hand-off: ThreadLocal request context (the mock flag) does not propagate to pool threads, so the mainframe path passes the mock decision explicitly as a parameter.",
+        "Bulkheading by client: separate connection pools and timeouts per consumer class so a fix for one SLA cannot regress others.",
+        "Fixed-width protocol design: only one delimited token (the organisation number) is read from the 100-byte payload; country and list types are fixed server-side by config, which reduces attack surface but also makes the mainframe allowlist check effectively redundant (documented honestly in the flow doc).",
+        "Compliance-driven default: missing person-in-charge data is reported as a hit rather than clean, choosing false positives over false negatives.",
+        "Filter vs interceptor ordering in Spring: why public paths must be opened in both layers, and how anyRequest().authenticated() acts as a deny-by-default safety net.",
+        "Self-review culture: wrote endpoint and flow documentation that lists known quirks (dead request parameters, unused Bean Validation annotations, misleading log messages, a log-level endpoint without the permission layer) as a backlog.",
+        "Observability: explicit Sentry capture because handled exceptions never reach automatic capture; Prometheus metrics via Micrometer; runtime log-level switch for production debugging."
+      ],
+      "keywords": [
+        "Java",
+        "Spring Boot",
+        "Spring MVC",
+        "Spring Security",
+        "REST API",
+        "API gateway / facade",
+        "Microservices orchestration",
+        "Mainframe integration",
+        "Fixed-width file format",
+        "BeanIO",
+        "Apache HttpClient connection pooling",
+        "RestTemplate",
+        "Timeouts",
+        "ExecutorService",
+        "Bulkhead pattern",
+        "Sanctions screening",
+        "PEP screening",
+        "AML / KYC compliance",
+        "OpenShift",
+        "Kubernetes",
+        "GitOps",
+        "Sealed Secrets",
+        "Mutual TLS",
+        "Prometheus",
+        "Micrometer",
+        "Sentry",
+        "Spring Boot Actuator",
+        "OpenAPI / Swagger",
+        "GitLab CI",
+        "Maven"
+      ],
+      "toConfirm": [
+        "Period / start date: git history not accessible. Hints: mainframe-related classes carry '@since 2026' javadoc; Sentry and timeout work appear to be 2026 (per the developer's own notes).",
+        "Java version: pom sets java.version 25 but the compiler plugin targets 16 and the Docker/CI images are JDK 21; confirm which to state on the CV (JDK 21 runtime is the safest claim).",
+        "Exact Spring Boot version (inherited from an internal parent POM; Spring Cloud 2021.0.7 and the docs imply Spring Boot 2.7).",
+        "Mainframe time budget: code comments say it is kept below the mainframe's 3s contract, but application.yml sets sanction-check-timeout-ms to 30000; also two sequential calls at 1s connect + 3s read each can exceed 3s. Confirm the intended/current production value before quoting a number.",
+        "No unit/integration tests exist in src/test (test dependencies only); confirm whether testing was manual/mock-mode or done elsewhere, and do not claim automated test coverage.",
+        "Whether the mainframe sanction check is live in production and real traffic volumes/latency figures (none in repo).",
+        "Whether 'sole developer' also covers the original creation of the non-mainframe endpoints (repo cannot show authorship).",
+        "Sentry: confirm real DSNs/projects exist in all environments (code is wired; DSN comes from deployment config).",
+        "The external route for this service has no explicit router timeout annotation in the GitOps manifests; confirm whether this was addressed before quoting it as done.",
+        "Whether the shared platform permission annotation layer is active in production (its implementation is outside this repo)."
+      ]
+    },
+    {
+      "id": "screening-sat-client",
+      "title": "Screening vendor client: generated Java client library for an external sanctions/PEP watch-list API",
+      "oneLiner": "Reusable Maven library that generates a typed Spring RestTemplate client from an external sanctions/PEP screening vendor's OpenAPI spec and adds the URI handling and timeout profiles that vendor integration needs.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the library",
+      "domain": "RegTech / compliance: sanctions and PEP watch-list screening of individuals and organisations",
+      "problem": "Several screening microservices needed to call an external sanctions/PEP watch-list vendor whose REST API authenticates with a timestamped checksum passed as query parameters. Spring's standard URI building re-encodes parameters, which broke the vendor's checksum verification, and the generated client had no connect/read timeouts at all, so a hung vendor call could block a request thread indefinitely. Duplicating that client code in each consuming service would have been error-prone.",
+      "architecture": "This is a library, not a deployable service: it has no main class, Dockerfile or deployment manifests, is built with a shared GitLab 'java-library' pipeline and published to a GitLab Maven package registry, and is consumed as a dependency by two screening 'artifact' services and a shared common library. At build time, openapi-generator-maven-plugin (6.6.0, java generator, resttemplate library) produces API, model and supporting classes from the vendor's OpenAPI 3.0.1 spec, and a Maven antrun step moves the generated sources into src/main/java and the generated Markdown docs into doc/. A hand-written CustomApiClient extends the generated ApiClient as a Spring @Component: it overrides invokeAPI to build the URI with DefaultUriBuilderFactory (avoiding the encoding that breaks the checksum) and overrides buildRestTemplate to apply bounded timeouts. A ThreadLocal ScreeningClientProfile, set by the consuming controller per route, selects a tight fast-path profile (1s connect / 2s read) for the mainframe sanction-check route or a configurable generous-but-finite default (60s) for everything else; SATApiConfig exposes the generated DefaultApi as a Spring bean wired to the custom client.",
+      "whatIBuilt": [
+        "Maven build that regenerates a typed client (1 API class, 17 model classes, auth helpers) from the vendor's OpenAPI 3.0.1 spec using openapi-generator 6.6.0 with the resttemplate library",
+        "Antrun post-processing that relocates generated sources into a fixed package and generated API docs into a doc folder, plus build-helper source registration",
+        "CustomApiClient overriding invokeAPI to construct the vendor URL with DefaultUriBuilderFactory so checksum-signed query parameters are not re-encoded",
+        "Overridden buildRestTemplate that replaces the generated client's unbounded defaults with bounded connect/read timeouts and a buffering request factory",
+        "ThreadLocal ScreeningClientProfile allowing consumers to choose a tight fast-path timeout profile per inbound route, with a configurable default (external.screening-client.timeout-ms, default 60000 ms)",
+        "Spring @Configuration exposing the generated DefaultApi as an injectable bean so consuming services only autowire it",
+        "Explicit non-2xx handling that raises RestClientException when the RestTemplate error handler does not"
+      ],
+      "tech": {
+        "languages": [
+          "Java (JDK 21 build image)"
+        ],
+        "frameworks": [
+          "Spring Framework (RestTemplate, DefaultUriBuilderFactory, @Component/@Configuration)",
+          "Spring Boot (via internal parent POM)",
+          "Jackson (jackson-databind-nullable 0.2.6, jsr310 2.14.2)",
+          "Lombok",
+          "Swagger annotations 1.6.10",
+          "springdoc-openapi"
+        ],
+        "data": [
+          "JSON (vendor watch-list hits, names, addresses, identifiers, categories)"
+        ],
+        "messaging": [],
+        "cloud_infra": [
+          "GitLab Maven package registry (library distribution)"
+        ],
+        "testing": [
+          "JUnit Jupiter and Mockito declared as test dependencies; no hand-written tests in the repo (only generator-produced test stubs in build output)"
+        ],
+        "tools": [
+          "Maven",
+          "OpenAPI Generator Maven plugin 6.6.0",
+          "maven-antrun-plugin",
+          "build-helper-maven-plugin",
+          "GitLab CI (shared java-library pipeline)",
+          "IntelliJ IDEA"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "The vendor validates a checksum computed over the query parameters, and the generated client's UriComponentsBuilder-based encoding altered those parameters so authentication failed.",
+          "solution": "Overrode invokeAPI to build the URI explicitly with DefaultUriBuilderFactory and the exact parameter set, keeping encoding behaviour compatible with the vendor's checksum check.",
+          "result": "Consumers can call the vendor through the generated, typed API while authentication succeeds (per code comments)."
+        },
+        {
+          "problem": "The generated ApiClient creates a RestTemplate with no connect/read timeout, so a hung third-party call could hold a request or worker thread forever; this was identified during an investigation of gateway timeouts in a consuming service.",
+          "solution": "Overrode buildRestTemplate to apply bounded timeouts, with a ThreadLocal profile that lets the latency-critical mainframe route use 1s/2s while all other callers get a configurable finite ceiling (default 60s).",
+          "result": "No vendor call is unbounded any more, and the tight SLA path is isolated from callers that legitimately need longer."
+        },
+        {
+          "problem": "Generated code is normally hidden in target/, making it hard for consumers to read or debug and to version alongside hand-written extensions.",
+          "solution": "Used antrun to move generated sources and docs into the source tree and doc folder, then register them with build-helper.",
+          "result": "Generated models and API docs are browsable in the repository next to the custom client."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "Package the vendor client as a separate, versioned Maven library",
+          "why": "Several services call the same vendor; one shared client avoids duplicated URI/auth/timeout logic.",
+          "alternatives": "Copy generated code into each service; generate the client inside each consumer's build"
+        },
+        {
+          "choice": "Generate from the vendor's OpenAPI spec and extend, rather than hand-write the client",
+          "why": "Typed models stay aligned with the vendor contract and can be regenerated; customisation lives in a small subclass.",
+          "alternatives": "Hand-written RestTemplate/WebClient calls with manual DTOs; Feign client"
+        },
+        {
+          "choice": "ThreadLocal timeout profile chosen by the consuming controller per route",
+          "why": "The generated client builds a RestTemplate per call, so the profile can be re-checked each request without changing the generated API signatures; valid because consumers handle requests synchronously on one thread.",
+          "alternatives": "Two separate client beans; passing timeouts through every API method; a global single timeout"
+        }
+      ],
+      "metrics": [
+        "1 vendor operation (GET watch-list search) and 17 generated model classes from a 483-line OpenAPI 3.0.1 spec",
+        "Fast-path timeouts: 1,000 ms connect / 2,000 ms read",
+        "Default timeout: 60,000 ms (configurable via external.screening-client.timeout-ms)",
+        "Consumed by 3 modules in the workspace (two screening services and a shared common library)"
+      ],
+      "cvBullets": [
+        "Built a reusable Java client library for an external sanctions/PEP watch-list API by generating typed RestTemplate code from the vendor's OpenAPI spec with openapi-generator.",
+        "Fixed vendor checksum-authentication failures by overriding the generated client's URI construction with Spring's DefaultUriBuilderFactory.",
+        "Eliminated unbounded third-party HTTP calls by adding per-route timeout profiles (1s/2s fast path, configurable 60s default) via a ThreadLocal selector.",
+        "Published the client to a GitLab Maven registry through a shared CI pipeline so multiple screening microservices reuse one integration."
+      ],
+      "interviewPoints": [
+        "Generate-then-extend pattern: keep generated code regenerable and put all customisation in a subclass (CustomApiClient) and a config class.",
+        "URL encoding pitfalls with signed query strings: why UriComponentsBuilder vs DefaultUriBuilderFactory matters when a vendor hashes raw parameters.",
+        "Why missing timeouts are dangerous: an unbounded read on a shared thread pool turns one slow vendor into thread starvation and gateway timeouts upstream.",
+        "ThreadLocal trade-offs: correct only while the consumer stays synchronous; must be cleared in a finally block; breaks if work is handed to another executor.",
+        "Known improvement area: a new RestTemplate with SimpleClientHttpRequestFactory per call means no connection pooling to the vendor.",
+        "Library vs service: no runtime of its own; versioning and publishing via the Maven registry, consumed through Spring component scanning."
+      ],
+      "keywords": [
+        "Java",
+        "Spring Framework",
+        "Spring Boot",
+        "RestTemplate",
+        "OpenAPI",
+        "OpenAPI Generator",
+        "Code generation",
+        "Maven",
+        "Maven library",
+        "GitLab CI",
+        "GitLab Package Registry",
+        "REST client",
+        "Third-party API integration",
+        "Checksum authentication",
+        "URI encoding",
+        "Timeouts",
+        "ThreadLocal",
+        "Resilience",
+        "Sanctions screening",
+        "PEP screening",
+        "AML / KYC compliance",
+        "Jackson",
+        "Lombok"
+      ],
+      "toConfirm": [
+        "Period / start date: git history not accessible. Hint: the timeout profile was added during the gateway-timeout investigation (developer notes place it around 2026-10).",
+        "Whether Ved authored the original generated client and checksum fix or only the later timeout work (repo cannot show authorship).",
+        "The checksum itself (SHA-512 over credentials and timestamp) is computed in a consuming service, not in this library; describe accordingly.",
+        "No tests exist in the repo; do not claim test coverage.",
+        "Released version(s) published to the registry (pom shows 0.0.1-SNAPSHOT).",
+        "Exact Java/Spring Boot versions (inherited from an internal parent POM; CI build image is JDK 21)."
+      ]
+    },
+    {
+      "id": "screening-service-backend",
+      "title": "Sanctions & PEP Screening Backend (REST API with usage-based billing)",
+      "oneLiner": "Spring Boot REST service that screens persons and companies against sanctions and PEP lists via an external screening vendor, records every search in MongoDB and bills customers daily to a mainframe billing system over JMS.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the service",
+      "domain": "Compliance / KYC / AML: sanctions-list and Politically Exposed Person (PEP) screening, with per-request customer billing",
+      "problem": "The client's customer-facing screening web GUI needed a backend that lets an authenticated business customer check whether a person or company appears on sanctions lists (EU, UN, OFAC, HM Treasury and others) or PEP lists, using phonetic/fuzzy name matching. Screening itself is performed by an external sanctions/PEP vendor API that is token-protected, only reachable from the client's network, and whose responses need to be normalised for the GUI. Every successful request, even one with zero hits, is a billable event and must be charged to the right customer account and product (PEP vs sanction) in a mainframe billing system.",
+      "architecture": "A stateless Spring Boot (Java 21) REST API exposes a single POST screening endpoint secured by the client's internal SSO/B2B security library (session cookie or basic auth plus a customer-id header), with stateless sessions, restricted CORS and HSTS. Per request it resolves the caller's active billing account from a mainframe-account REST service, validates the request, and calls the external screening vendor's do-query API with a phonetic keyword type and a 0.8 hit-rating filter, using an OAuth2 password-grant bearer token that is refreshed automatically on HTTP 401. Vendor responses are mapped into a GUI-friendly ScreeningItems model (ISO-3166 alpha-3 country codes mapped to names) and a FetchRequestLog document per screening type is stored in MongoDB. A daily cron job (ShedLock with a MongoDB lock provider, so only one replica runs it) aggregates un-invoiced logs per customer/account/product with a MongoDB aggregation pipeline, publishes billing messages via an internal billing library over JMS (ActiveMQ client; ST environment also carries an Artemis CA bundle), and stamps the invoicing date. It runs on OpenShift via GitOps: re-encrypt TLS route, cert-manager certificates turned into PKCS12/JKS key/trust stores by init containers, actuator liveness/readiness probes and a Prometheus ServiceMonitor.",
+      "whatIBuilt": [
+        "POST screening REST endpoint (/apis/rest/screenings) with OpenAPI/Swagger documentation and a mockData flag that returns bundled vendor mock JSON so the GUI can be developed offline (the vendor API is only reachable from the client network)",
+        "Hand-written request validation (ScreeningsRequest.validateFilter): exactly one search key (name, item number or business id), non-empty screening types, isPerson required, max 12 name tokens (a vendor limit), and a rule that companies cannot be PEP-screened",
+        "Dual authentication flow in the controller supporting both SSO session principals and basic-auth A2A principals with a mandatory customer-id header",
+        "External vendor client: OAuth2 password-grant token fetch (BatchAccessToken), Apache HttpClient do-query call, case-insensitive Jackson parsing, error-to-HTTP-status translation (vendor 5xx -> 503, other non-200 -> 500) and automatic token refresh-and-retry on 401",
+        "Mainframe-account lookup client that picks the first ACTIVE account to obtain customer number and account code for billing, mapped to 503 when the upstream is unavailable",
+        "Billing persistence per screening type (separate configurable product ids for PEP and sanction) storing hit counts, search query and request id in MongoDB, including zero-hit searches",
+        "Daily billing scheduler (configurable cron + time zone, default 17:00 CET) with ShedLock MongoDB distributed lock, Mongo aggregation grouping un-invoiced requests per customer/account/product, JMS billing publication with a deterministic SHA-1 request id, and bulk invoicing-date update",
+        "Custom AOP annotations @EntryExitLogger and @LogExecutionTime with Spring AOP aspects for entry/exit and timing logs",
+        "Global RestExceptionHandler mapping domain exceptions (vendor error, upstream unavailable, bad request, auth, validation) to consistent ApiError JSON responses",
+        "Local developer setup: 'local' Spring profile with mocked SSO and mainframe-account beans, Docker Compose with MongoDB and ActiveMQ, start/stop scripts and Postman collections",
+        "Tests: JUnit 5 + Mockito controller tests, request-validation unit tests, mainframe-account client tests against MockServer (Testcontainers), and billing-scheduler tests with embedded MongoDB (Flapdoodle) / Testcontainers MongoDB",
+        "Structured JSON logging (Logstash encoder), separate audit-log appender, actuator health/metrics/Prometheus endpoints, and Sentry auto-configuration via the client's monitoring library"
+      ],
+      "tech": {
+        "languages": [
+          "Java 21"
+        ],
+        "frameworks": [
+          "Spring Boot (2.7.x line, inferred: managed by internal parent POM, javax.servlet + antMatchers + Flapdoodle spring27x)",
+          "Spring Web MVC",
+          "Spring Security",
+          "Spring Data MongoDB",
+          "Spring AOP / AspectJ",
+          "Spring Scheduling",
+          "Spring Boot Actuator",
+          "springdoc-openapi / Swagger annotations",
+          "Lombok",
+          "Jackson (jsr310)"
+        ],
+        "data": [
+          "MongoDB (billing request logs, aggregation pipelines, ShedLock lock collection)"
+        ],
+        "messaging": [
+          "JMS via spring-boot-starter-activemq / ActiveMQ client (billing messages to mainframe through an internal billing library)",
+          "ActiveMQ Artemis (ST environment carries an Artemis CA bundle; likely broker migration in progress)"
+        ],
+        "cloud_infra": [
+          "Docker (JDK 21 base image, port 8443)",
+          "OpenShift / Kubernetes Deployment, Service, Route (re-encrypt TLS)",
+          "GitOps manifests with SealedSecrets",
+          "cert-manager Certificates (1-year duration, 30-day renew-before)",
+          "Init containers building PKCS12 keystore and JKS truststore",
+          "Prometheus ServiceMonitor",
+          "GitLab CI (shared java-maven pipeline, auto-deploy main to ST)"
+        ],
+        "testing": [
+          "JUnit 5",
+          "Mockito",
+          "Spring Boot Test",
+          "Testcontainers (MongoDB, MockServer)",
+          "MockServer client",
+          "Flapdoodle embedded MongoDB",
+          "WireMock (dependency)",
+          "Postman collections"
+        ],
+        "tools": [
+          "Maven",
+          "ShedLock",
+          "Apache HttpClient 4.5",
+          "Micrometer Prometheus registry",
+          "Logstash Logback encoder",
+          "Sentry (via internal monitoring library)",
+          "Docker Compose",
+          "IntelliJ IDEA"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "The external screening vendor API is only reachable from the client's office network and OpenShift clusters, which blocked local development and GUI testing.",
+          "solution": "Added a mockData query flag and a mock client that returns a bundled sample vendor response, plus a 'local' Spring profile that mocks SSO and mainframe-account dependencies, and Docker Compose for MongoDB/ActiveMQ.",
+          "result": "The full request/billing flow can be exercised on a laptop without network access to the vendor or internal auth systems."
+        },
+        {
+          "problem": "Vendor bearer tokens expire, and a single expired token would otherwise fail every screening request.",
+          "solution": "Encapsulated token handling in a BatchAccessToken component (password grant, null/empty-token guards via Java 21 pattern-matching switch) and made the vendor client catch HTTP 401, refresh the token and replay the request.",
+          "result": "Token expiry is handled transparently inside the client instead of surfacing as user-facing errors."
+        },
+        {
+          "problem": "Billing must be accurate per customer and per product even when one request screens both PEP and sanction lists, and the daily billing run must not double-send when more than one pod is running.",
+          "solution": "Persisted one FetchRequestLog per screening type with its own product id and hit count (persons can hit PEP and sanction, companies only sanction), aggregated un-invoiced logs per customer/account/product in MongoDB, and guarded the cron job with ShedLock (MongoDB lock provider, lockAtMostFor 10m).",
+          "result": "Daily billing messages are grouped per customer/product, sent once, and every log is stamped with an invoicing date."
+        },
+        {
+          "problem": "Vendor-side errors and upstream mainframe-account failures needed to be distinguishable for the GUI and for operations.",
+          "solution": "Introduced domain exceptions (vendor exception carrying an HttpStatus, service-unavailable, bad-request, authentication) mapped centrally in a ResponseEntityExceptionHandler, plus AOP entry/exit and execution-time logging.",
+          "result": "Consistent ApiError JSON responses with 400/401/500/503 semantics and timing data in structured logs."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "MongoDB as an append-only request log for billing, with a nightly batch rather than a billing message per request.",
+          "why": "Decouples the latency-sensitive screening request from the mainframe billing system and allows grouping many searches into one billing message per customer/product per day.",
+          "alternatives": "Publishing one JMS billing message synchronously per request; relational table with a billing flag."
+        },
+        {
+          "choice": "ShedLock with a MongoDB lock provider for the scheduled billing job.",
+          "why": "Reuses the existing MongoDB, needs no extra infrastructure, and makes the job safe if the deployment is scaled beyond one replica.",
+          "alternatives": "Kubernetes CronJob; Quartz clustered scheduler; relying on single-replica deployment."
+        },
+        {
+          "choice": "Profile-based mocks (local profile) and a request-level mockData flag instead of only stubbing in tests.",
+          "why": "The vendor API and the internal SSO/mainframe-account services are not reachable from developer machines.",
+          "alternatives": "WireMock standalone stubs; VPN-only development."
+        },
+        {
+          "choice": "Hand-written, explicit validation of the screening filter instead of Bean Validation annotations.",
+          "why": "Rules are cross-field and business-specific (exactly one search key, no PEP for companies, vendor's 12-name limit) and produce specific error messages.",
+          "alternatives": "jakarta/javax Bean Validation with custom class-level constraints."
+        }
+      ],
+      "metrics": [
+        "1 public REST endpoint (POST screening) plus actuator endpoints",
+        "8 selectable screening sources in the ScreeningType enum (sanction, PEP, PEP edge, EU global, UN consolidated, OFAC, OFAC CS, HM Treasury)",
+        "Vendor query uses phonetic matching with a 0.8 keyword hit-rating filter; names limited to 12 tokens",
+        "Billing job default cron: daily at 17:00 CET (configurable; same value in ST GitOps config)",
+        "ShedLock lockAtMostFor: 10 minutes",
+        "Prod (GitOps 04-prod-tcs): 1 replica, RollingUpdate, app container 1 CPU limit / 1Gi memory, liveness/readiness probes after 35s every 5s",
+        "ST (GitOps 02-st-tcs): 1 replica, 300m CPU / 1Gi memory limit",
+        "cert-manager TLS certificates: 8760h duration, renewed 720h before expiry",
+        "~4.9k lines of Java (main + test); 6 test classes including 10 billing-scheduler tests and 5 mainframe-account client tests"
+      ],
+      "cvBullets": [
+        "Built a Java 21 / Spring Boot REST API that screens persons and companies against sanctions and PEP lists through an external screening vendor using phonetic fuzzy matching.",
+        "Implemented an OAuth2 password-grant vendor client with automatic token refresh on HTTP 401, Apache HttpClient calls and centralized error-to-status mapping (400/401/500/503).",
+        "Designed usage-based billing that logs every search per product in MongoDB and publishes daily aggregated billing messages to a mainframe system over JMS (ActiveMQ), guarded by ShedLock.",
+        "Secured the API with the client's SSO/B2B Spring Security filter (stateless sessions, CORS, HSTS) supporting both session-cookie and basic-auth A2A callers.",
+        "Enabled offline development with Spring profiles, a mock-data switch and Docker Compose (MongoDB, ActiveMQ), and covered the flow with JUnit 5, Mockito, Testcontainers and MockServer tests.",
+        "Deployed on OpenShift via GitOps (SealedSecrets, cert-manager TLS, init-container keystores, health probes, Prometheus ServiceMonitor) through a GitLab CI pipeline."
+      ],
+      "interviewPoints": [
+        "Walk through the request flow: auth principal type -> mainframe account lookup -> validation -> vendor do-query -> response mapping -> per-type billing log.",
+        "Why billing is a nightly aggregated batch (decoupling, fewer mainframe messages) and how ShedLock prevents duplicate runs across pods.",
+        "Token lifecycle for the vendor API: lazy fetch, 401-triggered refresh and replay; honest improvement: the replay is recursive with no retry cap, so a bounded retry (e.g. Resilience4j/Spring Retry) would be safer.",
+        "Honest improvement on billing: the job counts un-invoiced logs and then bulk-updates all un-invoiced logs, so requests arriving between the two steps could be marked invoiced without being billed; fix by capturing a cut-off timestamp or IDs and updating only those.",
+        "Why the vendor HTTP client lacks explicit connect/read timeouts in this version and how you would add them (related timeout/thread-pool work was done on sibling screening services).",
+        "Validation design: cross-field business rules (no PEP for companies, single search key, vendor 12-name limit) and why they are explicit code rather than annotations.",
+        "Testing strategy: unit tests for validation, MockServer/Testcontainers for HTTP dependencies, embedded/containerized MongoDB for the aggregation-based scheduler.",
+        "OpenShift TLS setup: cert-manager certificate -> init containers build PKCS12 keystore and JKS truststore -> JAVA_TOOL_OPTIONS wiring; re-encrypt route.",
+        "Messaging evolution: JMS billing via an ActiveMQ client, with ST already carrying an Artemis CA bundle (part of an AMQ-to-Artemis migration)."
+      ],
+      "keywords": [
+        "Java 21",
+        "Spring Boot",
+        "Spring Security",
+        "Spring Data MongoDB",
+        "MongoDB aggregation",
+        "REST API",
+        "Swagger",
+        "JMS",
+        "ActiveMQ",
+        "ActiveMQ Artemis",
+        "ShedLock",
+        "Spring AOP",
+        "OAuth2 password grant",
+        "Apache HttpClient",
+        "sanctions screening",
+        "PEP screening",
+        "KYC",
+        "AML",
+        "fuzzy matching",
+        "billing",
+        "mainframe integration",
+        "OpenShift",
+        "Kubernetes",
+        "GitOps",
+        "cert-manager",
+        "Prometheus",
+        "Testcontainers",
+        "MockServer",
+        "JUnit 5",
+        "GitLab CI"
+      ],
+      "toConfirm": [
+        "Period: git history not accessible. Hints: most repo files carry a Jan 2026 timestamp (possibly a clone/copy date) and application.properties was modified Sep 2026; the README mentions the vendor API, SSO and billing as already established.",
+        "Original authorship: the README is written in a team voice and a javadoc notes 'earlier we were saving billing on one product id, but now we have product ids for both PEP and SANCTION' - confirm whether you built the service from scratch or took it over and refactored/extended it (e.g. split PEP/sanction billing, vendor client, AOP logging, validation).",
+        "Spring Boot version: managed by an internal parent POM (version 0.2.14); 2.7.x is inferred from javax.servlet, antMatchers and the Flapdoodle spring27x artifact - confirm.",
+        "Messaging: confirm whether billing in prod still goes through classic ActiveMQ or has moved to Artemis (ST has an Artemis CA bundle and an explicit billing-queue env var; prod does not).",
+        "Sentry: Config imports a Sentry auto-config from the internal monitoring library - confirm it is actually enabled with a DSN in prod.",
+        "Prod deployment folder contains a bckp_deployment.yaml - confirm which is current.",
+        "Usage numbers (requests/day, customers, billing volume, latency) are not in the repo - add if you have them.",
+        "The vendor HttpClient is created per call without explicit timeouts and the 401 replay is unbounded - confirm whether this was later hardened (related 504/timeout work exists on sibling screening services)."
+      ]
+    },
+    {
+      "id": "screening-services-artifact",
+      "title": "Sanctions/PEP Screening & Company-Report Aggregation Service",
+      "oneLiner": "Spring Boot (Java 21) microservice on OpenShift that screens people and companies against sanctions, PEP and enforcement lists via two external screening vendors, and fans out whole company reports (company names, beneficial owners, persons in charge) in parallel into one consolidated compliance response.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the service",
+      "domain": "RegTech / AML-KYC compliance screening (sanctions, PEP, state-owned-entity and enforcement lists) for business-information and credit-data products",
+      "problem": "Compliance products need to screen a company and every person attached to it (beneficial owners, persons in charge, secondary and business names) against sanctions/PEP lists from two external screening vendors with different APIs, list taxonomies and failure modes. A single company report can contain many names, so sequential vendor calls were slow, and one upstream caller (a mainframe sanction-check flow) has a tight latency budget. In production the company-report endpoint started returning intermittent 504 Gateway Timeouts that only a pod restart cured.",
+      "architecture": "A stateless Spring Boot REST service (HTTPS on 8443, app-key header interceptor, OpenAPI/Swagger docs) exposing six endpoints under /apis/search: a status probe, three single-target screening endpoints, and two company-report endpoints (getCompanyReport and a mainframe-only getSanctionCheck) that share the same processing path. A routing engine (ResponseTransformer + ScreeningService) chooses vendor A only, vendor B only, or both per request based on the screening-type mix and search key, with a Spring Retry @Retryable/@Recover fallback from the primary vendor to the secondary and a request-scoped availability flag acting as a per-request circuit breaker. Company reports fan out every name and every beneficial-owner/person-in-charge item onto a dedicated ThreadPoolExecutor via CompletableFuture, re-binding request-scoped and ThreadLocal context (RequestAttributes, mock/real context, timeout profile) on each worker and merging results in deterministic original order. Outbound calls use pooled Apache HttpClient instances with two timeout profiles selected per request by a ThreadLocal: a tight 1s/2s fast path for the mainframe route and a configurable generous-but-finite profile for report traffic. It runs as a single-replica Deployment on OpenShift (GitOps-managed manifests with SealedSecrets, cert-manager certificates converted to PKCS12 by init containers, re-encrypt Route, liveness/readiness probes, Prometheus ServiceMonitor), built and deployed by a GitLab CI Maven pipeline into a JDK 21 base image, with Sentry error reporting.",
+      "whatIBuilt": [
+        "Six REST endpoints (status, vendor-specific search, general search, combined person screening, company report, mainframe sanction check) with Swagger/OpenAPI documentation and a shared exception-to-JSON error contract",
+        "Vendor routing engine that classifies screening-type mixes and search keys (name, personal ID, both) to call one or both external screening vendors and merge their results into a common screening-item model",
+        "Primary-to-secondary vendor fallback with Spring Retry @Retryable/@Recover and a request-scoped vendor-availability flag",
+        "Parallel company-report engine: CompletableFuture fan-out of company name, secondary names, business names and each beneficial-owner/person-in-charge item onto a dedicated, configurable thread pool, with explicit request-context propagation to worker threads and deterministic merge order",
+        "Dual HTTP timeout profiles (ThreadLocal-selected fast path vs bounded report path) on pooled, keep-alive Apache HttpClient instances, replacing per-call clients with no timeouts",
+        "Bounded nested-task joins and all-or-nothing error handling so a company report returns either a complete result or a proper machine-readable error, never a silent partial/empty 200",
+        "Live thread-monitor dashboard (/thread-monitor) backed by ThreadPoolExecutor beforeExecute/afterExecute hooks: per-thread state, task duration, stack traces, queue depth, idle/slow/stuck buckets and per-endpoint attribution",
+        "Built-in load-testing toolkit: in-app concurrent load driver page with server-side clamps (max 50 concurrency, 600s duration, single run, localhost-only target), a HangSimulator that redirects a sampled fraction of vendor calls to a never-answering loopback socket, and a parameterized JMeter test plan",
+        "Sentry integration with searchable tags (endpoint, requestId, timeout classification: vendor HTTP timeout vs nested-join timeout vs other error)",
+        "Externalized tuning knobs (pool size, vendor timeout, nested-join timeout, hang simulation) via Spring properties/env vars, plus GitOps OpenShift manifests and a Route haproxy timeout annotation for ST/AT",
+        "Engineering documentation: endpoint reference, screening-list taxonomy, dated incident observation write-ups and a thread-pool load-test runbook"
+      ],
+      "tech": {
+        "languages": [
+          "Java 21",
+          "YAML",
+          "HTML/CSS/JavaScript (static dashboards)"
+        ],
+        "frameworks": [
+          "Spring Boot (2.x line via client parent POM, javax.servlet)",
+          "Spring Web MVC",
+          "Spring Retry",
+          "Spring AOP / AspectJ",
+          "Spring Boot Actuator",
+          "springdoc-openapi / Swagger annotations",
+          "Lombok",
+          "Jackson"
+        ],
+        "data": [
+          "JSON request/response DTOs from a shared internal common library",
+          "Request-scoped in-memory aggregation (no database used by this service's code)"
+        ],
+        "messaging": [],
+        "cloud_infra": [
+          "OpenShift (Deployment, Service, Route with re-encrypt TLS, ServiceAccount)",
+          "GitOps-managed manifests per environment (ST/AT/PROD)",
+          "Bitnami SealedSecrets",
+          "cert-manager Certificates",
+          "Init containers converting PEM to PKCS12 keystores (openssl)",
+          "Docker (JDK 21 base image)",
+          "GitLab CI (shared java-maven pipeline)",
+          "Prometheus ServiceMonitor / Micrometer",
+          "Sentry"
+        ],
+        "testing": [
+          "Apache JMeter load-test plan",
+          "In-app load-test driver + HangSimulator fault injection",
+          "Postman collections",
+          "Test dependencies declared (spring-boot-starter-test, JUnit 5, WireMock, MockServer) but no src/test sources present"
+        ],
+        "tools": [
+          "Maven",
+          "Apache HttpClient 4.5 (pooled connection manager)",
+          "Logback + logstash-logback-encoder (JSON logs)",
+          "Jolokia / Actuator endpoints",
+          "IntelliJ IDEA",
+          "Docker Compose (local dev)"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "PROD-only intermittent 504 Gateway Timeouts on getCompanyReport; logs stopped right after dispatching work to the worker pool and only a pod restart helped; AT and local runs with PROD config could not reproduce it.",
+          "solution": "Traced it to a fixed 20-thread pool with an unbounded queue whose workers called vendor HTTP clients configured with infinite (0) connect/read timeouts; each rare vendor hang permanently stranded one thread until the pool was exhausted. Introduced a generous-but-finite, externally configurable timeout (default 60s) for the report path while leaving the mainframe fast path (1s/2s) untouched, and rejected 'recycle the pool per request' because threads blocked in native socket reads cannot be interrupted and would leak without bound.",
+          "result": "Vendor hangs can no longer permanently remove worker threads; the timeout is tunable per environment without a code change."
+        },
+        {
+          "problem": "While validating the timeout fix under real concurrent load, requests still hung forever even with fast, healthy vendors.",
+          "solution": "Captured a stack trace during a local load test and identified a recursive self-submission deadlock: tasks on the pool fan sub-tasks back onto the same pool and block on CompletableFuture.join() with no timeout. Replaced it with a bounded future.get(task-join-timeout) (default 120s, deliberately above the 60s leaf timeout) and made the pool size configurable.",
+          "result": "Permanent deadlock became a bounded, recoverable failure; per the runbook, a load test at concurrency 50 that failed with pool-size 40 ran cleanly with pool-size 300 because the workload is I/O-bound."
+        },
+        {
+          "problem": "Failures inside the company-report fan-out were swallowed and returned as HTTP 200 with an empty or partial report, with no error signal to callers.",
+          "solution": "Implemented all-or-nothing handling for getCompanyReport only (gated by the fast-path flag so the mainframe route is unchanged), rethrowing as the existing domain exception so the existing error-JSON contract is reused; verified the upstream caller already parses that shape and surfaces the real status code.",
+          "result": "getCompanyReport now returns either a complete report or a correctly coded, machine-readable error (end-to-end 504 with root cause) rather than silent partial data."
+        },
+        {
+          "problem": "Long-running requests received the OpenShift router's generic HTML 504 page instead of the application's JSON error, because no Route had a haproxy timeout and the router default (commonly ~30s) was shorter than the app's own timeouts.",
+          "solution": "Added a haproxy.router.openshift.io/timeout annotation (70s, above the 60s vendor timeout) to the service's Route via GitOps, scoped to test environments first.",
+          "result": "The app's own bounded timeout can fire and return JSON before the router cuts the connection (applied in AT; see toConfirm for ST/PROD status)."
+        },
+        {
+          "problem": "A vendor hang could not be reproduced on demand in AT or locally, so the fixes could not be validated.",
+          "solution": "Built a HangSimulator (loopback socket that accepts and never answers, enabled only by property and never on the mainframe path), an in-app load-driver page and a JMeter plan, all paired with a live thread-monitor dashboard showing idle/slow/stuck threads per endpoint.",
+          "result": "Fixes were validated under controlled concurrency and forced hangs, and pool sizing became an empirical, documented procedure (runbook)."
+        },
+        {
+          "problem": "The mainframe sanction-check flow occasionally timed out while identical requests later completed in about half a second.",
+          "solution": "Reconstructed a per-branch timeline from logs: primary-vendor socket timeout plus a business error, single-attempt fallback to the secondary vendor and a stale-token refresh added serial latency; disproved an initial data-format hypothesis with a controlled re-run.",
+          "result": "Documented that worst-case latency (~5s observed) was driven by live vendor behaviour, with recommendations to align budgets with the mainframe's client timeout."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "Bound the leaf HTTP timeout (generous but finite) instead of recycling or killing pool threads",
+          "why": "Threads blocked in a classic blocking socket read cannot be interrupted; only a socket timeout reliably returns them to the pool, and recycling would leak OS threads toward OOM.",
+          "alternatives": "Recreate the executor per request; Thread.interrupt()/shutdownNow(); short 1-2s timeouts everywhere (would break legitimately large reports)"
+        },
+        {
+          "choice": "Two timeout profiles selected per request via a ThreadLocal (fast path for the mainframe route, bounded generous path for reports), propagated explicitly to worker threads",
+          "why": "The mainframe caller needs a tight budget while company reports can legitimately be slow; one shared code path with a per-request profile avoids duplicating the screening engine.",
+          "alternatives": "Separate client beans/services per endpoint; one global timeout"
+        },
+        {
+          "choice": "Parallel fan-out with CompletableFuture on a dedicated executor, merging results in original order",
+          "why": "A report's latency becomes that of its slowest lookup rather than the sum of all lookups, while output stays identical to the earlier sequential implementation.",
+          "alternatives": "Keep sequential processing; CompletableFuture.allOf with completion-order callbacks; @Async on the common pool"
+        },
+        {
+          "choice": "Make pool size configurable and size it empirically from load tests rather than by CPU-bound rules of thumb",
+          "why": "The workload is I/O-bound (threads mostly wait on vendors or joins), so a large pool costs little CPU; testing showed 300 handled what 40 could not.",
+          "alternatives": "Keep a hardcoded 20; size by CPU cores; immediately scale out with more replicas/HPA (recommended as the long-term lever)"
+        },
+        {
+          "choice": "All-or-nothing errors for getCompanyReport, reusing the existing error-JSON contract",
+          "why": "Compliance callers must never treat an incomplete screening as clean; reusing the existing wrapper avoided changes in any other service.",
+          "alternatives": "Return partial results with per-item error flags; introduce a new error DTO"
+        },
+        {
+          "choice": "Build observability and load tooling into the service itself (thread-monitor page, load driver, HangSimulator) with hard safety limits",
+          "why": "No extra installs needed in restricted environments, and fault injection is impossible on the mainframe path and off by default everywhere.",
+          "alternatives": "External APM only; standalone JMeter only (also provided)"
+        }
+      ],
+      "metrics": [
+        "6 REST endpoints under /apis/search plus internal thread-monitor and load-test control endpoints",
+        "Roughly 9,300 lines of Java source in src/main",
+        "Fast-path (mainframe) vendor timeouts: 1,000 ms connect / 2,000 ms read",
+        "Report-path vendor timeout: 60,000 ms default (configurable); nested task-join timeout: 120,000 ms default",
+        "Company-report worker pool: originally hardcoded 20 threads, now configurable (current config default 300)",
+        "Outbound HTTP connection pool: max 50 total / 25 per route, idle eviction after 30 s",
+        "Load driver clamps: max 50 concurrent requests, max 600 s duration, 180 s client-side request timeout",
+        "OpenShift Route haproxy timeout annotation: 70 s",
+        "PROD and ST deployment: 1 replica, main container CPU limit 300m, memory limit 1Gi",
+        "Runbook-documented load test: concurrency 50 failed at pool-size 40 and succeeded at pool-size 300",
+        "Mainframe sanction-check investigation: ~4.9 s worst observed end-to-end vs 519 ms in a clean re-run"
+      ],
+      "cvBullets": [
+        "Built a Java 21 / Spring Boot sanctions and PEP screening microservice on OpenShift that routes each request across two external screening vendors with Spring Retry-based fallback and merges results into one compliance model.",
+        "Parallelized company-report screening with CompletableFuture fan-out on a dedicated ThreadPoolExecutor, propagating request-scoped and ThreadLocal context to workers while preserving deterministic output order.",
+        "Diagnosed a production-only 504 outage to infinite vendor HTTP timeouts and a recursive thread-pool self-submission deadlock, fixing both with configurable bounded timeouts and bounded joins on pooled Apache HttpClient connections.",
+        "Created in-app reliability tooling (live thread-pool dashboard, load driver, socket-level hang simulator) plus a JMeter plan to reproduce vendor hangs on demand and size the pool empirically.",
+        "Hardened failure handling with all-or-nothing JSON errors, Sentry tagging by timeout type, and an OpenShift Route haproxy timeout so callers receive machine-readable errors instead of router HTML pages.",
+        "Delivered the service end to end through GitLab CI, Docker and GitOps manifests with SealedSecrets, cert-manager TLS, Actuator probes and Prometheus monitoring."
+      ],
+      "interviewPoints": [
+        "Walk through the PROD-only 504: why the symptom needed real traffic volume over time (cumulative thread stranding) and why AT never reproduced it",
+        "Why you cannot recover a thread blocked in a blocking socket read with interrupt/shutdownNow, and why per-request pool recycling would have made things worse",
+        "Recursive self-submission deadlock on a fixed pool: how it was found from a stack trace under load, and why it can occur with perfectly healthy vendors",
+        "Choosing timeout layering: 2s fast path, 60s vendor, 120s nested join, 70s router; and why the join timeout must exceed the leaf timeout",
+        "I/O-bound vs CPU-bound pool sizing: the initial assumption, the test that corrected it, and the real next ceilings (HTTP connection pool, memory, vendor capacity, horizontal scaling)",
+        "ThreadLocal and request-scope propagation to pooled threads, and the silent-fallback risk if one piece of context is missed",
+        "Designing safe fault injection (HangSimulator) that is structurally impossible on the latency-critical path",
+        "Known remaining gaps and the prioritized roadmap: bounded queue with fail-fast, scale out, non-blocking composition, circuit breaker toward vendors"
+      ],
+      "keywords": [
+        "Java 21",
+        "Spring Boot",
+        "Spring Retry",
+        "Spring AOP",
+        "REST API",
+        "OpenAPI",
+        "CompletableFuture",
+        "ThreadPoolExecutor",
+        "concurrency",
+        "deadlock",
+        "timeouts",
+        "Apache HttpClient",
+        "connection pooling",
+        "ThreadLocal",
+        "OpenShift",
+        "GitOps",
+        "SealedSecrets",
+        "cert-manager",
+        "GitLab CI",
+        "Docker",
+        "Prometheus",
+        "Micrometer",
+        "Sentry",
+        "JMeter",
+        "load testing",
+        "fault injection",
+        "observability",
+        "sanctions screening",
+        "PEP",
+        "AML/KYC"
+      ],
+      "toConfirm": [
+        "Period: git history not accessible. Date hints: main application class file dated 2025-05; Postman collections dated 2025-04; endpoint docs 2026-09; observation write-ups dated 2026-09-01, 2026-10-09 and 2026-10-14; fixes implemented 2026-10-12 to 2026-10-14",
+        "Exact Spring Boot version (inherited from the client's internal parent POM; a pom comment says Spring Boot 2.x / javax.servlet) and that Java 21 is the runtime (Dockerfile base image and IDE language level say JDK 21)",
+        "Whether the 2026-10 fixes (bounded timeouts, bounded joins, all-or-nothing errors, configurable pool, Sentry) are deployed to PROD; the runbook says they were uncommitted in the working tree at time of writing",
+        "Final pool-size default: docs say default 20 with 40 chosen on 2026-10-14, but current application.yml and code default to 300; confirm the value used in each environment",
+        "Route haproxy timeout: present in AT; in ST it is currently commented out; not applied in PROD; confirm intended state",
+        "Sentry DSNs: real Sentry projects may still need to be created (environment names are configured for AT/PROD)",
+        "Whether sole-developer ownership covers the original build of the service or primarily its later evolution (parallelization refactor and 2026 reliability work)",
+        "No automated tests exist under src/test despite test dependencies; confirm whether testing was manual/Postman/JMeter only",
+        "Business impact numbers (request volumes, latency improvement from parallelization, incident frequency before/after) are not recorded in the repo",
+        "Whether the parallel fan-out refactor (previously fully sequential) was your work and when it shipped"
+      ]
+    },
+    {
+      "id": "screening-services-artifact-v1",
+      "title": "Screening Service v1 (Single-Target Sanctions/PEP Search API)",
+      "oneLiner": "Leaner, self-contained Spring Boot (Java 21) sibling of the screening service exposing the v1 single-target person/company sanctions and PEP search API over two external screening vendors, deployed separately on OpenShift.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the service",
+      "domain": "RegTech / AML-KYC compliance screening (sanctions, PEP, state-owned-entity and enforcement lists)",
+      "problem": "Consumers needed a stable API to screen a single person or company against sanctions and PEP lists without depending on the company-report features of the main screening service. The two external vendors use different request formats, list taxonomies, ID types and country codes, so results had to be normalized into one response model. Likely kept as a separate deployable so the v1 API contract stays stable while the main service evolves (inference).",
+      "architecture": "A stateless Spring Boot REST service (HTTPS 8443, app-key header interceptor, springdoc OpenAPI) with three endpoints under /apis/search: status, a vendor-specific search, and a general screening search. Unlike the main service it carries its own local DTOs, validators and mappers instead of the shared common library, and has no company-report fan-out or thread pool; each request runs synchronously on the servlet thread. A ResponseTransformer/ScreeningService routing layer calls the primary vendor (via an internal vendor client library) with a Spring Retry @Retryable/@Recover fallback to the secondary vendor; mappers translate vendor list groupings, ID types and ISO 3166 alpha-3 country codes into a common screening-item model. Cross-cutting logging uses custom AOP annotations (@LogExecutionTime, @EntryExitLogger). It is deployed as its own single-replica OpenShift Deployment via GitOps (SealedSecrets, cert-manager TLS, re-encrypt Route, probes, Prometheus ServiceMonitor) through a GitLab CI Maven pipeline.",
+      "whatIBuilt": [
+        "Three REST endpoints (status, vendor-specific search, general person/company screening) with Swagger/OpenAPI documentation",
+        "Self-contained request/response model: screening request, filter and name-filter DTOs, screening-type enum, vendor request/response DTOs and response wrappers",
+        "Validation layer (filter, payload-field, single-search and screening-type-flag validators) with an optional validation switch per request",
+        "Vendor result normalization: vendor list-group and sanction-list mapping, ID-type mapping, ISO 3166 alpha-3 country mapping and screening-item mapping into one response",
+        "Primary-to-secondary vendor fallback using Spring Retry @Retryable/@Recover with a token-based client for the secondary vendor",
+        "Custom AOP aspects for method entry/exit and execution-time logging",
+        "Centralized exception handling (@ControllerAdvice) returning a consistent compliance error record",
+        "Containerization and GitOps deployment to OpenShift ST/AT/PROD with sealed secrets, TLS and Prometheus scraping"
+      ],
+      "tech": {
+        "languages": [
+          "Java 21",
+          "YAML"
+        ],
+        "frameworks": [
+          "Spring Boot (2.x line via client parent POM)",
+          "Spring Web MVC",
+          "Spring Retry",
+          "Spring AOP / AspectJ",
+          "Spring Boot Actuator",
+          "springdoc-openapi / Swagger annotations",
+          "Lombok",
+          "Jackson"
+        ],
+        "data": [
+          "JSON DTOs (local copies, not the shared library)",
+          "No database used by this service's code"
+        ],
+        "messaging": [],
+        "cloud_infra": [
+          "OpenShift (Deployment, Service, re-encrypt Route)",
+          "GitOps-managed manifests (ST/AT/PROD)",
+          "Bitnami SealedSecrets",
+          "cert-manager Certificates",
+          "Init containers building PKCS12 keystores",
+          "Docker (JDK 21 base image)",
+          "GitLab CI (shared java-maven pipeline)",
+          "Prometheus ServiceMonitor / Micrometer"
+        ],
+        "testing": [
+          "Test dependencies declared (spring-boot-starter-test, JUnit 5, WireMock, MockServer) but no src/test sources present"
+        ],
+        "tools": [
+          "Maven",
+          "Apache HttpClient 4.5",
+          "Logback + logstash-logback-encoder",
+          "Docker Compose (local dev)",
+          "IntelliJ IDEA"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "Two external vendors return results in different shapes, list groupings, ID-type codes and country-code formats.",
+          "solution": "Wrote dedicated mappers (list-group and sanction-list maps, ID-type mapping, ISO 3166 alpha-3 country mapping, screening-item mapping) that normalize both vendors into one response model.",
+          "result": "Consumers receive a single, vendor-agnostic screening response regardless of which vendor answered."
+        },
+        {
+          "problem": "The primary vendor can fail or return business errors inside an HTTP 200.",
+          "solution": "Treated an error payload as a failure and used Spring Retry @Retryable(maxAttempts = 1) with an @Recover method that rebuilds the request for the secondary vendor.",
+          "result": "Searches degrade to the secondary vendor instead of failing outright."
+        },
+        {
+          "problem": "Keeping a stable v1 API while the main screening service evolved with shared-library DTOs and new company-report features.",
+          "solution": "Kept v1 self-contained with local DTOs, validators and constants and a separately deployed OpenShift workload.",
+          "result": "v1 consumers are insulated from changes in the main service (likely rationale; see toConfirm)."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "Self-contained module with local DTOs/validators instead of the shared common library",
+          "why": "Likely to freeze the v1 contract and avoid coupling to shared-library changes made for the main service (inference).",
+          "alternatives": "Depend on the shared common library like the main service; serve v1 routes from the main service"
+        },
+        {
+          "choice": "Synchronous per-request processing on the servlet thread",
+          "why": "Each request screens exactly one target, so there is nothing to fan out and no benefit from a worker pool.",
+          "alternatives": "Dedicated executor / async processing"
+        },
+        {
+          "choice": "Annotation-driven AOP for entry/exit and execution-time logging",
+          "why": "Keeps timing and tracing concerns out of business code and consistent across mappers and services.",
+          "alternatives": "Manual logging in each method; external APM only"
+        }
+      ],
+      "metrics": [
+        "3 REST endpoints under /apis/search (status, vendor-specific search, general screening search)",
+        "Roughly 11,000 lines of Java source in src/main",
+        "PROD and ST deployment: 1 replica, main container CPU limit 300m, memory limit 1Gi"
+      ],
+      "cvBullets": [
+        "Built a self-contained Java 21 / Spring Boot v1 screening API that searches a single person or company against sanctions and PEP lists across two external vendors.",
+        "Normalized heterogeneous vendor responses into one model with custom mappers for list groupings, ID types and ISO 3166 alpha-3 country codes.",
+        "Implemented vendor failover with Spring Retry @Retryable/@Recover, request validation and centralized @ControllerAdvice error handling.",
+        "Added annotation-driven Spring AOP aspects for entry/exit and execution-time logging across services and mappers.",
+        "Deployed the service independently to OpenShift ST/AT/PROD via GitLab CI, Docker and GitOps manifests with SealedSecrets, cert-manager TLS and Prometheus monitoring."
+      ],
+      "interviewPoints": [
+        "Why a separate v1 deployable instead of versioned routes in one service, and the trade-off of duplicated code",
+        "How vendor taxonomies (sanction lists, PEP, SOE, enforcement) are mapped to a unified screening-type model",
+        "Using @Retryable(maxAttempts = 1) + @Recover as a typed fallback rather than a true retry policy",
+        "What v1 lacks compared with the main service (no outbound timeouts or connection pooling, per-call HTTP client) and how that was later improved in the main service"
+      ],
+      "keywords": [
+        "Java 21",
+        "Spring Boot",
+        "Spring Retry",
+        "Spring AOP",
+        "AspectJ",
+        "REST API",
+        "OpenAPI",
+        "Swagger",
+        "ControllerAdvice",
+        "Apache HttpClient",
+        "OpenShift",
+        "GitOps",
+        "SealedSecrets",
+        "cert-manager",
+        "GitLab CI",
+        "Docker",
+        "Prometheus",
+        "Micrometer",
+        "sanctions screening",
+        "PEP",
+        "AML/KYC",
+        "data mapping",
+        "API versioning"
+      ],
+      "toConfirm": [
+        "Period: git history not accessible. Date hints: main application class and controller files dated 2025-11-18; application.yml and mappers dated 2025-12-29; Swagger interface updated 2026-05-07",
+        "Exact Spring Boot version (inherited from the client's internal parent POM) and Java 21 runtime (JDK 21 base image)",
+        "Actual reason v1 exists as a separate service and who its consumers are (README is the default GitLab template; rationale above is inferred)",
+        "Whether v1 predates the main service or was split out from it, and whether you built it from scratch",
+        "No automated tests under src/test; confirm testing approach",
+        "v1 still creates a new HTTP client per vendor call with no explicit timeouts; confirm whether a fix is planned"
+      ]
+    },
+    {
+      "id": "screening-services-bgc",
+      "title": "Background-Check (BGC) Data Aggregation & KYC Deduplication Service",
+      "oneLiner": "Java 21 / Spring Boot microservice on OpenShift that aggregates company, beneficial-owner and person-in-charge data for KYC/sanction screening, merges and de-duplicates people across sources with a 3-tier identity-resolution engine, and serves it both as low-latency REST and as an S3-driven Excel batch pipeline.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the service",
+      "domain": "RegTech / KYC & AML compliance screening (background checks on companies, board members and beneficial owners)",
+      "problem": "Compliance screening needs a single, clean view of who runs and owns a company, but the underlying data comes from separate upstream sources (company info, person-in-charge/board roles, beneficial owners) with different shapes, API versions and gaps such as missing national IDs or dates of birth. The same person often appears in several sources and must be merged without ever merging two legally distinct people. The data is needed both interactively by a mainframe sanction-check flow under a tight ~3-second SLA, and in bulk by business users who drop Excel files of company IDs for offline background checks.",
+      "architecture": "A Spring Boot service (Java 21, Spring Boot 2.x via the client's shared parent POM) exposes REST endpoints (status, processRequests, getSanctionCheck) protected by an API-key HandlerInterceptor and documented with springdoc/OpenAPI. For each request the service fans out up to four independent lookups (company info, beneficial owner, person-in-charge existence filter, person-in-charge) to an internal company/ownership data platform as CompletableFutures on a dedicated fixed thread pool, using pooled keep-alive RestTemplates with two timeout profiles (tight interactive vs. generous batch) selected per task via a ThreadLocal context. Results are routed through a JSON (Jackson JsonNode) merge pipeline: org-number grouping, a 3-tier identity match (ID, name+DOB, name-only), field-level merge with role concatenation, and a two-pass 'sweeper' that removes leftover fragments, then a sorted response. A Spring @Scheduled cron job (pausable by config) polls an S3-compatible object store for input Excel files, processes IDs in chunks, writes the result workbook (Apache POI SXSSF streaming) plus optimized/detailed compliance reports back to S3, and archives the input with a TTL. It runs on OpenShift via GitOps manifests (Deployment with keystore/truststore-building init containers, re-encrypt Route, cert-manager Certificate, SealedSecrets, Prometheus ServiceMonitor) and is built by a GitLab CI pipeline into a JDK 21 container image.",
+      "whatIBuilt": [
+        "REST API (processRequests, getSanctionCheck, status) with a selectable data scope (output_0..3: company only, +beneficial owners, +persons-in-charge, or all) consumed by the internal mainframe sanction-check facade",
+        "Concurrent lookup orchestration: up to 4 upstream calls per request fanned out with CompletableFuture on a dedicated 'bgc-lookup' fixed thread pool, with exception unwrapping so CompletionException doesn't bypass the global error handler",
+        "Pooled Apache HttpClient-backed RestTemplates (max 50 total / 25 per route, idle eviction) with separate interactive (1s connect / 2s read) and batch (10s/10s) timeout profiles, chosen per task via a ThreadLocal context set/cleared in try/finally",
+        "KYC merge & deduplication engine: org-number grouping (O(n) map instead of O(n^2) pairwise), 3-tier composite-key identity resolution (national ID with country-prefix stripping, normalized name + DOB, name-only), role concatenation, PII-safe base-node cross-population, and a two-pass duplicate sweeper",
+        "Handling for API version differences (a V2 person-in-charge endpoint without date of birth) via a controlled 'forgiving' Tier-2 match, plus an optional strict-role-separation feature flag",
+        "Sanction-check-only bypass so companies with no registered board members/owners are returned as company 'shells' instead of being dropped (fixing empty/404 responses to the mainframe flow) without changing the stricter processRequests path",
+        "S3 batch pipeline: cron-scheduled, pausable job that lists input Excel files, parses business IDs, processes them in chunks, generates styled Excel output with Apache POI SXSSF streaming, writes optimized and detailed compliance reports, and archives inputs with S3 object expiry (TTL)",
+        "Mock-data mode with bundled JSON fixtures for company and person-in-charge responses, plus a local MinIO docker-compose setup for S3 development",
+        "Global @RestControllerAdvice error handling returning a uniform response wrapper, with explicit Sentry capture and tags on IO/timeout-type failures",
+        "Observability and ops: Spring Boot Actuator liveness/readiness probes, Prometheus metrics via Micrometer, structured JSON logging (logstash-logback-encoder), and OpenShift GitOps manifests for ST and PROD",
+        "Design and review documentation: orchestration/routing, structural data mapping, identity-resolution design, a scenario-based dedup test plan, an endpoint reference, and a thread-safety/data-integrity review of the S3 batch pipeline"
+      ],
+      "tech": {
+        "languages": [
+          "Java 21",
+          "YAML",
+          "JSON"
+        ],
+        "frameworks": [
+          "Spring Boot 2.x (Web, Actuator, Scheduling, AOP/spring-aspects)",
+          "springdoc-openapi / Swagger annotations",
+          "Lombok",
+          "Jackson (databind, JSR-310, XML)"
+        ],
+        "data": [
+          "Apache POI 5.2 (XSSF/SXSSF streaming Excel)",
+          "Jackson JsonNode tree processing",
+          "org.json / json-simple",
+          "S3-compatible object storage (AWS SDK v2 S3 client)",
+          "MinIO (local dev)"
+        ],
+        "messaging": [],
+        "cloud_infra": [
+          "Red Hat OpenShift",
+          "GitOps (Kubernetes manifests: Deployment, Service, Route with re-encrypt TLS, ConfigMaps, SealedSecrets, ServiceAccount)",
+          "cert-manager Certificate + init containers building keystores/truststores",
+          "Docker (JDK 21 base image)",
+          "GitLab CI (shared java-maven pipeline, auto-deploy to ST)",
+          "Prometheus ServiceMonitor / Micrometer",
+          "Sentry"
+        ],
+        "testing": [
+          "JUnit 4 + SpringRunner",
+          "Spring Boot Test / MockMvc / @MockBean",
+          "Mockito",
+          "Testcontainers (BOM, junit-jupiter)",
+          "Postman collections",
+          "Scenario-based JSON test plans for the dedup engine"
+        ],
+        "tools": [
+          "Maven",
+          "IntelliJ IDEA",
+          "Docker Compose",
+          "Postman",
+          "logstash-logback-encoder",
+          "Apache HttpClient connection pooling"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "The mainframe sanction-check flow has a ~3s SLA, but a single lookup could chain up to 4 sequential blocking upstream HTTP calls, each on a brand-new non-pooled RestTemplate with 10s connect and 10s read timeouts.",
+          "solution": "Fanned the independent lookups out concurrently with CompletableFuture on a dedicated fixed thread pool, replaced per-call RestTemplates with pooled keep-alive clients, and tightened interactive timeouts to 1s/2s while keeping a separate 10s/10s profile for batch, selected per task via a ThreadLocal.",
+          "result": "Request latency is bounded by the slowest single lookup instead of the sum of up to four, and batch jobs keep their generous timeouts without affecting interactive callers (latency figures TO CONFIRM)."
+        },
+        {
+          "problem": "The same person appears in person-in-charge and beneficial-owner sources with missing IDs, missing or differently formatted dates of birth, and name-order differences; over-merging could combine legally distinct people (e.g. family members).",
+          "solution": "Designed a 3-tier composite-key identity resolution scoped to the organization number (ID -> normalized name + DOB -> name-only), with country-prefix ID stripping, name reordering, role concatenation, explicit field-wiping to prevent PII leaking between people sharing a company base node, and a two-pass sweeper for leftover fragments. Deliberately kept matching structural (not fuzzy) and documented the accepted duplicate cases.",
+          "result": "Deterministic, explainable merging that errs on the side of keeping people separate, validated against a documented scenario test suite."
+        },
+        {
+          "problem": "A newer V2 person-in-charge API dropped date of birth, which would have broken every Tier-2 (name + DOB) merge.",
+          "solution": "Introduced a controlled 'forgiving' Tier-2: when the person-in-charge DOB is blank, the date check is bypassed and the match falls back to org + exact normalized name; a populated DOB keeps the strict rule.",
+          "result": "Merging continued to work across V1 and V2 payloads, covered by dedicated V2 test scenarios."
+        },
+        {
+          "problem": "Companies with no registered board members or owners were discarded by the merge loop and sweeper, so the sanction-check endpoint returned empty arrays / 404 to the mainframe facade.",
+          "solution": "Added an isSanctionCheck flag cascaded through the merge engine and sweeper so pure company 'shell' nodes are preserved only on the sanction-check path.",
+          "result": "Sanction checks return the company record instead of an empty response, with the stricter processRequests path left unchanged (backward compatible)."
+        },
+        {
+          "problem": "Needed assurance that the S3 batch pipeline could not corrupt or half-write output or lose input files when run on a schedule.",
+          "solution": "Performed an end-to-end thread-safety and data-integrity review (synchronized file lifecycle, sequential chunk loop, read-only shared ID lists, ThreadLocal cleanup, fresh SXSSF workbook per call, archive-only-on-success).",
+          "result": "Confirmed no collisions or partial outputs; identified a 'poison file' gap (one permanently failing file blocks the rest of the batch), proposed per-file isolation, and recorded the business owner's decision to defer it."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "CompletableFuture fan-out on a dedicated fixed thread pool (30 named daemon threads) instead of the common ForkJoinPool or sequential calls",
+          "why": "Upstream calls are blocking I/O; a dedicated, named pool isolates them from other work, is visible in thread dumps, and lets independent lookups run in parallel to fit the mainframe SLA.",
+          "alternatives": "Sequential calls (too slow), ForkJoinPool.commonPool (shared, unsuitable for blocking I/O), reactive WebClient (larger rewrite on a Spring Boot 2.x / servlet stack)"
+        },
+        {
+          "choice": "Two pooled RestTemplate beans (interactive vs. batch) selected via a ThreadLocal set inside each async task",
+          "why": "Interactive callers need tight timeouts; bulk batch chunks are legitimately slower and must not be cut off. Setting the context inside the task (not the caller thread) and clearing it in finally avoids leaks across reused pool threads.",
+          "alternatives": "One shared timeout (either too slow for interactive or too strict for batch), passing a client parameter through every layer (more invasive)"
+        },
+        {
+          "choice": "Deterministic, org-scoped structural matching rather than fuzzy matching",
+          "why": "In compliance data a false merge of two different people is worse than a visible duplicate; exact composite keys are explainable and auditable.",
+          "alternatives": "Fuzzy name matching (Levenshtein/Jaro-Winkler), explicitly documented as out of scope"
+        },
+        {
+          "choice": "Feature flags for behavior changes (strict-role-separation, isSanctionCheck path flag, batch pause switch via environment)",
+          "why": "Allows risky merge-behavior changes and batch processing to be toggled per environment without redeploying code, and keeps fixes scoped to a single endpoint.",
+          "alternatives": "Hard-coded behavior or separate code paths per caller"
+        },
+        {
+          "choice": "Apache POI SXSSF streaming workbooks for Excel output",
+          "why": "Streaming keeps memory bounded when writing large result sheets, and a fresh workbook per call has no shared state.",
+          "alternatives": "In-memory XSSFWorkbook (higher heap use), CSV output (loses the formatted business-facing report)"
+        }
+      ],
+      "metrics": [
+        "Up to 4 upstream lookups per request executed concurrently instead of sequentially (code)",
+        "Interactive upstream timeouts tightened from 10s/10s to 1s connect / 2s read; batch profile kept at 10s/10s (application.yml)",
+        "HTTP connection pool: 50 max total, 25 per route, 30s idle eviction (REST client configuration)",
+        "Dedicated lookup thread pool of 30 threads (BgcLookupExecutorConfig)",
+        "4 selectable data scopes (output_0..3) shared by the REST API and the batch pipeline",
+        "3-tier identity-resolution hierarchy (ID, name + DOB, name-only)",
+        "S3 batch scheduler default cron every minute; archived/output objects expire after 30 days (TTL) in ST/PROD config",
+        "PROD deployment: 1 replica, app container 50m CPU / 5Gi memory requests, 300m CPU / 10Gi memory limits (GitOps)",
+        "ST deployment: 1 replica, 4Gi memory request / 6Gi limit (GitOps)",
+        "89 main Java source files (repo count)"
+      ],
+      "cvBullets": [
+        "Designed and built a Java 21 / Spring Boot KYC background-check microservice on OpenShift that aggregates company, beneficial-owner and board-member data for sanction screening via REST and an S3-driven Excel batch pipeline.",
+        "Engineered a 3-tier identity-resolution and deduplication engine (national ID, name + date of birth, name-only) over Jackson JSON trees that merges people across sources while never crossing organizations or merging distinct individuals.",
+        "Cut sanction-check latency risk against a ~3-second mainframe SLA by fanning out up to four upstream calls with CompletableFuture on a dedicated thread pool and replacing per-call clients with pooled Apache HttpClient RestTemplates using separate interactive (1s/2s) and batch (10s) timeout profiles.",
+        "Built a pausable Spring @Scheduled batch pipeline that ingests Excel files from S3-compatible storage, processes IDs in chunks, streams results with Apache POI SXSSF and archives inputs with TTL-based expiry.",
+        "Shipped and operated the service end-to-end with GitLab CI, Docker, OpenShift GitOps (SealedSecrets, cert-manager, re-encrypt routes), Actuator probes, Prometheus metrics and Sentry error alerting.",
+        "Authored design docs, scenario-based test plans and a thread-safety/data-integrity review of the batch pipeline, surfacing a poison-file risk and documenting the owner's mitigation decision."
+      ],
+      "interviewPoints": [
+        "Why identity resolution is scoped by organization number and why the engine prefers leaving a duplicate over a false merge in compliance data",
+        "How the 3-tier composite keys work, including country-prefix ID stripping, name reordering ('Last, First' vs 'First Last') and role concatenation",
+        "How a V2 API that dropped date of birth was absorbed with a controlled 'forgiving' Tier-2 match instead of breaking merges",
+        "Grouping by org number into a map to avoid O(n^2) pairwise comparisons, and wiping fields to avoid PII leaking between people sharing a base node",
+        "CompletableFuture fan-out on a dedicated pool, and unwrapping CompletionException so @ExceptionHandler mappings still apply",
+        "Why the ThreadLocal timeout context is set inside the async task and cleared in finally (pooled thread reuse)",
+        "Interactive vs. batch timeout profiles and connection pooling as a fix for an SLA mismatch",
+        "Batch pipeline correctness: synchronized file lifecycle, archive-only-on-success, and the deferred poison-file trade-off",
+        "Scoping a bug fix with a flag (isSanctionCheck) so one endpoint's behavior changes without regressing another",
+        "Known limits: strict string DOB comparison, whitespace and alias sensitivity, catch-all handler returning 400, shared API key with no caller identity, synchronous batch behind a GET trigger"
+      ],
+      "keywords": [
+        "Java 21",
+        "Spring Boot",
+        "REST API",
+        "OpenAPI/Swagger",
+        "KYC",
+        "AML",
+        "Sanction screening",
+        "Beneficial ownership",
+        "Identity resolution",
+        "Record deduplication",
+        "Entity matching",
+        "Jackson",
+        "CompletableFuture",
+        "Thread pools",
+        "Concurrency",
+        "Connection pooling",
+        "Apache HttpClient",
+        "Timeouts / SLA",
+        "Spring Scheduler",
+        "Batch processing",
+        "Amazon S3 SDK v2",
+        "MinIO",
+        "Apache POI",
+        "Excel generation",
+        "OpenShift",
+        "GitOps",
+        "Docker",
+        "GitLab CI",
+        "Prometheus",
+        "Sentry"
+      ],
+      "toConfirm": [
+        "Period: git history not accessible. Hints from file timestamps: initial project files (Dockerfile, README, docker-compose) dated Nov 2024; .gitlab-ci.yml Mar 2025; design docs Jul 2025; IDE shelved-changes folder dated 29 Oct 2025; endpoint docs and latest pom/design updates around Oct 2026.",
+        "Confirm sole-developer status from the start, or whether the service was inherited/co-developed initially.",
+        "Measured latency before/after the concurrent fan-out and timeout tightening (no numbers in repo).",
+        "Production volumes: requests/day on getSanctionCheck, typical batch file sizes and number of IDs processed.",
+        "Whether Sentry is actually live in PROD (prod ConfigMap sets environment/sample rate, but DSN/project setup may still be pending).",
+        "Whether the deferred per-file isolation (poison-file) fix has since been applied.",
+        "Exact Spring Boot version (inherited from the client's internal parent POM; code comments indicate Spring Boot 2.x on javax.servlet).",
+        "Automated test coverage is thin (one Spring Boot controller test class with 2 tests); confirm how much validation was manual via Postman and the JSON scenario test plans.",
+        "Whether the dedup/merge engine and its design were your original design or a refactor of earlier logic."
+      ]
+    },
+    {
+      "id": "screening-services-gitops",
+      "title": "Screening Services GitOps Deployment Configuration (OpenShift)",
+      "oneLiner": "Declarative, per-environment OpenShift deployment configuration for a 10-workload compliance-screening platform, with sealed secrets, cert-manager-issued mTLS identities and Prometheus monitoring across system-test, acceptance-test and production.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole maintainer: designed and maintains the deployment configuration",
+      "domain": "Compliance / KYC screening (sanction-list, beneficial-ownership and company-report screening) on Red Hat OpenShift",
+      "problem": "The client's screening platform consists of a set of Spring Boot microservices, a web front end and a messaging bridge that must run consistently across system-test, acceptance-test and production OpenShift clusters. Every service needs mutual-TLS identities, Java keystores/truststores, credentials for databases, message brokers and external screening vendors, and observability hooks, without any plaintext secret ever entering Git. Environment drift, unsafe secret handling and inconsistent probes/limits were the main operational risks.",
+      "architecture": "The repository is a GitOps config repo of plain Kubernetes/OpenShift YAML manifests (no Kustomize or Helm files are present), organised as one folder per environment overlay (system test, acceptance test, production) with one sub-folder per workload plus a shared 'general' folder for the image-pull secret. Each workload follows the same file convention: Deployment, Service, Route, ServiceAccount, ServiceMonitor, cert-manager Certificate, ConfigMaps (default config and Logback logging config) and one sealed_*.yaml Bitnami SealedSecret per credential. Pods use two init containers (pem-to-keystore and pem-to-truststore) that convert the OpenShift service-serving certificate and the cert-manager client certificate plus CA bundles into PKCS12/JKS stores for the JVM, so services expose HTTPS on port 8443 and talk mTLS to downstream systems. Routes use re-encrypt TLS termination with HTTP-to-HTTPS redirect and HAProxy IP allow-listing; Stakater Reloader restarts pods automatically when ConfigMaps or Secrets change; Prometheus Operator ServiceMonitors scrape /actuator/prometheus. Images are referenced by immutable environment-prefixed commit-SHA tags (deploy-<env>-<short-sha>), and the same build SHA is promoted from ST to AT to PROD; a legacy prod overlay was retained.",
+      "whatIBuilt": [
+        "Maintained 3 environment overlays (ST, AT, PROD) with 10 workloads each and roughly 145-150 manifests per environment, kept structurally identical so promotion is a folder-to-folder diff",
+        "Standardised a per-service manifest template: Deployment, Service, re-encrypt Route, ServiceAccount, ServiceMonitor, cert-manager Certificate, ConfigMaps and per-credential SealedSecrets",
+        "Implemented the init-container pattern (openssl + keytool) that builds PKCS12 keystores and JKS truststores from OpenShift service-serving certs, cert-manager client certs and external CA chains for Java mTLS",
+        "Managed about 60 Bitnami SealedSecrets per environment (cluster-wide scope), one secret per concern (keystore/truststore passwords, database, broker, vendor API, app-to-app credentials)",
+        "Added a new IBM MQ <-> ActiveMQ Artemis bridge workload to ST and AT by cloning and adapting the backend template: no Route/ServiceMonitor (internal-only), separate shared-repo image, freshly resealed CA bundle per environment, and an in-folder README documenting secret layout and Spring ${...} vs Kubernetes $(...) variable resolution",
+        "Prepared a generated PROD draft of the bridge with explicit placeholder SealedSecrets and a TODO checklist, so nothing goes live until it is sealed against the production cluster",
+        "Added a documented HAProxy route-timeout annotation (70s) on the company-report API route in AT so a bounded 60s application timeout returns a JSON error before the router's ~30s default produces an HTML 504",
+        "Wired Sentry configuration (DSN, environment, traces sample rate) into service ConfigMaps for AT and PROD workloads"
+      ],
+      "tech": {
+        "languages": [
+          "YAML",
+          "Bash (init-container scripts)",
+          "Markdown"
+        ],
+        "frameworks": [
+          "Spring Boot (Actuator health groups, relaxed env binding)",
+          "Logback"
+        ],
+        "data": [
+          "MongoDB (credentials and connection via env)",
+          "CephFS ReadWriteMany PersistentVolumeClaim"
+        ],
+        "messaging": [
+          "Apache ActiveMQ Artemis",
+          "IBM MQ",
+          "ActiveMQ (SSL broker URLs)"
+        ],
+        "cloud_infra": [
+          "Red Hat OpenShift",
+          "Kubernetes",
+          "OpenShift Routes (HAProxy router)",
+          "cert-manager",
+          "OpenShift service-serving certificates",
+          "Bitnami Sealed Secrets",
+          "Stakater Reloader",
+          "Prometheus Operator (ServiceMonitor)",
+          "Jolokia"
+        ],
+        "testing": [
+          "Actuator liveness/readiness probes",
+          "TCP socket probes (web front end)"
+        ],
+        "tools": [
+          "kubeseal",
+          "openssl",
+          "keytool",
+          "Sentry",
+          "Git",
+          "IntelliJ IDEA"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "Java services need keystores/truststores, but OpenShift and cert-manager issue PEM certificates, and external vendor APIs use their own CA chains.",
+          "solution": "Standardised two init containers per pod that export the serving cert/key to PKCS12 with openssl and build a JKS truststore from the JDK cacerts plus the service CA, cert-manager CA and projected vendor root/intermediate certificates via csplit and keytool, all into a shared emptyDir.",
+          "result": "Every JVM workload gets inbound HTTPS and outbound mTLS from the same reusable pattern, with no certificates stored in images or Git."
+        },
+        {
+          "problem": "Callers of a long-running company-report API received a generic HTML 504 because the OpenShift router's default timeout (~30s) was shorter than the application's own bounded vendor timeout (60s).",
+          "solution": "Added an haproxy.router.openshift.io/timeout: 70s annotation on that service's Route, with an inline comment explaining the ordering constraint relative to the application timeout.",
+          "result": "Applied in AT (present but commented out in ST, not yet in PROD), so the application's own timeout fires first and returns a structured JSON error instead of a router HTML page."
+        },
+        {
+          "problem": "A SealedSecret's ciphertext is bound to secret name, namespace and cluster, so secrets cannot simply be copied when cloning a service folder or promoting between environments.",
+          "solution": "Resealed each secret per environment with kubeseal, removed stray copied secrets from the cloned template, and used explicit '<REPLACE-WITH-KUBESEAL-OUTPUT>' placeholders where cluster access was not available.",
+          "result": "The IBM MQ bridge is sealed for real in ST and AT; the PROD draft is clearly marked as not deployable until sealed, avoiding silent misconfiguration."
+        },
+        {
+          "problem": "The bridge's broker URL needs passwords embedded inside a ConfigMap value, where Kubernetes performs no substitution.",
+          "solution": "Exposed every referenced value via envFrom so Spring's Environment resolves ${NAME} placeholders at runtime, and documented the difference from Kubernetes $(VAR) expansion used elsewhere.",
+          "result": "Working configuration plus a written warning that an unexposed ${...} reference would fail silently."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "Plain, fully expanded YAML per environment instead of Kustomize bases/overlays or Helm charts",
+          "why": "Likely chosen for readability and auditability: each environment folder is exactly what runs, and differences are visible with a simple diff.",
+          "alternatives": "Kustomize base + patches, Helm charts with per-environment values files"
+        },
+        {
+          "choice": "Bitnami Sealed Secrets, one SealedSecret per credential concern",
+          "why": "Encrypted secrets can live safely in Git alongside the manifests, and fine-grained secrets limit blast radius and make rotation targeted.",
+          "alternatives": "External secret store (e.g. Vault with External Secrets Operator), manually created cluster secrets outside Git"
+        },
+        {
+          "choice": "Immutable deploy-<env>-<short-sha> image tags with the same SHA promoted across environments",
+          "why": "Guarantees the artifact tested in ST/AT is the one deployed to PROD and makes rollbacks a one-line change.",
+          "alternatives": "Mutable 'latest'/environment tags, image digests"
+        },
+        {
+          "choice": "Re-encrypt Routes with IP allow-listing and pod-level HTTPS on 8443",
+          "why": "End-to-end TLS inside the cluster and network-level restriction of who can reach the APIs, appropriate for compliance data.",
+          "alternatives": "Edge termination with plain HTTP pods, passthrough termination"
+        },
+        {
+          "choice": "No Route and no ServiceMonitor for the internal messaging bridge",
+          "why": "It has no inbound API, so exposing it would only add attack surface; monitoring was deferred by explicit decision and documented.",
+          "alternatives": "Exposing an admin Route, adding a ServiceMonitor from day one"
+        }
+      ],
+      "metrics": [
+        "3 active environment overlays (system test, acceptance test, production)",
+        "10 workloads per environment (9 Spring Boot/Java services incl. a messaging bridge, plus 1 web front end)",
+        "~146-148 YAML manifests per environment; ~59-61 SealedSecret manifests per environment",
+        "10 Routes, 10 Certificates and 8 ServiceMonitors per environment",
+        "Uniform Actuator probes: initialDelay 35s, period 5s, timeout 10s, liveness failureThreshold 5, readiness failureThreshold 20",
+        "Typical container limits 300m-1 CPU / 1Gi memory with 25-50m CPU / 0.5Gi requests; memory-heavy services at 6Gi limit / 4Gi request, largest at 10Gi / 5Gi (AT/PROD)",
+        "cert-manager client certificates: RSA 2048, 1-year validity (8760h), renewed 30 days (720h) before expiry",
+        "Route timeout set to 70s against a 60s application vendor timeout (AT)",
+        "Prometheus scrape interval 60s; replicas 1 per service with RollingUpdate strategy"
+      ],
+      "cvBullets": [
+        "Maintained GitOps deployment configuration for a 10-service compliance-screening platform across system-test, acceptance-test and production Red Hat OpenShift environments (~150 manifests per environment).",
+        "Secured all workloads with Bitnami Sealed Secrets (~60 per environment), cert-manager mTLS client certificates and re-encrypt OpenShift Routes with IP allow-listing, keeping every credential out of Git in plaintext.",
+        "Standardised an init-container pattern using openssl and keytool to build PKCS12 keystores and JKS truststores from OpenShift service-serving and cert-manager certificates for Spring Boot services.",
+        "Onboarded a new IBM MQ to ActiveMQ Artemis bridge into ST and AT, resealing secrets per cluster and documenting the configuration design and promotion checklist for production.",
+        "Fixed generic HTML 504 responses on a long-running API in acceptance test by aligning the OpenShift HAProxy route timeout (70s) above the application's bounded 60s upstream timeout.",
+        "Enforced consistent operability with Spring Boot Actuator liveness/readiness probes, Prometheus Operator ServiceMonitors, Stakater Reloader and Sentry configuration across services."
+      ],
+      "interviewPoints": [
+        "Why plain per-environment YAML instead of Kustomize/Helm, and the trade-off between duplication and auditability",
+        "How Sealed Secrets bind ciphertext to name/namespace/cluster, and why secrets must be resealed on clone or promotion",
+        "The init-container keystore/truststore pipeline: OpenShift serving certs for inbound TLS vs cert-manager certs for outbound mTLS",
+        "Timeout layering: why the router timeout must exceed the application's upstream timeout so the client gets a structured error",
+        "Spring ${...} runtime resolution vs Kubernetes $(VAR) expansion, and the silent-failure risk",
+        "Promoting the same commit-SHA image tag through ST -> AT -> PROD",
+        "Why the internal messaging bridge has no Route and why its ServiceMonitor was deferred (annotation-based scraping is inert under Prometheus Operator)",
+        "Probe tuning: generous readiness failureThreshold (20) for slow JVM start-up vs tighter liveness threshold (5)"
+      ],
+      "keywords": [
+        "GitOps",
+        "OpenShift",
+        "Kubernetes",
+        "YAML manifests",
+        "Bitnami Sealed Secrets",
+        "kubeseal",
+        "cert-manager",
+        "mTLS",
+        "PKCS12",
+        "JKS truststore",
+        "init containers",
+        "OpenShift Routes",
+        "HAProxy",
+        "re-encrypt TLS",
+        "IP allow-listing",
+        "Prometheus Operator",
+        "ServiceMonitor",
+        "Spring Boot Actuator",
+        "liveness probe",
+        "readiness probe",
+        "Stakater Reloader",
+        "Sentry",
+        "IBM MQ",
+        "ActiveMQ Artemis",
+        "environment promotion",
+        "immutable image tags",
+        "PersistentVolumeClaim",
+        "CephFS",
+        "configuration management",
+        "DevOps"
+      ],
+      "toConfirm": [
+        "Period / dates of involvement (git history not accessible)",
+        "Deployment mechanism: the repo contains no Argo CD Application, Kustomize or Helm files - confirm whether OpenShift GitOps/Argo CD, a CI pipeline or manual 'oc apply' syncs these folders (.gitignore ignores '**/applied', which may hint at a manual apply workflow)",
+        "Whether Ved authored the original structure or inherited and extended it (role currently stated as sole maintainer)",
+        "Route timeout fix status: active in AT, commented out in ST, absent in PROD - confirm current intended state",
+        "IBM MQ bridge in PROD: a generated draft exists with placeholder sealed secrets - confirm whether it has since been sealed and deployed; IBM MQ authentication mode (mutual TLS vs username/password) was still open in the repo notes",
+        "Sentry: which environments have real DSNs vs placeholders (some config values look like placeholders)",
+        "That all workloads run 1 replica in production and no HPA is used (as the manifests show) - confirm if scaling is handled elsewhere",
+        "Approximate manifest/secret counts quoted (~150 manifests, ~60 SealedSecrets per environment) are file counts from the working tree"
+      ]
+    },
+    {
+      "id": "screening-services-ownership",
+      "title": "Ownership & Shareholder-Structure Batch Processor (Excel in, Excel out)",
+      "oneLiner": "Spring Boot 3.5 / Java 21 service that takes an Excel list of company IDs, fans out concurrent GraphQL and REST calls to a company-ownership data API, deduplicates up to millions of related-party rows with an adaptive in-memory/MapDB strategy and streams the results into multi-sheet Excel reports.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the service",
+      "domain": "Compliance / KYC / UBO: corporate ownership and shareholder-structure analysis (beneficial ownership, owned companies, related parties)",
+      "problem": "Compliance and analysis users needed ownership and shareholder structures (who owns a company, what it owns, share distributions, voting rights, supporting documents) for large lists of companies at once rather than one lookup at a time. The data comes from an internal group business-information API exposed through GraphQL and REST, and multi-level ownership graphs fan out quickly, producing very large and highly duplicated result sets. The output had to be delivered as structured Excel workbooks without exhausting JVM memory or overloading the upstream API, and a few bad IDs must not abort a whole batch.",
+      "architecture": "A Spring Boot 3.5.3 (Java 21) service exposes POST /api/excel/process accepting a multipart .xlsx (sheet 1: company name, business id, 2-letter country; sheet 2: ownership threshold %, number of layers, cleanup threshold %) and a batch type: batch_0 produces a single shareholder sheet (GraphQL plus per-ID REST ownership enrichment) and batch_1 produces three sheets (target companies, owned companies, ownership detail) from three GraphQL queries kept as external .graphql templates. Each business ID becomes a CompletableFuture task gated by a Semaphore (100 permits in source), calling the upstream through a shared reactive WebClient (150 MB codec buffer, Reactor Retry.backoff with exponential backoff and jitter); results are merged, cached in MapDB and flushed to Excel every 100 IDs. A Template Method pipeline (AbstractRelatedPartyService) flattens the nested GraphQL responses into FlatRow records, an AdaptiveRowCollector deduplicates them on a configurable composite key (in-memory set that switches to a MapDB disk-backed store at 2,000,000 keys), and Apache POI SXSSFWorkbook (500-row window) streams rows to disk. Per-ID failures are captured into a failed-IDs map persisted in MapDB. The GitOps deployment configuration shows the deployed version adds S3-compatible object-storage intake (scheduled poll every minute, input/output/archive folders, 30-day TTL, streaming multipart upload), request timeouts and rate limiting, running as a single OpenShift pod with a 6Gi memory limit.",
+      "whatIBuilt": [
+        "Excel-driven batch REST endpoint (multipart upload) with input workbook parsing and validation in Apache POI (mandatory business id, 2-character country code, threshold/layer filters)",
+        "Two batch routes: batch_0 shareholder view (GraphQL + REST ownership enrichment, with an 'optimized' query toggle) and batch_1 three-sheet ownership report (target companies, owned companies, ownership detail)",
+        "Reactive WebClient-based upstream client (OwnershipClientBuilder/Helper) for GraphQL POST and REST GET with outbound app-key headers, enlarged codec buffer and configurable Reactor exponential-backoff retry with jitter",
+        "Concurrent fan-out engine (ConcurrentProcessingService) using CompletableFuture + Semaphore throttling, batch flushing every 100 IDs, and per-ID failure isolation persisted to MapDB",
+        "Adaptive deduplication engine: DedupStrategy interface with InMemoryDedup, MapDB-backed MapDBDedupKeysHolder and AdaptiveDedupStrategy that switches to disk at a 2M-key threshold; prototype-scoped AdaptiveRowCollector per sheet",
+        "Configurable uniqueness keys per sheet (composite of company, owner, share and document fields) via @ConfigurationProperties",
+        "Streaming Excel writer layer (SXSSFWorkbook, ExcelBatchWriteHelper, header utilities, style utilities, conditional headers) using Strategy, Adapter, Builder and Template Method patterns",
+        "MapDB utilities: memory-mapped file DBs, batch caching, MapDB-to-JSONL exporter and a MapDB monitoring service; an experimental Guava Bloom-filter dedup strategy",
+        "GraphQL query templates for multi-level shareholder relations with share-percentage analyze/exclude thresholds and layer depth",
+        "Design documentation (README with Mermaid flow chart and pattern overview) and an endpoint reference document",
+        "Local setup with Docker Compose running MinIO buckets (incoming/output/archive) to emulate S3-compatible storage"
+      ],
+      "tech": {
+        "languages": [
+          "Java 21"
+        ],
+        "frameworks": [
+          "Spring Boot 3.5.3",
+          "Spring Web MVC",
+          "Spring WebFlux WebClient / Project Reactor",
+          "Spring GraphQL (client-side queries)",
+          "Spring AOP",
+          "Spring Boot Actuator",
+          "springdoc-openapi / Swagger annotations",
+          "Lombok",
+          "Jackson"
+        ],
+        "data": [
+          "MapDB 3.0.8 (memory-mapped, disk-backed HTreeMap/BTreeMap caches)",
+          "Apache POI 5.2.5 (XSSF/SXSSF streaming Excel)",
+          "Guava BloomFilter",
+          "S3-compatible object storage (AWS SDK v2 S3; MinIO locally)",
+          "NDJSON/JSONL"
+        ],
+        "messaging": [],
+        "cloud_infra": [
+          "OpenShift / Kubernetes Deployment, Service, Route",
+          "GitOps manifests with SealedSecrets",
+          "cert-manager TLS certificates",
+          "Init containers for keystore/truststore",
+          "Prometheus ServiceMonitor",
+          "GitLab CI (shared java-maven pipeline, auto-deploy main to ST)",
+          "Docker Compose (MinIO)"
+        ],
+        "testing": [
+          "JUnit 5 / Spring Boot Test (context-load test)",
+          "Testcontainers (dependency)"
+        ],
+        "tools": [
+          "Maven",
+          "GraphQL",
+          "Reactor Retry",
+          "Logstash Logback encoder",
+          "Micrometer/Actuator",
+          "IntelliJ IDEA"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "Multi-level ownership graphs for thousands of companies produce millions of heavily duplicated related-party rows, which would not fit in JVM heap if deduplicated and written naively.",
+          "solution": "Built an adaptive dedup engine that starts with an in-memory set and switches to a MapDB memory-mapped disk store at 2M keys, combined with Apache POI SXSSFWorkbook streaming (500-row window) and batch flushes every 100 IDs.",
+          "result": "Memory use stays bounded while output volume grows; sample outputs in the repo are labelled for 1k, 3k, 100k and 300k-row runs (exact production volumes to confirm)."
+        },
+        {
+          "problem": "Calling the upstream GraphQL/REST API once per ID sequentially is too slow, but unbounded parallelism risks overloading the upstream gateway.",
+          "solution": "Fanned out per-ID CompletableFuture tasks throttled by a Semaphore, with Reactor exponential backoff + jitter retries on a shared WebClient; deployment config further tunes concurrency, adds a 60s request timeout and rate-limit settings.",
+          "result": "Throughput and upstream load are tunable via environment configuration without code changes."
+        },
+        {
+          "problem": "A single invalid or failing business ID could abort a large batch upload.",
+          "solution": "Captured per-ID errors (id, message, exception type, timestamp) into a failed-IDs map persisted to MapDB instead of propagating them.",
+          "result": "Large input files still produce complete output for all valid IDs, with failures traceable afterwards."
+        },
+        {
+          "problem": "Duplicate detection rules differ per sheet and changed during business review (several 'duplicate'/'issue' sample outputs exist in the repo).",
+          "solution": "Made uniqueness keys configurable per sheet via @ConfigurationProperties as comma-separated field lists used by the row-key builder.",
+          "result": "Dedup behaviour can be adjusted through configuration rather than code changes."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "MapDB as an embedded, disk-backed key/row store for dedup and caching.",
+          "why": "Zero-infrastructure, memory-mapped persistence inside the pod that can hold far more keys than the heap, plus a place to persist batches and failed IDs.",
+          "alternatives": "Redis or a database table; RocksDB; Bloom filter only (probabilistic, false positives). A Guava Bloom-filter strategy was prototyped as well."
+        },
+        {
+          "choice": "Apache POI SXSSF streaming workbook instead of XSSF.",
+          "why": "Keeps only a sliding window of rows in memory, essential for very large multi-sheet outputs.",
+          "alternatives": "XSSFWorkbook (full in-memory); CSV output; a different Excel library."
+        },
+        {
+          "choice": "Reactive WebClient used in blocking style inside a bounded CompletableFuture/Semaphore fan-out.",
+          "why": "Reuses WebClient's codec, retry and header support while keeping the batch pipeline simple and imperative.",
+          "alternatives": "Fully reactive Flux pipeline with flatMap concurrency; RestTemplate with a dedicated thread pool."
+        },
+        {
+          "choice": "External .graphql template files selected by an enum per batch type.",
+          "why": "Keeps queries readable and versionable apart from Java code, and allows an optimized variant behind a feature flag.",
+          "alternatives": "Inline query strings; generated GraphQL client."
+        },
+        {
+          "choice": "Spring Boot starter parent instead of the organisation's internal parent POM.",
+          "why": "pom.xml comments note the internal parent's commons-io pin broke the build, so the standard parent was used with explicit library versions.",
+          "alternatives": "Override the pinned version under the internal parent."
+        }
+      ],
+      "metrics": [
+        "1 live REST endpoint (POST /api/excel/process) with 2 batch types: batch_0 (1 output sheet) and batch_1 (3 output sheets)",
+        "5 GraphQL query templates",
+        "Concurrency limit in source: Semaphore of 100 concurrent tasks; Excel/MapDB flush every 100 IDs",
+        "Dedup switches from in-memory to MapDB at 2,000,000 keys",
+        "SXSSF row access window: 500 rows",
+        "WebClient codec buffer: 150 MB",
+        "Retry policy: 1 retry, 1s initial exponential backoff, 4s max, 50% jitter",
+        "GitOps (prod and ST): 1 replica, app container memory 6Gi limit / 4Gi request; S3 poll cron every minute; 30-day TTL; 60s API client timeout; max concurrent tasks 5; rate limit 10 items per 1000 ms; multipart upload 50 MB parts, 10 parallel uploads",
+        "~11.5k lines of Java in the source tree"
+      ],
+      "cvBullets": [
+        "Built a Spring Boot 3.5 / Java 21 batch service that turns an uploaded Excel list of companies into multi-sheet ownership and shareholder-structure reports via GraphQL and REST APIs.",
+        "Engineered a concurrent fan-out pipeline with CompletableFuture, Semaphore throttling and Reactor exponential-backoff retries on WebClient, isolating per-ID failures so one bad record never aborts a batch.",
+        "Designed an adaptive deduplication engine that moves from in-memory sets to a MapDB disk-backed store at 2M keys, keeping memory bounded on very large related-party datasets.",
+        "Streamed large Excel outputs with Apache POI SXSSF and a pattern-based writer layer (Template Method, Strategy, Adapter, Builder) with configurable per-sheet uniqueness keys.",
+        "Deployed the service on OpenShift via GitOps with SealedSecrets, cert-manager TLS and Prometheus monitoring, configured for S3-compatible object-storage intake and rate-limited upstream calls."
+      ],
+      "interviewPoints": [
+        "End-to-end flow: Excel parse -> per-ID GraphQL/REST fetch -> merge -> flatten to FlatRow -> adaptive dedup -> grouped streaming Excel write -> failed-ID persistence.",
+        "Memory engineering: SXSSF sliding window, MapDB memory-mapped files, why a threshold switch rather than always-disk, and the Bloom-filter alternative (false-positive trade-off).",
+        "Concurrency and backpressure: Semaphore-gated CompletableFutures on the common ForkJoinPool vs a dedicated executor; honest improvement: blocking WebClient calls on the common pool and no explicit timeout in this source version (deployment config later adds a 60s timeout and rate limiting).",
+        "Design patterns used deliberately (Template Method in AbstractRelatedPartyService, Strategy for headers/dedup, Adapter for header utilities, Builder for FlatRow) and how they let batch_0/batch_1 share one pipeline.",
+        "GraphQL query design for multi-level ownership: levels, analyze/exclude share-percentage thresholds, and why queries live in .graphql files.",
+        "Honest gaps you can discuss: no inbound authentication in code (relies on network/route controls), most internal errors returned as 400, minimal automated tests (context-load only), and a few classes present only as compiled output in this working copy.",
+        "Evolution to scheduled S3-compatible object-storage intake with streaming multipart upload, archive folder and TTL (visible in GitOps config and compiled classes)."
+      ],
+      "keywords": [
+        "Java 21",
+        "Spring Boot 3.5",
+        "Spring WebFlux",
+        "WebClient",
+        "Project Reactor",
+        "GraphQL",
+        "CompletableFuture",
+        "Semaphore",
+        "concurrency",
+        "backpressure",
+        "exponential backoff",
+        "rate limiting",
+        "MapDB",
+        "deduplication",
+        "Bloom filter",
+        "Apache POI",
+        "SXSSF",
+        "Excel reporting",
+        "batch processing",
+        "ownership structure",
+        "beneficial ownership",
+        "UBO",
+        "KYC",
+        "S3",
+        "MinIO",
+        "OpenShift",
+        "Kubernetes",
+        "GitOps",
+        "Prometheus",
+        "design patterns"
+      ],
+      "toConfirm": [
+        "Period: git history not accessible. Hints: file timestamps range from Nov 2024 (docker scripts) through Jun-Aug 2025 (source, pom.xml Aug 28 2025, README Aug 29 2025); the endpoint reference doc was written Sep 2026.",
+        "The local source tree is behind the deployed build: target/classes contains compiled S3 classes (ObjectStorageService, S3BucketProcessing, S3MultipartFile), an OwnershipScheduler, a GlobalExceptionHandler/Aspect, GQLClientHelper and OwnershipException that have no .java files here - confirm the S3 scheduled intake, streaming multipart upload, proof-document fetching and rate limiting are in the real repo/main branch before claiming them in detail.",
+        "GitOps env sets max concurrent tasks to 5 while the source constant is 100 - confirm which value is effective in production.",
+        "Production volumes: repo sample outputs are named for 1k, 3k, 100k and 300k rows/IDs - confirm actual typical batch sizes, run times and number of users before quoting numbers.",
+        "Inbound authentication: none found in code; confirm whether access is controlled by route/network policy or a gateway.",
+        "Tests: only a Spring context-load test exists in src/test - confirm whether other testing (manual, Postman, UAT with business) should be mentioned.",
+        "Confirm the business users/consumers of the Excel output (e.g. compliance analysts) for the problem statement."
+      ]
+    },
+    {
+      "id": "screening-services-reconciliation",
+      "title": "Company-Registry Delta Reconciliation Batch Service",
+      "oneLiner": "A Spring Batch ETL service that streams a multi-GB vendor company-registry feed, detects changes per company against PostgreSQL using SHA-256 state hashes, and delivers fixed-width daily delta files to a downstream system over SFTP.",
+      "clientLabel": "TCS client: a Nordic business-information and credit-data company",
+      "period": "TO CONFIRM (git history not accessible)",
+      "role": "Sole developer: designed, built, tested, deployed and maintains the service",
+      "domain": "Business information / company-registry data (legal status, legal form, bankruptcy and dissolution changes) feeding a screening-services platform",
+      "problem": "An external data vendor delivers a full company-registry snapshot (a large zipped NDJSON file) for every run, but downstream legacy consumers only need to know which companies actually changed status, legal form, bankruptcy or dissolution date. Re-sending the full file or diffing it by hand was not workable, and the data arrives with schema drift, mixed 10/12-digit organisation-number formats and inconsistent date formats. The client needed an unattended, auditable, restart-safe job that turns each snapshot into a precise delta file and a metadata summary, delivered on a fixed weekday schedule.",
+      "architecture": "A Spring Boot 3.3 / Java 21 application defines a six-step Spring Batch job: cleanup of the working directory, streaming download and unzip of the vendor feed over HTTPS, a chunk-oriented process step (chunk size 1000) that diffs every record against PostgreSQL, a JDBC-cursor report step that writes a sorted fixed-width delta file, a metadata step that writes run statistics, and an SFTP upload step (JSch). Change detection is two-tier: a SHA-256 hash over the business-relevant fields short-circuits unchanged records, and a rule engine computes a human-readable field-level change reason that is appended to a per-record JSONB history column (GIN-indexed) for searchable audit. All runs, cron or manual, go through a single trigger service that blocks overlapping executions and enforces a weekly-run feature flag; a startup runner marks 'zombie' STARTED executions as FAILED so a pod restart never blocks the next run. A fully isolated mock flow (separate DB schema, separate Spring Batch job repository, conditional beans) lets QA drive the same rule engine from Postman or a bundled sample file without touching production data. It runs as a single-replica OpenShift Deployment managed by GitOps (Sealed Secrets, cert-manager-issued TLS converted to keystores by init containers, PVC for audit files, Prometheus ServiceMonitor, Sentry alerting).",
+      "whatIBuilt": [
+        "Six-step Spring Batch job (cleanup, download, process, report, metadata, SFTP) with a dedicated JobRepository/JobExplorer/JobLauncher bound to a prefixed meta-table set",
+        "Streaming HTTP download client (Spring RestClient + InputStream.transferTo) that writes the vendor ZIP straight to disk with configurable connect/read timeouts and header-based app-id/app-key authentication, plus unzip-and-normalise tasklet",
+        "NDJSON FlatFileItemReader with a custom LineMapper that tolerates unknown fields (schema drift) and converts malformed lines into skippable errors",
+        "Fault-tolerant process step: chunk(1000), skip policy for validation/parse errors with skip limit 1000, AuditSkipListener writing failed records to a fixed-width audit file and a skipped-records JSON exposed over REST",
+        "Reconciliation engine: org-number validation and normalisation (hyphen stripping, 10/12-digit check, '16' prefix stripping with a run metric), legal-form exclusion rule, SHA-256 state hashing, and field-level change-reason generation",
+        "Generic base classes (BaseReconciliationService, BaseHistoryRepository, BaseJobController, BaseDiffingEntity) so the real and mock flows share one implementation of reconcile/search logic",
+        "MapStruct mapper with ignoreByDefault and @AfterMapping rules distinguishing explicit null (overwrite) from blank (keep old value)",
+        "PostgreSQL JSONB change-history column with GIN index created at startup and native-SQL history search endpoint (ILIKE over the JSONB text, plus a containment query)",
+        "@StepScope report reader whose time window is computed at runtime: YAML override date (disaster recovery), 7-day rewind for a consolidated weekly run, or the current job start time for a daily delta; fixed-width output with NEW_RECORD rows sorted last",
+        "Metadata tasklet producing a companion summary file (file size, read/written/filtered/error counts, custom context metrics)",
+        "JSch SFTP upload tasklet that picks up only real status files (mock files excluded) in modification order",
+        "Cron scheduler (weekday-only, weekly-run day detection) with a configurable heartbeat log showing the next computed cron run, and a JobTriggerService guard against concurrent runs",
+        "Self-healing startup runner that converts stale STARTED job executions to FAILED with an explicit exit description",
+        "Observability: Actuator health/liveness/readiness probes, Micrometer Prometheus metrics, chunk-level progress logging every 5,000 records with throughput/percentage, end-of-job summary per skip reason, and a Sentry job-failure listener with searchable tags",
+        "Isolated mock environment: conditional mock beans, separate schema and batch repository, POST endpoints for dynamic (in-memory ListItemReader) and static (classpath sample file) runs that return per-record CREATED/UPDATED/NO_CHANGE results synchronously",
+        "Schema initialiser that detects H2 vs PostgreSQL and provisions Spring Batch meta-tables into the correct schema",
+        "Local docker-compose stack (PostgreSQL 16, SFTP server, Metabase, Grafana, MinIO), Postman suites, operational SQL report scripts, and design/runbook documentation (architecture, business rules, data model, file formats, configuration, zombie-job runbook)",
+        "GitOps manifests for ST, AT and production-TCS overlays: Deployment with fully env-driven config, PVC, Route, Service, ServiceMonitor, cert-manager Certificate and Sealed Secrets"
+      ],
+      "tech": {
+        "languages": [
+          "Java 21",
+          "SQL (PostgreSQL)",
+          "YAML"
+        ],
+        "frameworks": [
+          "Spring Boot 3.3.0",
+          "Spring Batch",
+          "Spring Data JPA / Hibernate",
+          "Spring Web (RestClient, REST controllers)",
+          "Spring Scheduling",
+          "Spring Boot Actuator",
+          "MapStruct 1.5.5",
+          "Lombok",
+          "Jackson"
+        ],
+        "data": [
+          "PostgreSQL 16 (JSONB, GIN index, native queries)",
+          "HikariCP",
+          "Hibernate JDBC batching (batch_size 1000, ordered inserts/updates)",
+          "H2 (tests)",
+          "NDJSON / ZIP",
+          "SHA-256 hashing"
+        ],
+        "messaging": [
+          "None (file-based integration: HTTPS pull of vendor ZIP, SFTP push of delta files)"
+        ],
+        "cloud_infra": [
+          "OpenShift / Kubernetes",
+          "GitOps (environment overlays)",
+          "Sealed Secrets",
+          "cert-manager Certificate + init containers converting PEM to keystore/truststore",
+          "PersistentVolumeClaim (CephFS)",
+          "Prometheus ServiceMonitor",
+          "Docker (JDK 21 base image)",
+          "docker-compose",
+          "GitLab CI (shared Maven pipeline with SAST, secret detection, code quality)"
+        ],
+        "testing": [
+          "JUnit 5",
+          "Mockito 5",
+          "AssertJ",
+          "Spring Boot Test",
+          "spring-batch-test (JobLauncherTestUtils)",
+          "Testcontainers (PostgreSQL)",
+          "H2",
+          "JaCoCo (80% line-coverage rule configured)",
+          "Postman collections"
+        ],
+        "tools": [
+          "Maven",
+          "JSch (SFTP)",
+          "Commons IO",
+          "Sentry (spring-boot-starter-jakarta, logback)",
+          "Micrometer Prometheus",
+          "Grafana",
+          "Metabase",
+          "MinIO",
+          "IntelliJ IDEA"
+        ]
+      },
+      "challenges": [
+        {
+          "problem": "The vendor snapshot is a very large zipped file (design docs plan for 10GB+); buffering it in memory or timing out mid-download would crash the pod.",
+          "solution": "Streamed the HTTP response straight to disk with RestClient exchange + InputStream.transferTo (long-safe for >2GB), used a configurable connect timeout with an unbounded read timeout, then unzipped only the first JSON/NDJSON entry to a fixed filename and read it line-by-line with a FlatFileItemReader in 1,000-record chunks.",
+          "result": "Memory use is bounded by chunk size rather than file size; the pod runs with a 4Gi request / 6Gi limit in the deployment manifests."
+        },
+        {
+          "problem": "Most records in each full snapshot are unchanged, so naive per-row comparison and updates would waste database I/O and pollute the delta file.",
+          "solution": "Computed a deterministic SHA-256 hash over the business fields (pipe-delimited, nulls normalised) and stored it per record; only on hash mismatch does the rule engine compute field-level change reasons and the writer persist the row. Combined with Hibernate JDBC batching aligned to the chunk size.",
+          "result": "Unchanged records are skipped before any write, and the delta file contains only rows whose last_updated falls in the run window."
+        },
+        {
+          "problem": "A pod restart or OOM during a run leaves the Spring Batch execution in STARTED state, so the next scheduled run fails with JobExecutionAlreadyRunningException.",
+          "solution": "Added a property-gated ApplicationRunner that queries JobExplorer for running executions of the real and mock jobs at startup and marks them FAILED with a 'Cleanup on startup' exit description; documented it as a runbook.",
+          "result": "The queue unblocks itself on restart with no manual DBA intervention (enabled in ST, AT and production-TCS manifests)."
+        },
+        {
+          "problem": "Vendor data contains schema drift, malformed lines, mixed 10/12-digit organisation numbers and inconsistent date formats, any of which could abort a long run.",
+          "solution": "Ignored unknown JSON properties, turned parse failures into IllegalStateException and validation failures into a custom ReconciliationException, both skippable (limit 1000) and captured by a SkipListener into an audit file and a REST-readable skipped-records JSON; normalised org numbers (strip hyphens, strip '16' prefix, keep other 12-digit forms).",
+          "result": "Bad records are isolated and auditable instead of failing the whole job; the number of '16'-prefixed IDs normalised is reported in the metadata file."
+        },
+        {
+          "problem": "QA and stakeholders needed to test edge cases (bankruptcies, mergers, status flips, idempotency) without polluting production data or waiting for a vendor delivery.",
+          "solution": "Built a parallel mock flow behind a feature flag: separate schema, separate Spring Batch job repository/launcher, in-memory ListItemReader fed from a Postman POST body, and a static classpath sample file, reusing the same rule engine through generic base classes.",
+          "result": "Edge-case scenarios can be replayed on demand and return per-record CREATED/UPDATED/NO_CHANGE results synchronously; the mock flow is switched off in all deployed overlays."
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "Spring Batch with a single six-step job instead of a hand-rolled scheduler loop",
+          "why": "Gives chunking, transactional checkpoints, skip/fault-tolerance, step-scoped beans and persistent execution metadata (used for overlap detection, metrics and zombie cleanup) out of the box.",
+          "alternatives": "Plain @Scheduled service with manual loops; a streaming platform; a Kubernetes CronJob per step"
+        },
+        {
+          "choice": "Store change history as a JSONB array on each record (GIN-indexed) rather than a separate audit table",
+          "why": "Keeps the full per-company history next to the current state, avoids a large secondary table and joins, and remains searchable with native PostgreSQL JSON queries.",
+          "alternatives": "Relational history table; Hibernate Envers; event log in a separate store"
+        },
+        {
+          "choice": "SHA-256 state hash per record as the first-tier change detector",
+          "why": "One indexed string comparison decides whether any further work is needed, which matters when every run is a full snapshot.",
+          "alternatives": "Column-by-column comparison for every row; database-side MERGE/upsert with change triggers; full-file diff against the previous snapshot"
+        },
+        {
+          "choice": "Run-window computed in a @StepScope report reader (YAML override > weekly 7-day rewind > job start time)",
+          "why": "Decouples file content from file naming, lets ops regenerate a report from a given date for recovery, and lets a consolidated weekly file be switched on by configuration only.",
+          "alternatives": "Separate daily and weekly jobs; storing a 'last exported' watermark table"
+        },
+        {
+          "choice": "Every configuration value externalised to environment variables and set per environment in GitOps manifests",
+          "why": "Same image across ST/AT/production; schedules, feature flags, pool sizes and batch sizes change without a rebuild; secrets stay in Sealed Secrets.",
+          "alternatives": "Per-environment Spring profiles baked into the JAR; ConfigMap-only configuration"
+        },
+        {
+          "choice": "Isolated mock flow (own schema, own batch repository, conditional beans) instead of only unit tests",
+          "why": "Lets non-developers replay realistic edge-case payloads end-to-end through the real rule engine without risk to production records.",
+          "alternatives": "Shared schema with test flags; relying solely on automated tests; a separate test deployment"
+        }
+      ],
+      "metrics": [
+        "6 Spring Batch steps in the production job (cleanup, download, process, report, metadata, SFTP)",
+        "Chunk size 1,000 for the process and report steps; skip limit 1,000 per run; Hibernate JDBC batch size 1,000 (configured in all deployed overlays)",
+        "Mock jobs use chunk size 100 with skip limit 100",
+        "Scheduled at 07:00 Monday-Friday via cron in ST and production-TCS manifests; heartbeat log every 30 minutes",
+        "Progress logged every 5,000 records with throughput and completion percentage",
+        "Production-TCS deployment: 1 replica, main container 4Gi memory request / 6Gi limit, 1Gi CephFS PVC for audit files, Prometheus scrape interval 60s",
+        "HikariCP pool max 10 / min 2, 30s connection timeout (deployed configuration)",
+        "36 test classes with 122 @Test-annotated methods, including Testcontainers PostgreSQL repository tests and a Spring Batch step-order integration test",
+        "JaCoCo rule configured to require 80% line coverage at bundle level",
+        "Deployed to three GitOps overlays: system test, acceptance test and production (TCS)"
+      ],
+      "cvBullets": [
+        "Designed and built, as sole developer, a Java 21 / Spring Boot 3 / Spring Batch ETL service that turns a multi-GB vendor company-registry snapshot into daily fixed-width delta files delivered over SFTP (JSch).",
+        "Engineered two-tier change detection using SHA-256 state hashing and a rule engine that records field-level change reasons in a GIN-indexed PostgreSQL JSONB history, exposed through a native-SQL search API.",
+        "Built a fault-tolerant streaming pipeline (RestClient streaming download, NDJSON chunked reading, Hibernate JDBC batching, skip policies with audit listeners) that isolates malformed or drifting records instead of failing the run.",
+        "Added production self-healing and observability: startup cleanup of zombie Spring Batch executions, overlap-guarded cron/manual triggering, Actuator probes, Prometheus metrics and Sentry failure alerts with job tags.",
+        "Delivered the service to OpenShift via GitOps (Sealed Secrets, cert-manager TLS, PVC, ServiceMonitor) across ST, AT and production, backed by JUnit 5, Mockito, Testcontainers and an isolated mock flow for QA scenarios."
+      ],
+      "interviewPoints": [
+        "Why Spring Batch: chunk transactions, StepScope late binding of job parameters, skip/fault tolerance and the job repository used for overlap detection and zombie cleanup.",
+        "How streaming avoids OOM: HTTP body piped to disk with transferTo, unzip to a fixed filename, then line-by-line NDJSON reading in 1,000-record chunks; memory bounded by chunk not file size.",
+        "Hash-first diffing: what goes into the SHA-256 input, why a pipe delimiter and null normalisation, and the trade-off that only hashed fields can trigger a delta.",
+        "JSONB history vs audit table: GIN index, containment vs ILIKE search, and why native queries were used instead of Hibernate JSON parameter binding.",
+        "Explicit-null vs blank semantics in the MapStruct mapper and why the DTO exposes both raw and parsed date getters.",
+        "Run-window logic for daily vs consolidated weekly reports and the YAML override for disaster-recovery reruns.",
+        "Zombie job problem after pod restarts and the ApplicationRunner fix; why it is property-gated (unsafe with multiple replicas).",
+        "Designing a parallel mock environment with a separate schema and batch repository, and how generic base classes kept real and mock logic in sync.",
+        "Operational hardening still open: e.g. SFTP StrictHostKeyChecking is disabled in code (host-key pinning would be the next step), ddl-auto=update in deployed config vs validate.",
+        "Keeping everything env-driven so one image runs in ST, AT and production with different schedules and flags via GitOps."
+      ],
+      "keywords": [
+        "Java 21",
+        "Spring Boot 3",
+        "Spring Batch",
+        "ETL",
+        "Fault tolerance",
+        "Spring Data JPA",
+        "Hibernate batching",
+        "PostgreSQL",
+        "JSONB",
+        "GIN index",
+        "SHA-256",
+        "Change data detection",
+        "Delta reconciliation",
+        "NDJSON",
+        "Streaming download",
+        "RestClient",
+        "SFTP",
+        "JSch",
+        "MapStruct",
+        "Cron scheduling",
+        "Spring Boot Actuator",
+        "Prometheus",
+        "Sentry",
+        "OpenShift",
+        "GitOps",
+        "Sealed Secrets",
+        "Testcontainers",
+        "JUnit 5",
+        "Mockito",
+        "JaCoCo"
+      ],
+      "toConfirm": [
+        "Period: git history not accessible. File timestamps hint at work from roughly Nov 2025 (Dockerfile) and Jan 2026 (src) through at least Jul 2026 (design docs) with docs updated Sep 2026; sample output files are dated Mar-Jul 2026.",
+        "Is the job live in production and since when? Production-TCS manifests exist with the cron enabled, but go-live date is not in the repo.",
+        "Real volumes: number of companies per snapshot, actual file size (docs say plan for 10GB+), typical run duration and typical delta size per day.",
+        "Design docs report ~2,100 records/sec on a 200-record mock run; confirm a real production throughput figure before using any performance number.",
+        "Business-rule scope: docs describe three filter rules (legal form, ACTIVE status, valid registration date) but current code enforces only the legal-form exclusion; confirm which rules are live and why the others were dropped.",
+        "Weekly run: code skips Saturday/Sunday in the scheduler and the weekly flag is disabled in all overlays (full-week-report is true in production-TCS); confirm whether a weekly consolidated file is actually delivered.",
+        "Design notes describe a follow-up requirement (merger/fusion columns, status date, changed delta trigger fields, full weekly extract); not found in current code - confirm whether delivered, in progress or dropped.",
+        "Test coverage: pom requires 80% line coverage, but a stored JaCoCo report (Mar 2026) shows 62% instruction coverage; confirm current coverage.",
+        "GitLab CI file sets APP_NAME to a different service name (likely a copy-paste); confirm the pipeline actually builds/deploys this service as described.",
+        "Who consumes the delta files downstream (described only as legacy systems / an internal file server) and whether the 'sole developer' role also covered requirements gathering with stakeholders."
+      ]
+    }
+  ]
+}
