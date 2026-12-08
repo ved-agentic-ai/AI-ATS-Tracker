@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<style>
+<style data-app="1">
 :root {
   --bg: #EEF1F3; --surface: #FFFFFF; --surface-2: #F6F8F9; --ink: #17212B; --muted: #566573; --line: #D8E0E5;
   --fjord: #2E3A4F; --fjord-ink: #FFFFFF; --fjord-soft: #E3EEEE; --navy: #2E3A4F; --teal: #4A9B9C; --link: #2B7A7B;
@@ -419,6 +419,192 @@ details summary { cursor: pointer; color: var(--link); font-weight: 500; }
 @media (max-width: 760px) { .modal-body { grid-template-columns: 1fr; } .dl-side { order: -1; position: static; } }
 
 .nav .needkey { color: var(--lingon); font-weight: 600; }
+
+.keybox { border: 1px dashed var(--line); border-radius: 10px; padding: 14px; background: var(--surface-2); }
+.keybox input:disabled, .keybox select:disabled { opacity: .7; }
+input[type=password] { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 14.5px; }
+
+/* ---------- v4 polish ---------- */
+:root { --radius: 14px; --ring-hi: #2D8A57; --ring-mid: #C98A12; --ring-lo: #C0414E; }
+:root[data-theme="dark"] { --ring-hi: #6FCF97; --ring-mid: #E9B949; --ring-lo: #F2949E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ring-hi: #6FCF97; --ring-mid: #E9B949; --ring-lo: #F2949E; } }
+.main > * { animation: rise .28s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.panel { border-radius: var(--radius); box-shadow: 0 1px 2px rgba(15,30,40,.04); transition: box-shadow .2s, border-color .2s; }
+.panel:hover { box-shadow: var(--shadow); }
+.btn { transition: transform .12s, background .15s, box-shadow .15s, filter .15s; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(15,30,40,.10); }
+.btn:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--fjord) 88%, white), var(--fjord)); }
+/* nav icons */
+.nav a { gap: 11px; transition: background .15s, color .15s; }
+.nav .nl { display: inline-flex; flex: 1; min-width: 0; }
+.ico { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.nav a[aria-current="page"] .ico { opacity: 1; color: var(--teal); }
+@media (max-width: 860px) { .nav .ico { display: none; } }
+/* rings */
+.ring { flex: none; display: block; }
+.ring-bg { fill: none; stroke: var(--line); stroke-width: 6; }
+.ring-fg { fill: none; stroke-width: 6; stroke-linecap: round; }
+.ring.hi .ring-fg { stroke: var(--ring-hi); } .ring.mid .ring-fg { stroke: var(--ring-mid); } .ring.lo .ring-fg { stroke: var(--ring-lo); }
+.ring-txt { fill: var(--ink); font-weight: 700; font-family: inherit; font-variant-numeric: tabular-nums; }
+/* improve panel */
+.improve { border-color: color-mix(in srgb, var(--teal) 35%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--teal) 6%, var(--surface)), var(--surface) 60%); }
+.imp-head { display: flex; align-items: center; gap: 14px; }
+.imp-title { font-size: 15.5px; }
+.imp-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.mini-h { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.chip.ok { background: var(--fjord-soft); color: var(--ink); border-color: transparent; }
+.sugg-list { display: grid; gap: 2px; }
+.sugg { grid-template-columns: 26px 1fr auto; }
+.sugg-n { width: 22px; height: 22px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+/* before → after */
+.score-change { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); display: grid; gap: 10px; }
+.score-change.fresh { animation: glow 1.6s ease-out; }
+@keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--teal) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+.sc-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.sc-col { display: grid; gap: 0; text-align: center; }
+.sc-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.sc-num { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sc-num.hi { color: var(--ring-hi); } .sc-num.mid { color: var(--ring-mid); } .sc-num.lo { color: var(--ring-lo); }
+.muted-num { color: var(--muted); }
+.sc-arrow { font-size: 20px; color: var(--muted); }
+.sc-total { margin-left: auto; }
+.delta { font-weight: 700; font-size: 14px; padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.delta.up { background: var(--moss-soft); color: var(--moss); } .delta.down { background: var(--lingon-soft); color: var(--lingon); } .delta.same { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+.sc-bars { display: grid; gap: 6px; }
+.sc-bar { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: center; }
+.sc-bar .track { height: 8px; background: var(--surface); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.sc-bar .fill { height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+.sc-bar .fill.before { background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.sc-bar .fill.hi { background: var(--ring-hi); } .sc-bar .fill.mid { background: var(--ring-mid); } .sc-bar .fill.lo { background: var(--ring-lo); }
+.sc-hist summary { font-size: 13px; }
+.sc-hist ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; }
+.sc-h-n { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 2px; color: var(--ink); font: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s; position: relative; overflow: hidden; }
+div.stat { cursor: default; }
+button.stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--line); }
+.stat.st-a::before { background: var(--teal); } .stat.st-i::before { background: var(--ring-mid); } .stat.st-o::before { background: var(--ring-hi); } .stat.st-w::before { background: var(--ring-lo); }
+.stat.sc-hi::before { background: var(--ring-hi); } .stat.sc-mid::before { background: var(--ring-mid); } .stat.sc-lo::before { background: var(--ring-lo); }
+.stat-v { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-l { font-size: 13px; color: var(--muted); }
+.app-search { max-width: 420px; margin-bottom: 12px; }
+.job { border-radius: var(--radius); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.job:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+/* steps */
+.steps { list-style: none; padding: 0; margin: 0 0 16px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 860px; }
+.steps li { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+.steps li.now { border-color: var(--teal); color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent); }
+.steps li.done { color: var(--ink); }
+.step-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--line); }
+.steps li.now .step-n, .steps li.done .step-n { background: var(--teal); color: #fff; border-color: var(--teal); }
+.gen-bar { width: 100%; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.gen-bar span { display: block; height: 100%; width: 35%; border-radius: 3px; background: linear-gradient(90deg, var(--teal), var(--navy)); animation: slide 1.3s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+/* tabs */
+.big-seg { padding: 4px; border-radius: 12px; gap: 2px; }
+.big-seg button { border-radius: 9px; transition: background .15s, color .15s; }
+.big-seg button:hover { background: var(--surface-2); }
+.big-seg button[aria-pressed="true"] { background: var(--navy); color: #fff; box-shadow: none; }
+:root[data-theme="dark"] .big-seg button[aria-pressed="true"] { background: var(--teal); color: #0F161B; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .big-seg button[aria-pressed="true"] { background: var(--teal); color: #0F161B; } }
+/* toast */
+.toast.pop { animation: pop .3s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.toast::before { content: "✓"; display: inline-block; margin-right: 8px; color: var(--teal); font-weight: 700; }
+
+/* ---------- v5: language + requirements ---------- */
+.post-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lang-badge { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--fjord-soft); color: var(--ink); }
+.post-head .seg { margin-left: auto; }
+.post-both { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.post-both .posting { max-height: 70vh; }
+@media (max-width: 1200px) { .post-both { grid-template-columns: 1fr; } }
+.req-panel h2 { margin-bottom: 10px; }
+.req-sum { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.req-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--surface-2); min-width: 150px; }
+.req-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.req { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: start; padding: 8px 6px; border-radius: 8px; }
+.req:hover { background: var(--surface-2); }
+.req-ic { font-weight: 700; text-align: center; }
+.req.met .req-ic { color: var(--ring-hi); } .req.partial .req-ic { color: var(--ring-mid); } .req.missing .req-ic { color: var(--ring-lo); }
+.req-st { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.req.met .req-st { background: var(--moss-soft); color: var(--moss); } .req.partial .req-st { background: var(--amber-soft); color: var(--amber); } .req.missing .req-st { background: var(--lingon-soft); color: var(--lingon); }
+
+/* ---------- v6: duotone icons ---------- */
+.ico { fill: none; stroke: none; opacity: 1; }
+.ico .d { fill: currentColor; opacity: .16; stroke: none; }
+.ico .l { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ico .l.f { fill: currentColor; }
+.icw { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: var(--muted); transition: background .15s, color .15s, transform .15s; }
+.nav a:hover .icw { color: var(--teal); transform: scale(1.06); }
+.nav a[aria-current="page"] .icw { background: linear-gradient(135deg, var(--teal), var(--navy)); color: #fff; box-shadow: 0 3px 10px color-mix(in srgb, var(--teal) 35%, transparent); }
+.nav a[aria-current="page"] .icw .ico .d { opacity: .28; }
+.nav a[aria-current="page"] { box-shadow: none; background: var(--surface-2); }
+.nav a { padding: 5px 8px; }
+@media (max-width: 860px) { .icw { display: none; } }
+.brand-mark { filter: drop-shadow(0 3px 8px color-mix(in srgb, var(--teal) 35%, transparent)); }
+.btn { gap: 7px; }
+.btn .ico { flex: none; }
+.btn.primary .ico .d { opacity: .3; }
+.big-seg button { display: inline-flex; align-items: center; gap: 7px; }
+.big-seg button .ico { color: var(--teal); }
+.big-seg button[aria-pressed="true"] .ico { color: inherit; }
+.big-seg button[aria-pressed="true"] .ico .d { opacity: .3; }
+.stat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.stat-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); flex: none; }
+.stat.st-a .stat-ic { color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, transparent); }
+.stat.st-i .stat-ic { color: var(--ring-mid); background: color-mix(in srgb, var(--ring-mid) 14%, transparent); }
+.stat.st-o .stat-ic, .stat.sc-hi .stat-ic { color: var(--ring-hi); background: color-mix(in srgb, var(--ring-hi) 14%, transparent); }
+.stat.st-w .stat-ic, .stat.sc-lo .stat-ic { color: var(--ring-lo); background: color-mix(in srgb, var(--ring-lo) 14%, transparent); }
+.stat.sc-mid .stat-ic { color: var(--ring-mid); background: color-mix(in srgb, var(--ring-mid) 14%, transparent); }
+.empty-art { width: 68px; height: 68px; border-radius: 20px; display: grid; place-items: center; margin-bottom: 14px; color: var(--teal); background: linear-gradient(135deg, color-mix(in srgb, var(--teal) 18%, transparent), color-mix(in srgb, var(--navy) 10%, transparent)); }
+.empty-art .ico .d { opacity: .25; }
+.h-ic { display: flex; align-items: center; gap: 10px; }
+.h-ic .ico { color: var(--teal); }
+.nav a[aria-current="page"] .icw .ico { color: #fff; }
+.nav .icw .ico { width: 19px; height: 19px; }
+
+/* ---------- v7: themes ---------- */
+html:root[data-skin="ocean"] { color-scheme: light; --bg: #EEF5FB; --surface: #FFFFFF; --surface-2: #F3F8FC; --ink: #0F2133; --muted: #4F6478; --line: #D3E2EF; --fjord: #0B63B6; --fjord-ink: #FFFFFF; --fjord-soft: #DCEBFA; --navy: #0A3D6E; --teal: #1E88E5; --link: #0B63B6; --moss: #1F7A4D; --moss-soft: #DFF3E8; --lingon: #B3261E; --lingon-soft: #FBE3E1; --amber: #8A5A00; --amber-soft: #FBEFD3; --ring-hi: #1E8E57; --ring-mid: #C98A12; --ring-lo: #C9403A; --focus: #1E88E5; --shadow: 0 1px 2px rgba(10,40,70,.06), 0 8px 24px rgba(10,40,70,.08); }
+html:root[data-skin="sakura"] { color-scheme: light; --bg: #FBF4F6; --surface: #FFFFFF; --surface-2: #FCEFF3; --ink: #2A1B22; --muted: #7A5C68; --line: #EED6DF; --fjord: #B8336A; --fjord-ink: #FFFFFF; --fjord-soft: #FBE3EC; --navy: #7A2148; --teal: #E05A8A; --link: #B8336A; --moss: #2D7A4F; --moss-soft: #E2F3E8; --lingon: #B42335; --lingon-soft: #FBE1E4; --amber: #8A5A00; --amber-soft: #FBEFD3; --ring-hi: #2D8A57; --ring-mid: #C98A12; --ring-lo: #C0414E; --focus: #E05A8A; --shadow: 0 1px 2px rgba(80,20,45,.06), 0 8px 24px rgba(80,20,45,.08); }
+html:root[data-skin="sunset"] { color-scheme: light; --bg: #FFF6EF; --surface: #FFFFFF; --surface-2: #FFF0E5; --ink: #2B1A12; --muted: #7A5E50; --line: #F2DCCB; --fjord: #C2410C; --fjord-ink: #FFFFFF; --fjord-soft: #FDE6D6; --navy: #7C2D12; --teal: #F97316; --link: #C2410C; --moss: #2D7A4F; --moss-soft: #E2F3E8; --lingon: #B42335; --lingon-soft: #FBE1E4; --amber: #8A5A00; --amber-soft: #FBEFD3; --ring-hi: #2D8A57; --ring-mid: #D08A0E; --ring-lo: #C0414E; --focus: #F97316; --shadow: 0 1px 2px rgba(90,40,10,.06), 0 8px 24px rgba(90,40,10,.08); }
+html:root[data-skin="aurora"] { color-scheme: dark; --bg: #0B1622; --surface: #111F2D; --surface-2: #172838; --ink: #E6F1F5; --muted: #8FA6B5; --line: #243A4C; --fjord: #5EE0B5; --fjord-ink: #062019; --fjord-soft: #133A35; --navy: #3B5BA9; --teal: #42D3A6; --link: #7EE6C4; --moss: #6FE0A0; --moss-soft: #12352A; --lingon: #FF8FA3; --lingon-soft: #3D1B26; --amber: #F5C66B; --amber-soft: #3A2E12; --ring-hi: #5EE0A0; --ring-mid: #F5C66B; --ring-lo: #FF8FA3; --focus: #7EE6C4; --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.3); }
+html:root[data-skin="midnight"] { color-scheme: dark; --bg: #0E0C1A; --surface: #16132A; --surface-2: #1E1A36; --ink: #ECE9FB; --muted: #A09BC2; --line: #2D2850; --fjord: #A78BFA; --fjord-ink: #140F2A; --fjord-soft: #2A2152; --navy: #6D4AE0; --teal: #A78BFA; --link: #C4B5FD; --moss: #7DDBA3; --moss-soft: #16302A; --lingon: #F9A8C0; --lingon-soft: #3A1A2C; --amber: #F6CF7A; --amber-soft: #352B14; --ring-hi: #7DDBA3; --ring-mid: #F6CF7A; --ring-lo: #F9A8C0; --focus: #C4B5FD; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35); }
+html:root[data-skin="graphite"] { color-scheme: dark; --bg: #121315; --surface: #1A1C1F; --surface-2: #222529; --ink: #ECEDEE; --muted: #9BA1A8; --line: #2E3237; --fjord: #F2B544; --fjord-ink: #1A1305; --fjord-soft: #2E2817; --navy: #3A3F46; --teal: #F2B544; --link: #F2C46B; --moss: #7FD1A0; --moss-soft: #17302A; --lingon: #F49A9A; --lingon-soft: #3A1E1E; --amber: #F2C46B; --amber-soft: #342A12; --ring-hi: #7FD1A0; --ring-mid: #F2C46B; --ring-lo: #F49A9A; --focus: #F2C46B; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35); }
+html:root[data-skin="ocean"] .big-seg button[aria-pressed="true"], html:root[data-skin="sakura"] .big-seg button[aria-pressed="true"], html:root[data-skin="sunset"] .big-seg button[aria-pressed="true"], html:root[data-skin="aurora"] .big-seg button[aria-pressed="true"], html:root[data-skin="midnight"] .big-seg button[aria-pressed="true"], html:root[data-skin="graphite"] .big-seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+html:root[data-skin="aurora"] .btn.primary, html:root[data-skin="midnight"] .btn.primary, html:root[data-skin="graphite"] .btn.primary { color: var(--fjord-ink); }
+html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root[data-skin="sunset"] body, html:root[data-skin="aurora"] body, html:root[data-skin="midnight"] body, html:root[data-skin="graphite"] body { background: radial-gradient(1200px 600px at 100% -10%, color-mix(in srgb, var(--teal) 9%, transparent), transparent 60%), var(--bg); background-attachment: fixed; }
+
+.rail-bottom { margin-top: auto; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.rail-bottom .rail-foot { margin-top: 0; min-width: 0; }
+.rail-bottom .rail-foot .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tq { position: relative; flex: none; }
+.tq-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--teal); display: grid; place-items: center; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.tq-btn:hover { transform: rotate(-12deg) scale(1.06); box-shadow: var(--shadow); }
+.tq-pop { position: absolute; bottom: 42px; right: 0; z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; display: grid; gap: 2px; min-width: 170px; animation: rise .18s ease-out; }
+.tq-pop button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 7px 8px; border-radius: 8px; cursor: pointer; color: var(--ink); font-size: 14px; text-align: left; }
+.tq-pop button:hover { background: var(--surface-2); }
+.tq-pop button[aria-checked="true"] { background: var(--fjord-soft); font-weight: 600; }
+.tsw { width: 26px; height: 18px; border-radius: 6px; display: flex; gap: 2px; padding: 3px; border: 1px solid rgba(127,127,127,.35); flex: none; }
+.tsw span { flex: 1; border-radius: 3px; }
+@media (max-width: 860px) { .rail-bottom { margin: 0 0 0 auto; } .tq-pop { bottom: auto; top: 42px; } }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.theme-card { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 8px 8px 10px; cursor: pointer; display: grid; gap: 4px; text-align: left; color: var(--ink); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.theme-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.theme-card[aria-checked="true"] { border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 25%, transparent); }
+.tprev { height: 74px; border-radius: 10px; display: flex; gap: 6px; padding: 7px; border: 1px solid rgba(127,127,127,.25); margin-bottom: 4px; }
+.tp-side { width: 22%; border-radius: 6px; }
+.tp-body { flex: 1; display: grid; gap: 5px; align-content: start; }
+.tp-bar { height: 10px; border-radius: 4px; width: 60%; }
+.tp-line { height: 6px; border-radius: 3px; background: rgba(127,127,127,.35); }
+.tp-line.s { width: 70%; }
+.tname { font-weight: 600; font-size: 14px; }
+.tnote { font-size: 12px; color: var(--muted); }
+
 </style>
 </head>
 <body>
@@ -427,7 +613,7 @@ details summary { cursor: pointer; color: var(--link); font-weight: 500; }
   <main id="main" class="main" tabindex="-1"></main>
 </div>
 <noscript><p style="padding:24px">Application Desk needs JavaScript to run.</p></noscript>
-<script>
+<script data-app="1">
 // ---------- ATS engine (ported from src/services/atsEngine.js, with fixes) ----------
 const STOP_WORDS = new Set((
   "a about above after again against all am an and any are as at be because been before being below between both but by can cannot could " +
@@ -589,7 +775,7 @@ function analyzeATS(resume, jd) {
 if (typeof module !== "undefined") module.exports = { analyzeATS, extractJobKeywords, resumeToText, termRegex, tokenize };
 
 </script>
-<script>
+<script data-app="1">
 // ---------- Application Desk PDF renderer: reproduces the original CV / cover-letter design ----------
 var DESK = (function () {
   const NAVY = [46, 58, 79], TEAL = [74, 155, 156], INK = [31, 31, 31], GRAY = [122, 122, 122], LIGHT = [207, 220, 221];
@@ -904,7 +1090,7 @@ var DESK = (function () {
 if (typeof module !== "undefined") module.exports = DESK;
 
 </script>
-<script>
+<script data-app="1">
 (function () {
 "use strict";
 // ---------- Application Desk ----------
@@ -983,6 +1169,15 @@ const activeJob = () => S.jobs.find(j => j.id === S.prefs.activeJobId) || null;
 function localSnapshot() { return { master: S.master, prefs: S.prefs, jobs: S.jobs }; }
 
 // ---------- storage: your Claude account (cloud) + a full local copy in this browser ----------
+// Clean copy of this app's own source, for "Download the app" (taken before anything is rendered)
+const APP_SOURCE = (() => {
+  try {
+    const hd = document.head.cloneNode(true);
+    hd.querySelectorAll("script:not([data-app]), base").forEach(n => n.remove());
+    const scripts = [...document.querySelectorAll("body script[data-app]")].map(s => s.outerHTML).join("\n");
+    return "<!doctype html>\n<html lang=\"en\">\n<head>\n" + hd.innerHTML + "\n</head>\n<body>\n<div class=\"shell\">\n  <aside id=\"rail\" class=\"rail\" aria-label=\"Application Desk\"></aside>\n  <main id=\"main\" class=\"main\" tabindex=\"-1\"></main>\n</div>\n<noscript><p style=\"padding:24px\">Application Desk needs JavaScript to run.</p></noscript>\n" + scripts + "\n</body>\n</html>\n";
+  } catch (e) { return ""; }
+})();
 // ---------- AI connection: Claude account (inside claude.ai) or your own API key (self-hosted) ----------
 const AI_KEY = "application-desk-ai";
 const PROVIDERS = {
@@ -1395,7 +1590,7 @@ let toastTimer;
 function toast(msg) {
   let t = $("#toast");
   if (!t) { t = h("div", { id: "toast", class: "toast", role: "status" }); document.body.append(t); }
-  t.textContent = msg; t.hidden = false;
+  t.textContent = msg; t.hidden = false; t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3600);
 }
 
@@ -1498,7 +1693,8 @@ function claudeErr(e) {
   if (c === "cancelled") return null;
   return "Claude couldn’t finish that request. Try again.";
 }
-const TRUTH = "Hard rules: every statement must be true to the master CV or the candidate’s project knowledge base. Never invent employers, titles, dates, numbers, percentages, tools, certifications, clients or achievements. You may reword, reorder and re-emphasise what is there, and use the posting’s terminology only where the CV already supports it.";
+const TRUTH_BASE = "Hard rules: every statement must be true to the master CV or the candidate’s project knowledge base. Never invent employers, titles, dates, numbers, percentages, tools, certifications, clients or achievements. You may reword, reorder and re-emphasise what is there, and use the posting’s terminology only where the CV already supports it.";
+const TRUTH = TRUTH_BASE + " The job posting may be in any language; read it in full, and write in English unless told otherwise.";
 function cvPrompt(master, posting, extra) { return withKB(cvPromptBase(master, posting, extra), posting + " " + (extra || ""), 8); }
 function cvPromptBase(master, posting, extra) {
   const m = master.cv;
@@ -1561,15 +1757,19 @@ async function generateApplication() {
   const opts = { signal: ctl.signal, modelTier: "default" };
   const pCV = AI.json(cvPrompt(S.master, posting), opts).then(r => { S.ui.gen.cv = "done"; renderGenStatus(); return r; });
   const pL = AI.json(letterPrompt(S.master, posting), opts).then(r => { S.ui.gen.letter = "done"; renderGenStatus(); return r; });
+  const foreign = !looksEnglish(posting);
+  if (foreign) S.ui.gen.tr = "busy";
+  const pT = foreign ? translatePosting(posting, ctl.signal).then(r => { S.ui.gen.tr = "done"; renderGenStatus(); return r; }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.tr = "done"; renderGenStatus(); return null; }) : Promise.resolve(null);
   const pF = AI.json(fitPrompt(S.master.cv, posting), opts).then(r => { S.ui.gen.fit = "done"; renderGenStatus(); return normFit(r); }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.fit = "done"; renderGenStatus(); return null; });
   try {
-    const [rc, rl, rf] = await Promise.all([pCV, pL, pF]);
+    const [rc, rl, rf, rt] = await Promise.all([pCV, pL, pF, pT]);
     if (!rl || !Array.isArray(rl.paragraphs)) throw { code: "invalid_json" };
     const job = {
       id: "job-" + uid(), kind: "job", status: "saved", createdAt: Date.now(),
       company: String(rl.company || "").trim(), role: String(rl.role || "").trim(), location: String(rl.location || "").trim(),
       hiringManager: String(rl.hiringManager || "").trim(), url: S.ui.draft.url.trim(), description: posting, notes: "",
-      cv: mergeCV(S.master.cv, rc), letter: letterFrom(rl), fit: rf, replies: [], chat: []
+      cv: mergeCV(S.master.cv, rc), letter: letterFrom(rl), fit: rf, replies: [], chat: [],
+      postLang: rt ? rt.language : "English", postingEn: rt && rt.language.toLowerCase() !== "english" ? rt.english : ""
     };
     S.jobs.push(job); S.prefs.activeJobId = job.id; delete S.prefs.collapsed[folderKey(job)]; saveJob(job); savePrefs();
     S.ui.gen = null; S.ui.draft = { posting: "", url: "" }; S.ui.tab = "cv";
@@ -1584,14 +1784,16 @@ async function generateApplication() {
 function renderGenStatus() {
   const g = S.ui.gen, el = $("#gen-status"); if (!el || !g) return;
   el.textContent = "";
-  el.append(
+  append(el, [
     h("div", { class: g.cv === "done" ? "step done" : "step thinking" }, g.cv === "done" ? "CV tailored" : "Tailoring your CV…"),
     h("div", { class: g.letter === "done" ? "step done" : "step thinking" }, g.letter === "done" ? "Cover letter written" : "Writing the cover letter…"),
-    h("div", { class: g.fit === "done" ? "step done" : "step thinking" }, g.fit === "done" ? "Fit checked" : "Checking how well you fit…"));
+    h("div", { class: g.fit === "done" ? "step done" : "step thinking" }, g.fit === "done" ? "Every requirement checked" : "Checking every requirement in the posting…"),
+    g.tr ? h("div", { class: g.tr === "done" ? "step done" : "step thinking" }, g.tr === "done" ? "Posting translated to English" : "Translating the posting to English…") : null]);
 }
 async function reviseWithClaude(job, kind) {
   const text = S.ui.reviseText.trim(); if (!text || !AI.ready()) return;
   const ctl = new AbortController();
+  const before = (scoreOf(job, kind) || {}).score;
   S.ui.revise = { kind, ctl }; renderView();
   try {
     if (kind === "cv") {
@@ -1604,22 +1806,21 @@ async function reviseWithClaude(job, kind) {
       S.ui.prevDoc = { kind, data: clone(job.letter) };
       const nl = letterFrom(res); nl.date = job.letter.date || nl.date; job.letter = nl;
     }
-    saveJob(job); S.ui.reviseText = "";
-    toast("Updated. Use Undo if you preferred the previous version.");
+    logScore(job, kind, before, "Revise: " + text); saveJob(job); S.ui.reviseText = "";
+    const after = (scoreOf(job, kind) || {}).score;
+    toast(before != null && after != null ? `Updated. ATS score ${before} → ${after}. Use Undo if you preferred the previous version.` : "Updated. Use Undo if you preferred the previous version.");
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.revise = null; renderView();
 }
 
 // ---------- shell ----------
 const brandSvg = () => {
-  const ns = "http://www.w3.org/2000/svg";
-  const s = document.createElementNS(ns, "svg"); s.setAttribute("width", "28"); s.setAttribute("height", "28"); s.setAttribute("viewBox", "0 0 28 28"); s.setAttribute("aria-hidden", "true");
-  const r = document.createElementNS(ns, "rect"); r.setAttribute("width", "28"); r.setAttribute("height", "28"); r.setAttribute("rx", "6"); r.setAttribute("fill", "var(--navy)");
-  const b = document.createElementNS(ns, "rect"); b.setAttribute("x", "0"); b.setAttribute("y", "6"); b.setAttribute("width", "5"); b.setAttribute("height", "16"); b.setAttribute("fill", "var(--teal)");
-  const p = document.createElementNS(ns, "path"); p.setAttribute("d", "M10 10h10M10 14h10M10 18h6"); p.setAttribute("stroke", "#fff"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round");
-  s.append(r, b, p); return s;
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg");
+  s.setAttribute("width", "32"); s.setAttribute("height", "32"); s.setAttribute("viewBox", "0 0 32 32"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "brand-mark");
+  s.innerHTML = '<defs><linearGradient id="bg-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--teal)"/><stop offset="1" style="stop-color:var(--navy)"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#bg-g)"/><path d="M10 8.5h8l4 4V22a1.5 1.5 0 0 1-1.5 1.5h-10.5A1.5 1.5 0 0 1 8.5 22V10A1.5 1.5 0 0 1 10 8.5z" fill="#fff" fill-opacity=".95"/><path d="M12 15.5h6M12 18.5h4" style="stroke:var(--navy)" stroke-width="1.6" stroke-linecap="round"/><path d="M23.5 5.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#fff"/>';
+  return s;
 };
-function jobScore(j) { if (!j || !(j.description || "").trim() || !j.cv) return null; const a = analyzeATS(DESK.cvToText(j.cv), j.description); return a ? a.overallScore : null; }
+function jobScore(j) { if (!j || !(j.description || "").trim() || !j.cv) return null; const a = analyzeATS(DESK.cvToText(j.cv), postingForATS(j)); return a ? a.overallScore : null; }
 function render() { renderRail(); renderView(); }
 // ---------- company folders in the side panel ----------
 const folderKey = j => (String(j.company || "").trim().toLowerCase().replace(/\s+/g, " ")) || "~none";
@@ -1780,7 +1981,7 @@ function renderRail() {
   const rail = $("#rail");
   const prevTree = rail.querySelector(".folders"); const scroll = prevTree ? prevTree.scrollTop : 0;
   rail.textContent = "";
-  const link = (v, label, extra) => h("a", { href: "#" + v, "aria-current": S.view === v ? "page" : null }, label, extra);
+  const link = (v, label, extra) => h("a", { href: "#" + v, "aria-current": S.view === v ? "page" : null }, h("span", { class: "icw" }, icon(v)), h("span", { class: "nl" }, label), extra);
   append(rail, [
     h("div", { class: "brand" }, brandSvg(), h("span", { class: "brand-name", text: "Application Desk" })),
     h("nav", { class: "nav", "aria-label": "Sections" },
@@ -1792,7 +1993,7 @@ function renderRail() {
       link("master", [h("span", { class: "long", text: "Master CV and letter" }), h("span", { class: "short", text: "CV" })]),
       link("settings", "Settings", !AI.framed && S.loaded && !AI.ready() ? h("span", { class: "count needkey", text: "Add key" }) : null)),
     railTree(),
-    h("div", { class: "rail-foot", id: "save-state" })]);
+    h("div", { class: "rail-bottom" }, h("div", { class: "rail-foot", id: "save-state" }), themeQuick())]);
   const nt = rail.querySelector(".folders"); if (nt) nt.scrollTop = scroll;
   updateSaveState();
 }
@@ -1833,18 +2034,19 @@ function viewNew(main) {
     h("h1", { text: "New application" }),
     h("div", { class: "sub", text: "Paste a job posting from LinkedIn or anywhere else. Claude tailors your master CV to it and writes a matching cover letter." }))));
   if (cvEmpty(S.master.cv)) {
-    main.append(h("div", { class: "empty" }, h("h2", { text: "Add your master CV first" }), h("p", { text: "Every application starts from your master CV. Import your current CV as a PDF or Word file." }), h("a", { class: "btn primary", href: "#master" }, "Set up master CV")));
+    main.append(h("div", { class: "empty" }, emptyArt("cv"), h("h2", { text: "Add your master CV first" }), h("p", { text: "Every application starts from your master CV. Import your current CV as a PDF or Word file." }), h("a", { class: "btn primary", href: "#master" }, "Set up master CV")));
     return;
   }
   const g = S.ui.gen, busy = g && !g.error;
+  main.append(steps(busy ? 1 : 0));
   const ta = h("textarea", { id: "posting", rows: "16", value: S.ui.draft.posting, disabled: busy, placeholder: "Paste the full posting: title, company, about the role, requirements…", oninput: e => { S.ui.draft.posting = e.target.value; } });
   main.append(h("div", { class: "panel new-panel" },
     h("label", { class: "field" }, "Job posting", ta),
     h("label", { class: "field" }, "Link to the posting (optional)", h("input", { type: "url", value: S.ui.draft.url, disabled: busy, placeholder: "https://www.linkedin.com/jobs/view/…", oninput: e => { S.ui.draft.url = e.target.value; } })),
     g && g.error ? h("div", { class: "notice err", text: g.error }) : null,
-    busy ? h("div", { class: "gen" }, h("div", { id: "gen-status", class: "gen-steps" }), h("p", { class: "muted small", text: "This usually takes about a minute." }), h("button", { class: "btn small", onclick: () => g.ctl.abort() }, "Stop"))
+    busy ? h("div", { class: "gen" }, h("div", { class: "gen-bar" }, h("span")), h("div", { id: "gen-status", class: "gen-steps" }), h("p", { class: "muted small", text: "This usually takes about a minute." }), h("button", { class: "btn small", onclick: () => g.ctl.abort() }, "Stop"))
       : h("div", { class: "actions" },
-        AI.ready() ? h("button", { class: "btn primary big", onclick: generateApplication }, "Generate CV and cover letter")
+        AI.ready() ? h("button", { class: "btn primary big", onclick: generateApplication }, ibtn("sparkle", "Generate CV, cover letter and fit check"))
           : h("p", { class: "muted small", text: "Claude isn’t available in this view, so documents can’t be generated here. Open the page in claude.ai." }))));
   if (busy) renderGenStatus();
   if (!busy && !S.ui.draft.posting) setTimeout(() => { const t = $("#posting"); if (t) t.focus(); }, 0);
@@ -1854,18 +2056,21 @@ function viewNew(main) {
 function viewApps(main) {
   main.append(h("div", { class: "page-head" },
     h("div", null, h("h1", { text: "Applications" }), h("div", { class: "sub", text: "Every application with its own CV and cover letter." })),
-    h("div", { class: "actions" }, h("a", { class: "btn primary", href: "#new" }, "New application"))));
-  if (!S.jobs.length) { main.append(h("div", { class: "empty" }, h("h2", { text: "No applications yet" }), h("p", { text: "Paste your first job posting to generate a tailored CV and cover letter." }), h("a", { class: "btn primary", href: "#new" }, "Start one"))); return; }
+    h("div", { class: "actions" }, h("a", { class: "btn primary", href: "#new" }, ibtn("new", "New application")))));
+  if (!S.jobs.length) { main.append(h("div", { class: "empty" }, emptyArt("apps"), h("h2", { text: "No applications yet" }), h("p", { text: "Paste your first job posting to generate a tailored CV and cover letter." }), h("a", { class: "btn primary", href: "#new" }, "Start one"))); return; }
   const counts = { all: S.jobs.length }; S.jobs.forEach(j => { counts[j.status || "saved"] = (counts[j.status || "saved"] || 0) + 1; });
+  main.append(statsStrip());
+  const q = (S.ui.appQ || "").toLowerCase();
+  main.append(h("input", { type: "text", class: "app-search", placeholder: "Search company, role or location", value: S.ui.appQ || "", "aria-label": "Search applications", oninput: e => { S.ui.appQ = e.target.value; const pos = e.target.selectionStart; renderView(); const n = $(".app-search"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } } }));
   main.append(h("div", { class: "filters", role: "group", "aria-label": "Filter by status" },
     [["all", "All"]].concat(STATUSES).map(([v, l]) => h("button", { "aria-pressed": String(S.ui.filter === v), onclick: () => { S.ui.filter = v; renderView(); } }, `${l} ${counts[v] || 0}`))));
-  const list = S.jobs.filter(j => S.ui.filter === "all" || (j.status || "saved") === S.ui.filter).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const list = S.jobs.filter(j => (S.ui.filter === "all" || (j.status || "saved") === S.ui.filter) && (!q || [j.company, j.role, j.location].join(" ").toLowerCase().includes(q))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   if (!list.length) { main.append(h("p", { class: "muted", text: "No applications with this status." })); return; }
   const open = j => { S.prefs.activeJobId = j.id; savePrefs(); S.ui.tab = "cv"; location.hash = "app"; if (S.view === "app") render(); };
   main.append(h("div", { class: "jobs" }, list.map(j => {
     const sc = jobScore(j), del = S.ui.confirm === "del-" + j.id;
     return h("div", { class: "job" + (j.id === S.prefs.activeJobId ? " active" : ""), tabindex: "0", onclick: () => open(j), onkeydown: e => { if (e.key === "Enter" && e.target === e.currentTarget) open(j); } },
-      h("div", { class: "score-badge " + scoreClass(sc), title: "ATS match score", text: sc == null ? "–" : String(sc) }),
+      sc == null ? h("div", { class: "score-badge", title: "No score yet", text: "–" }) : ring(sc, 52, "list:" + j.id, "CV ATS score"),
       h("div", { style: "min-width:0" },
         h("div", { class: "t", text: j.role || "Untitled role" }),
         h("div", { class: "m", text: [j.company, j.location, new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(", ") })),
@@ -1977,8 +2182,8 @@ function revisePanel(job, kind) {
       h("textarea", { rows: "2", value: S.ui.reviseText, disabled: busy, placeholder: kind === "cv" ? "e.g. Put more weight on Kafka and AWS, shorter summary" : "e.g. Make it shorter and mention my notice period earlier", oninput: e => { S.ui.reviseText = e.target.value; } })),
     h("div", { class: "actions" },
       busy ? [h("span", { class: "thinking", text: "Claude is revising…" }), h("button", { class: "btn small", onclick: () => S.ui.revise.ctl.abort() }, "Stop")]
-        : h("button", { class: "btn", onclick: () => reviseWithClaude(job, kind) }, "Revise with Claude"),
-      !busy && S.ui.prevDoc && S.ui.prevDoc.kind === kind ? h("button", { class: "btn", onclick: () => { const cur = kind === "cv" ? job.cv : job.letter; if (kind === "cv") job.cv = S.ui.prevDoc.data; else job.letter = S.ui.prevDoc.data; S.ui.prevDoc = { kind, data: cur }; saveJob(job); renderView(); } }, "Undo") : null));
+        : h("button", { class: "btn", onclick: () => reviseWithClaude(job, kind) }, ibtn("chat", "Revise with Claude")),
+      !busy && S.ui.prevDoc && S.ui.prevDoc.kind === kind ? h("button", { class: "btn", onclick: () => undoDoc(job, kind) }, "Undo") : null));
 }
 
 // ---------- Application detail ----------
@@ -2009,30 +2214,28 @@ function viewApp(main) {
     h("div", null, h("h1", { text: j.role || "Untitled role" }),
       h("div", { class: "sub" }, [j.company, j.location].filter(Boolean).join(", "), safeUrl ? h("span", null, "  ", h("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer" }, "Open posting")) : null)),
     h("div", { class: "actions" }, statusSelect(j),
-      h("button", { class: "btn", onclick: () => openExport("letter", j) }, "Preview and download letter"),
-      h("button", { class: "btn primary", onclick: () => openExport("cv", j) }, "Preview and download CV"))));
+      h("button", { class: "btn", onclick: () => openExport("letter", j) }, ibtn("letter", "Preview and download letter")),
+      h("button", { class: "btn primary", onclick: () => openExport("cv", j) }, ibtn("download", "Preview and download CV")))));
   const nR = (j.replies || []).length;
-  const tabs = [["cv", "CV"], ["letter", "Cover letter"], ["fit", "Fit check"], ["replies", "Replies" + (nR ? " (" + nR + ")" : "")], ["chat", "Chat"], ["posting", "Posting and match"]];
-  main.append(h("div", { class: "seg big-seg", role: "tablist" }, tabs.map(([v, l]) => h("button", { role: "tab", "aria-pressed": String(S.ui.tab === v), onclick: () => { S.ui.tab = v; S.ui.reviseText = ""; renderView(); } }, l))));
+  const tabs = [["cv", "CV", "cv"], ["letter", "Cover letter", "letter"], ["fit", "Fit check", "fit"], ["replies", "Replies" + (nR ? " (" + nR + ")" : ""), "replies"], ["chat", "Chat", "chat"], ["posting", "Posting and match", "posting"]];
+  main.append(h("div", { class: "seg big-seg", role: "tablist" }, tabs.map(([v, l, ic]) => h("button", { role: "tab", "aria-pressed": String(S.ui.tab === v), onclick: () => { S.ui.tab = v; S.ui.reviseText = ""; renderView(); } }, icon(ic, 16), h("span", { text: l })))));
   if (S.ui.tab === "cv") {
     main.append(h("div", { class: "split" },
-      h("div", null, improvePanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
+      h("div", null, improvePanel(j, "cv"), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
       h("div", { class: "preview-wrap" }, h("div", { id: "preview", class: "pdf-preview", "data-kind": "cv", "data-src": "job" }, h("p", { class: "muted small", text: "Rendering preview…" })))));
   } else if (S.ui.tab === "letter") {
     main.append(h("div", { class: "split" },
-      h("div", null, revisePanel(j, "letter"), letterEditor(j)),
+      h("div", null, improvePanel(j, "letter"), revisePanel(j, "letter"), letterEditor(j)),
       h("div", { class: "preview-wrap" }, h("div", { id: "preview", class: "pdf-preview", "data-kind": "letter", "data-src": "job" }, h("p", { class: "muted small", text: "Rendering preview…" })))));
   } else if (S.ui.tab === "fit") { fitTab(main, j);
   } else if (S.ui.tab === "replies") { main.append(replyThread(j));
   } else if (S.ui.tab === "chat") { jobChatTab(main, j);
   } else {
-    const a = (j.description || "").trim() ? analyzeATS(DESK.cvToText(j.cv), j.description) : null;
+    const a = (j.description || "").trim() ? analyzeATS(DESK.cvToText(j.cv), postingForATS(j)) : null;
     const bar = (name, v) => h("div", { class: "bar" }, h("div", { class: "row" }, h("span", { text: name }), h("span", { text: v + "%" })), h("div", { class: "track" }, h("div", { class: "fill", style: "width:" + v + "%" })));
     main.append(h("div", { class: "match-grid" },
       h("div", { class: "panel stack" },
-        h("h2", { text: "The posting", style: "margin:0" }),
-        a ? h("div", { class: "legend" }, h("span", { class: "l-hit", text: "In this CV" }), h("span", { class: "l-miss", text: "Not in this CV" })) : null,
-        a ? highlightPosting(j.description, a) : h("p", { class: "muted", text: "No posting text saved." }),
+        postingPanel(j, a),
         h("details", null, h("summary", { text: "Edit details" }), h("div", { class: "stack", style: "margin-top:12px" },
           h("div", { class: "grid2" },
             h("label", { class: "field" }, "Job title", h("input", { type: "text", value: j.role, oninput: e => { j.role = e.target.value; saveJob(j); } })),
@@ -2066,8 +2269,8 @@ function viewMaster(main) {
     h("div", { class: "actions" },
       h("input", { type: "file", id: "import-file", accept: ".pdf,.docx,.txt,.md", class: "sr", onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) importCV(f); } }),
       !isL && AI.ready() ? h("button", { class: "btn", onclick: () => $("#import-file").click() }, "Import from PDF or Word") : null,
-      (isL ? (m.letter.paragraphs || []).some(x => x.trim()) : !cvEmpty(m.cv)) ? h("button", { class: "btn primary", onclick: () => openExport(isL ? "letter" : "cv", null) }, "Preview and download") : null)));
-  main.append(h("div", { class: "seg big-seg", role: "tablist" }, [["cv", "CV"], ["letter", "Cover letter"]].map(([v, l]) => h("button", { role: "tab", "aria-pressed": String((S.ui.mdoc || "cv") === v), onclick: () => { S.ui.mdoc = v; renderView(); } }, l))));
+      (isL ? (m.letter.paragraphs || []).some(x => x.trim()) : !cvEmpty(m.cv)) ? h("button", { class: "btn primary", onclick: () => openExport(isL ? "letter" : "cv", null) }, ibtn("download", "Preview and download")) : null)));
+  main.append(h("div", { class: "seg big-seg", role: "tablist" }, [["cv", "CV", "cv"], ["letter", "Cover letter", "letter"]].map(([v, l, ic]) => h("button", { role: "tab", "aria-pressed": String((S.ui.mdoc || "cv") === v), onclick: () => { S.ui.mdoc = v; renderView(); } }, icon(ic, 16), h("span", { text: l })))));
   if (S.ui.importing && !isL) main.append(importPanel());
   if (isL) {
     main.append(h("div", { class: "split" },
@@ -2150,8 +2353,8 @@ function profileContext() { return "Candidate notes: " + (S.master.letterFacts |
 // Fit check
 // =====================================================================
 function fitPrompt(cv, posting) {
-  return withKB("Assess honestly whether this candidate fits this job. " + TRUTH + "\n\n" +
-    "Reply with only JSON:\n{\"verdict\":\"strong|good|partial|weak\",\"score\":0-100,\"summary\":\"2-3 sentences, direct\",\"fits\":[{\"point\":\"requirement or aspect that fits\",\"evidence\":\"concrete proof from the CV or project notes\"}],\"gaps\":[{\"point\":\"requirement that is missing or weak\",\"severity\":\"high|medium|low\",\"suggestion\":\"how the candidate can honestly address it (in an interview, cover letter or by learning)\"}],\"questions\":[\"questions worth asking the recruiter\"],\"dealbreakers\":[\"location, language, seniority, visa or other hard requirements that may block the application; empty if none\"]}\n\n" +
+  return withKB("Assess honestly whether this candidate fits this job. " + TRUTH + LANG_NOTE + " First list EVERY requirement and qualification the posting states (skills, years, education, languages, location, certifications, responsibilities the candidate must be able to do), marking each must-have or nice-to-have, and check each one against the CV and project notes.\n\n" +
+    "Reply with only JSON:\n{\"requirements\":[{\"requirement\":\"short English wording\",\"type\":\"must|nice\",\"status\":\"met|partial|missing\",\"evidence\":\"proof from the CV or notes, or what is missing\"}],\"verdict\":\"strong|good|partial|weak\",\"score\":0-100,\"summary\":\"2-3 sentences, direct\",\"fits\":[{\"point\":\"requirement or aspect that fits\",\"evidence\":\"concrete proof from the CV or project notes\"}],\"gaps\":[{\"point\":\"requirement that is missing or weak\",\"severity\":\"high|medium|low\",\"suggestion\":\"how the candidate can honestly address it (in an interview, cover letter or by learning)\"}],\"questions\":[\"questions worth asking the recruiter\"],\"dealbreakers\":[\"location, language, seniority, visa or other hard requirements that may block the application; empty if none\"]}\n\n" +
     profileContext() + "\n\nJob posting:\n\"\"\"\n" + posting.slice(0, 25000) + "\n\"\"\"\n\nCandidate CV:\n\"\"\"\n" + cvText(cv) + "\n\"\"\"", posting, 8);
 }
 function normFit(r) {
@@ -2159,7 +2362,8 @@ function normFit(r) {
   return { verdict: String(r.verdict || "partial"), score: Math.max(0, Math.min(100, Math.round(+r.score || 0))), summary: String(r.summary || ""),
     fits: (r.fits || []).map(f => ({ point: String(f.point || f), evidence: String(f.evidence || "") })),
     gaps: (r.gaps || []).map(g => ({ point: String(g.point || g), severity: String(g.severity || "medium"), suggestion: String(g.suggestion || ""), answer: "" })),
-    questions: (r.questions || []).map(String), dealbreakers: (r.dealbreakers || []).map(String), at: Date.now(), note: "" };
+    questions: (r.questions || []).map(String), dealbreakers: (r.dealbreakers || []).map(String), at: Date.now(), note: "",
+    requirements: (r.requirements || []).map(x => ({ requirement: String(x.requirement || x), type: x.type === "nice" ? "nice" : "must", status: ["met", "partial", "missing"].includes(x.status) ? x.status : "partial", evidence: String(x.evidence || "") })) };
 }
 async function runFit(j) {
   if (!AI.ready()) { toast(claudeErr({ code: "no_ai" })); return; }
@@ -2184,8 +2388,8 @@ const stopBtn = () => h("button", { class: "btn small", onclick: () => S.ui.busy
 function fitTab(main, j) {
   const f = j.fit, busy = isBusy("fit:" + j.id);
   if (!f) {
-    main.append(h("div", { class: "empty" }, h("h2", { text: "Is this job a fit?" }), h("p", { text: "Claude compares the posting with this CV and your project notes, and lists what fits, what doesn’t and how to answer the gaps." }),
-      busy ? h("div", { class: "actions" }, h("span", { class: "thinking", text: "Checking the fit…" }), stopBtn()) : h("button", { class: "btn primary", disabled: !AI.ready(), onclick: () => runFit(j) }, "Check fit")));
+    main.append(h("div", { class: "empty" }, emptyArt("fit"), h("h2", { text: "Is this job a fit?" }), h("p", { text: "Claude goes through every requirement in the posting, checks it against this CV and your project notes, and lists what fits, what doesn’t and how to answer the gaps." }),
+      busy ? h("div", { class: "actions" }, h("span", { class: "thinking", text: "Checking the fit…" }), stopBtn()) : h("button", { class: "btn primary", disabled: !AI.ready(), onclick: () => runFit(j) }, ibtn("fit", "Check fit"))));
     return;
   }
   const V = { strong: ["Strong fit", "hi"], good: ["Good fit", "hi"], partial: ["Partial fit", "mid"], weak: ["Weak fit", "lo"] }[f.verdict] || ["Fit", "mid"];
@@ -2196,6 +2400,7 @@ function fitTab(main, j) {
         h("p", { style: "margin:10px 0 0", text: f.summary }),
         f.dealbreakers.length ? h("div", { class: "notice warn", style: "margin:12px 0 0" }, h("strong", { text: "Check before applying: " }), f.dealbreakers.join("; ")) : null,
         h("div", { class: "actions", style: "margin-top:12px" }, busy ? [h("span", { class: "thinking", text: "Checking again…" }), stopBtn()] : h("button", { class: "btn small", disabled: !AI.ready(), onclick: () => runFit(j) }, "Check again"))),
+      reqChecklist(f),
       h("div", { class: "panel" }, h("h2", { text: "What fits" }),
         h("ul", { class: "fit-list" }, f.fits.map(x => h("li", { class: "ok" }, h("strong", { text: x.point }), x.evidence ? h("div", { class: "muted small", text: x.evidence }) : null)))),
       f.questions.length ? h("div", { class: "panel" }, h("h2", { text: "Questions to ask them" }), h("ul", { class: "tips" }, f.questions.map(q => h("li", { text: q })))) : null,
@@ -2211,55 +2416,6 @@ function fitTab(main, j) {
 }
 function copyBtn(get, label) {
   return h("button", { class: "btn small", onclick: async () => { try { await navigator.clipboard.writeText(get()); toast("Copied."); } catch (e) { toast("Select the text and copy it manually."); } } }, label || "Copy");
-}
-
-// =====================================================================
-// ATS score improvement
-// =====================================================================
-async function suggestImprovements(j) {
-  const a = analyzeATS(cvText(j.cv), j.description || "");
-  const missing = a ? a.hardMiss.concat(a.softMiss, a.genMiss) : [];
-  const ctl = new AbortController(); S.ui.busy = { key: "sugg:" + j.id, ctl }; renderView();
-  try {
-    const r = await AI.json(withKB("Review this CV against the job posting like an ATS expert and a recruiter. " + TRUTH + "\n\nKeywords the ATS scanner reports as missing: " + (missing.join(", ") || "none") + ".\n\nReply with only JSON:\n{\"suggestions\":[{\"title\":\"short change\",\"detail\":\"exactly what to change and where\",\"evidence\":\"which CV line or project note proves it, or empty\"}],\"canAdd\":[\"missing keywords the candidate can honestly add because the evidence exists\"],\"cannotAdd\":[\"missing keywords with no evidence — do not add\"]}\nGive 4–8 suggestions, most score-improving first.\n\nJob posting:\n\"\"\"\n" + (j.description || "").slice(0, 20000) + "\n\"\"\"\n\nCV:\n\"\"\"\n" + cvText(j.cv) + "\n\"\"\"", (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
-    j.improve = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
-    saveJob(j);
-  } catch (e) { const m = claudeErr(e); if (m) toast(m); }
-  S.ui.busy = null; renderView();
-}
-async function applyImprovement(j, instruction, key) {
-  const before = analyzeATS(cvText(j.cv), j.description || "");
-  const ctl = new AbortController(); S.ui.busy = { key, ctl }; renderView();
-  try {
-    const res = await AI.json(cvPrompt({ cv: j.cv }, j.description || "", instruction), { signal: ctl.signal });
-    S.ui.prevDoc = { kind: "cv", data: clone(j.cv) };
-    j.cv = mergeCV(j.cv, res); saveJob(j);
-    const after = analyzeATS(cvText(j.cv), j.description || "");
-    toast(before && after ? `ATS score ${before.overallScore} → ${after.overallScore}. Use Undo if you preferred the previous version.` : "CV updated.");
-  } catch (e) { const m = claudeErr(e); if (m) toast(m); }
-  S.ui.busy = null; renderView();
-}
-function improvePanel(j) {
-  if (!(j.description || "").trim()) return null;
-  const a = analyzeATS(cvText(j.cv), j.description), I = j.improve;
-  const busyS = isBusy("sugg:" + j.id), busyA = isBusy("auto:" + j.id);
-  const open = S.ui.improveOpen;
-  return h("div", { class: "panel improve" },
-    h("div", { class: "imp-head" },
-      h("div", { class: "score-badge " + scoreClass(a.overallScore), text: String(a.overallScore), title: "ATS match score" }),
-      h("div", { style: "flex:1;min-width:0" }, h("strong", { text: "ATS score " + a.overallScore + " / 100" }), h("div", { class: "muted small", text: (a.hardMiss.length + a.softMiss.length) ? "Missing: " + a.hardMiss.concat(a.softMiss).slice(0, 6).join(", ") + (a.hardMiss.length + a.softMiss.length > 6 ? "…" : "") : "Every named skill is in the CV." })),
-      h("button", { class: "btn small", onclick: () => { S.ui.improveOpen = !open; renderView(); } }, open ? "Hide" : "Improve")),
-    open ? h("div", { class: "stack", style: "margin-top:12px" },
-      AI.ready() ? h("div", { class: "actions" },
-        busyA ? [h("span", { class: "thinking", text: "Improving the CV…" }), stopBtn()] :
-          h("button", { class: "btn primary small", disabled: !!S.ui.busy, onclick: () => applyImprovement(j, "Raise the ATS score for this posting: work in the posting’s exact keywords wherever the CV or project notes truly support them, put the most relevant bullets and projects first, and keep the summary aligned to the role." + (I && I.canAdd.length ? " Keywords with evidence that can be added: " + I.canAdd.join(", ") + "." : "") + (I && I.cannotAdd.length ? " Do NOT add: " + I.cannotAdd.join(", ") + "." : ""), "auto:" + j.id) }, "Improve score automatically"),
-        busyS ? [h("span", { class: "thinking", text: "Reviewing…" }), stopBtn()] : h("button", { class: "btn small", disabled: !!S.ui.busy, onclick: () => suggestImprovements(j) }, I ? "Refresh suggestions" : "Get suggestions")) : h("p", { class: "muted small", text: "Connect Claude in Settings for suggestions." }),
-      I ? h("div", { class: "stack" },
-        I.canAdd.length ? h("div", null, h("div", { class: "small", style: "font-weight:600;margin-bottom:4px", text: "Can be added truthfully" }), h("div", { class: "chips" }, I.canAdd.map(k => h("span", { class: "chip hit", text: k })))) : null,
-        I.cannotAdd.length ? h("div", null, h("div", { class: "small", style: "font-weight:600;margin-bottom:4px", text: "No evidence — left out" }), h("div", { class: "chips" }, I.cannotAdd.map(k => h("span", { class: "chip miss", text: k })))) : null,
-        I.suggestions.map((sg, i) => h("div", { class: "sugg" },
-          h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null),
-          isBusy("one:" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" }) : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applyImprovement(j, sg.title + ": " + sg.detail, "one:" + j.id + ":" + i) }, "Apply")))) : null) : null);
 }
 
 // =====================================================================
@@ -2306,8 +2462,8 @@ function replyThread(j) {
       h("input", { type: "text", value: S.ui.replyInstr || "", placeholder: "Optional instruction, e.g. say I’m interested and ask if it’s permanent", oninput: e => { S.ui.replyInstr = e.target.value; } }),
       h("div", { class: "actions" },
         busy ? [h("span", { class: "thinking", text: "Claude is writing…" }), stopBtn()] : [
-          h("button", { class: "btn primary", disabled: !AI.ready() || !!S.ui.busy, onclick: () => draftReply(j, "suggest") }, "Suggest a reply"),
-          h("button", { class: "btn", disabled: !AI.ready() || !!S.ui.busy || !(j.replyDraft || "").trim(), onclick: () => draftReply(j, "refine") }, "Refine my draft"),
+          h("button", { class: "btn primary", disabled: !AI.ready() || !!S.ui.busy, onclick: () => draftReply(j, "suggest") }, ibtn("sparkle", "Suggest a reply")),
+          h("button", { class: "btn", disabled: !AI.ready() || !!S.ui.busy || !(j.replyDraft || "").trim(), onclick: () => draftReply(j, "refine") }, ibtn("wand", "Refine my draft")),
           S.ui.replyUndo && S.ui.replyUndo.id === j.id ? h("button", { class: "btn", onclick: () => { const cur = j.replyDraft; j.replyDraft = S.ui.replyUndo.text; S.ui.replyUndo.text = cur; saveJob(j); renderView(); } }, "Undo") : null,
           copyBtn(() => j.replyDraft || ""),
           h("button", { class: "btn", disabled: !(j.replyDraft || "").trim(), onclick: () => { R.push({ id: uid(), from: "me", text: j.replyDraft.trim(), at: Date.now() }); j.replyDraft = ""; S.ui.replyUndo = null; saveJob(j); render(); toast("Saved to the conversation."); } }, "Mark as sent")]),
@@ -2344,7 +2500,7 @@ function chatUI(msgs, key, send, emptyText, placeholder) {
   setTimeout(() => { const l = $("#chat-log"); if (l) l.scrollTop = l.scrollHeight; }, 0);
   return h("div", { class: "chat" }, log,
     h("div", { class: "chat-input" }, ta, h("div", { class: "actions" },
-      busy ? stopBtn() : h("button", { class: "btn primary", disabled: !AI.ready(), onclick: send }, "Send"),
+      busy ? stopBtn() : h("button", { class: "btn primary", disabled: !AI.ready(), onclick: send }, ibtn("send", "Send")),
       h("span", { class: "muted small", text: "Enter to send, Shift+Enter for a new line" }))));
 }
 async function runChat(store, key, buildTurns, save) {
@@ -2437,7 +2593,7 @@ function viewWork(main) {
     h("div", null, h("h1", { text: "My work and projects" }), h("div", { class: "sub", text: "Your detailed project notes. Claude searches them for evidence when it writes CVs, cover letters, fit checks, replies and chat answers." })),
     h("div", { class: "actions" },
       h("input", { type: "file", id: "work-file", class: "sr", accept: ".json,.txt,.md", multiple: true, onchange: async e => { const fs = [...e.target.files]; e.target.value = ""; for (const f of fs) importWork(await f.text(), f.name); } }),
-      h("button", { class: "btn", onclick: () => $("#work-file").click() }, "Import JSON or text files"),
+      h("button", { class: "btn primary", onclick: () => $("#work-file").click() }, ibtn("upload", "Import JSON or text files")),
       S.projects.length ? h("button", { class: "btn", onclick: () => saveFile("my-work-projects.json", new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), projects: S.projects.map(p => p.data) }, null, 2)], { type: "application/json" })) }, "Export as JSON") : null)));
   const paste = h("textarea", { rows: "5", placeholder: "Paste project notes as plain text, or JSON like {\"projects\":[…]}" });
   main.append(h("details", { class: "panel add-work", open: !S.projects.length }, h("summary", { text: "Add by pasting" }),
@@ -2536,10 +2692,21 @@ function connectPanel() {
   const draft = S.ui.conn || (S.ui.conn = { provider: prov, key: c.key || "", model: c.model || (prov === "anthropic" ? P.models[0] : ""), baseUrl: c.baseUrl || "" });
   const DP = PROVIDERS[draft.provider];
   const box = h("div", { class: "panel stack", id: "connect" },
-    h("h2", { text: "AI model connection", style: "margin:0" }),
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("key", 20), "AI model connection"),
     h("p", { style: "margin:0" }, h("span", { class: "dot " + (AI.ready() ? "" : "err"), style: "display:inline-block;margin-right:8px" }), "Now using: ", h("strong", { text: AI.label() })));
   if (AI.framed) {
-    box.append(h("p", { class: "muted small", style: "margin:0", text: "Inside claude.ai this app runs on your Claude account automatically, so no key is needed here. People without Claude use the self-hosted copy (index.html): there, this panel lets them pick a provider and paste their own key." }));
+    append(box, [
+      h("p", { class: "muted small", style: "margin:0", text: "Here inside claude.ai the app always runs on your Claude account. Claude’s viewer blocks this page from contacting any other AI service, so a key typed here could never be used." }),
+      h("div", { class: "keybox" },
+        h("strong", { text: "Use your own API key (Claude API, OpenAI, Gemini, OpenRouter or a local model)" }),
+        h("p", { class: "small", style: "margin:4px 0 10px", text: "Download the app and open it in any browser or put it on Vercel. These same fields are active there:" }),
+        h("div", { class: "grid2" },
+          h("label", { class: "field" }, "Provider", h("select", { disabled: true }, Object.values(PROVIDERS).map(v => h("option", { text: v.name })))),
+          h("label", { class: "field" }, "Model", h("input", { type: "text", disabled: true, placeholder: "e.g. claude-sonnet-5-5" }))),
+        h("label", { class: "field", style: "margin-top:10px" }, "API key", h("input", { type: "password", disabled: true, placeholder: "Paste your API key (in the downloaded app)" })),
+        h("div", { class: "actions", style: "margin-top:12px" },
+          h("button", { class: "btn primary", disabled: !APP_SOURCE, onclick: () => saveFile("index.html", new Blob([APP_SOURCE], { type: "text/html" })) }, "Download the app (index.html)"),
+          h("span", { class: "muted small", text: "Then: open it → Settings → choose provider, paste key, Save, Test connection. Move your data with Download full backup / Restore." })))]);
     return box;
   }
   const keyIn = h("input", { type: "password", value: draft.key, autocomplete: "off", placeholder: DP.needsKey ? "Paste your API key" : "Optional", oninput: e => { draft.key = e.target.value; } });
@@ -2564,21 +2731,338 @@ function connectPanel() {
 }
 function viewSettings(main) {
   main.append(h("div", { class: "page-head" }, h("div", null, h("h1", { text: "Settings" }), h("div", { class: "sub", text: "How Claude is connected, where your data lives, and how to keep your own copy." }))));
+  main.append(themePanel());
   main.append(connectPanel());
   const storeTxt = Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
   main.append(h("div", { class: "panel stack" },
-    h("h2", { text: "Your data", style: "margin:0" }),
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("shield", 20), "Your data"),
     h("p", { style: "margin:0", text: storeTxt }),
     h("p", { class: "muted small", style: "margin:0", text: `${S.jobs.length} applications, ${S.projects.length} projects, ${S.jobs.reduce((a, j) => a + (j.replies || []).length, 0)} messages, ${S.jobs.reduce((a, j) => a + (j.chat || []).length, 0) + S.history.messages.length} chat messages.` }),
     h("div", { class: "actions" },
       h("input", { type: "file", id: "restore-file", class: "sr", accept: ".json", onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); } }),
-      h("button", { class: "btn primary", onclick: downloadBackup }, "Download full backup"),
-      h("button", { class: "btn", onclick: () => $("#restore-file").click() }, "Restore from backup")),
+      h("button", { class: "btn primary", onclick: downloadBackup }, ibtn("shield", "Download full backup")),
+      h("button", { class: "btn", onclick: () => $("#restore-file").click() }, ibtn("upload", "Restore from backup"))),
     h("p", { class: "muted small", style: "margin:0", text: "A backup holds everything: master CV, applications, CVs, letters, fit checks, replies, chats and projects. Restoring merges it into what’s here; the self-hosted app restores the same file." })));
   main.append(h("div", { class: "panel stack" },
-    h("h2", { text: "Run it anywhere", style: "margin:0" }),
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("send", 20), "Run it anywhere"),
     h("p", { style: "margin:0", text: "This app is one HTML file with no server. Put index.html on Vercel, Netlify, GitHub Pages or any web host (or just open it from your computer), add an API key here, and restore your backup. Anyone you give it to uses their own key and keeps their own data in their browser." })));
 }
+
+// =====================================================================
+// ATS scores for CV and cover letter, with a before → after log
+// =====================================================================
+function letterText(L) { return L ? [L.re, L.salutation].concat(L.paragraphs || []).map(stripMd).join("\n") : ""; }
+function scoreOf(j, kind) {
+  if (!j || !(j.description || "").trim()) return null;
+  if (kind === "letter") {
+    const a = analyzeATS(letterText(j.letter), postingForATS(j));
+    return a ? { score: a.keywordScore, a } : null;
+  }
+  const a = analyzeATS(cvText(j.cv), postingForATS(j));
+  return a ? { score: a.overallScore, a } : null;
+}
+function logScore(j, kind, before, label) {
+  const now = scoreOf(j, kind); if (!now || before == null) return;
+  j.scoreLog = (j.scoreLog || []).concat({ kind, before, after: now.score, label: String(label || "").slice(0, 90), at: Date.now() }).slice(-30);
+  S.ui.flash = { jobId: j.id, kind, at: Date.now() };
+}
+const kindName = k => k === "letter" ? "cover letter" : "CV";
+
+// Ring gauge (SVG) — the number animates in from the previous value
+const ringMemory = {};
+function ring(score, size, key, label) {
+  const ns = "http://www.w3.org/2000/svg", r = size / 2 - 5, C = 2 * Math.PI * r;
+  const cls = scoreClass(score);
+  const s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", `0 0 ${size} ${size}`); s.setAttribute("width", size); s.setAttribute("height", size); s.setAttribute("class", "ring " + cls);
+  s.setAttribute("role", "img"); s.setAttribute("aria-label", (label || "Score") + " " + score + " out of 100");
+  const bg = document.createElementNS(ns, "circle"); bg.setAttribute("cx", size / 2); bg.setAttribute("cy", size / 2); bg.setAttribute("r", r); bg.setAttribute("class", "ring-bg");
+  const fg = document.createElementNS(ns, "circle"); fg.setAttribute("cx", size / 2); fg.setAttribute("cy", size / 2); fg.setAttribute("r", r); fg.setAttribute("class", "ring-fg");
+  fg.setAttribute("stroke-dasharray", C.toFixed(1)); fg.setAttribute("transform", `rotate(-90 ${size / 2} ${size / 2})`);
+  const t = document.createElementNS(ns, "text"); t.setAttribute("x", "50%"); t.setAttribute("y", "50%"); t.setAttribute("dominant-baseline", "central"); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", "ring-txt"); t.setAttribute("font-size", Math.round(size * 0.32));
+  s.append(bg, fg, t);
+  const from = key && ringMemory[key] != null ? ringMemory[key] : 0;
+  if (key) ringMemory[key] = score;
+  const set = v => { fg.setAttribute("stroke-dashoffset", (C * (1 - v / 100)).toFixed(1)); t.textContent = String(Math.round(v)); };
+  set(from);
+  if (from !== score && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const t0 = performance.now(), dur = 700;
+    const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); set(from + (score - from) * e); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  } else set(score);
+  return s;
+}
+function deltaChip(before, after) {
+  const d = after - before;
+  return h("span", { class: "delta " + (d > 0 ? "up" : d < 0 ? "down" : "same"), text: d > 0 ? "+" + d : d < 0 ? String(d) : "±0" });
+}
+
+// =====================================================================
+// Improve panel (CV and cover letter)
+// =====================================================================
+function improveKey(kind) { return kind === "letter" ? "improveL" : "improve"; }
+async function suggestImprovements(j, kind) {
+  const sc = scoreOf(j, kind); if (!sc) return;
+  const a = sc.a, missing = a.hardMiss.concat(a.softMiss, a.genMiss);
+  const doc = kind === "letter" ? letterText(j.letter) : cvText(j.cv);
+  const ctl = new AbortController(); S.ui.busy = { key: "sugg:" + kind + ":" + j.id, ctl }; renderView();
+  try {
+    const r = await AI.json(withKB("Review this " + kindName(kind) + " against the job posting like an ATS expert and a recruiter. " + TRUTH + (kind === "letter" ? " A cover letter should use the posting’s key terms naturally in sentences, never as a list." : "") +
+      "\n\nKeywords the ATS scanner reports as missing: " + (missing.join(", ") || "none") + ".\n\nReply with only JSON:\n{\"suggestions\":[{\"title\":\"short change\",\"detail\":\"exactly what to change and where\",\"evidence\":\"which CV line or project note proves it, or empty\"}],\"canAdd\":[\"missing keywords the candidate can honestly add because the evidence exists\"],\"cannotAdd\":[\"missing keywords with no evidence — do not add\"]}\nGive 3–7 suggestions, the ones that raise the score most first.\n\nJob posting:\n\"\"\"\n" + (j.description || "").slice(0, 20000) + "\n\"\"\"\n\n" + (kind === "letter" ? "Cover letter" : "CV") + ":\n\"\"\"\n" + doc + "\n\"\"\"" + (kind === "letter" ? "\n\nCandidate CV:\n\"\"\"\n" + cvText(j.cv) + "\n\"\"\"" : ""), (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
+    j[improveKey(kind)] = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
+    saveJob(j);
+  } catch (e) { const m = claudeErr(e); if (m) toast(m); }
+  S.ui.busy = null; renderView();
+}
+async function reviseLetter(j, instruction, signal) {
+  const res = await AI.json(letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), j.description || "", "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
+  if (!res || !Array.isArray(res.paragraphs)) throw { code: "invalid_json" };
+  const nl = letterFrom(res); nl.date = j.letter.date || nl.date; return nl;
+}
+async function applyImprovement(j, kind, instruction, key, label) {
+  const before = (scoreOf(j, kind) || {}).score;
+  const ctl = new AbortController(); S.ui.busy = { key, ctl }; renderView();
+  try {
+    if (kind === "letter") {
+      const nl = await reviseLetter(j, instruction, ctl.signal);
+      S.ui.prevDoc = { kind, data: clone(j.letter), score: before }; j.letter = nl;
+    } else {
+      const res = await AI.json(cvPrompt({ cv: j.cv }, j.description || "", instruction), { signal: ctl.signal });
+      S.ui.prevDoc = { kind, data: clone(j.cv), score: before }; j.cv = mergeCV(j.cv, res);
+    }
+    logScore(j, kind, before, label); saveJob(j);
+    const after = (scoreOf(j, kind) || {}).score;
+    toast(`${kindName(kind)[0].toUpperCase() + kindName(kind).slice(1)} ATS score ${before} → ${after}.`);
+  } catch (e) { const m = claudeErr(e); if (m) toast(m); }
+  S.ui.busy = null; renderView();
+}
+function scoreHistory(j, kind) {
+  const L = (j.scoreLog || []).filter(x => x.kind === kind);
+  if (!L.length) return null;
+  const last = L[L.length - 1], first = L[0];
+  const fresh = S.ui.flash && S.ui.flash.jobId === j.id && S.ui.flash.kind === kind && Date.now() - S.ui.flash.at < 4000;
+  return h("div", { class: "score-change" + (fresh ? " fresh" : "") },
+    h("div", { class: "sc-row" },
+      h("div", { class: "sc-col" }, h("div", { class: "sc-lbl", text: "Before" }), h("div", { class: "sc-num muted-num", text: String(last.before) })),
+      h("div", { class: "sc-arrow", "aria-hidden": "true", text: "→" }),
+      h("div", { class: "sc-col" }, h("div", { class: "sc-lbl", text: "After" }), h("div", { class: "sc-num " + scoreClass(last.after), text: String(last.after) })),
+      deltaChip(last.before, last.after),
+      L.length > 1 ? h("div", { class: "sc-total muted small" }, "Since first change: ", h("strong", { text: first.before + " → " + last.after })) : null),
+    h("div", { class: "sc-bars" },
+      h("div", { class: "sc-bar" }, h("span", { class: "muted small", text: "Before" }), h("div", { class: "track" }, h("div", { class: "fill before", style: "width:" + last.before + "%" }))),
+      h("div", { class: "sc-bar" }, h("span", { class: "muted small", text: "After" }), h("div", { class: "track" }, h("div", { class: "fill after " + scoreClass(last.after), style: "width:" + last.after + "%" })))),
+    L.length > 1 ? h("details", { class: "sc-hist" }, h("summary", { text: `All ${L.length} changes` }),
+      h("ol", null, L.slice().reverse().map(x => h("li", null, h("span", { class: "sc-h-n", text: x.before + " → " + x.after }), " ", deltaChip(x.before, x.after), " ", h("span", { class: "muted small", text: (x.label || "Change") + " · " + new Date(x.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }))))) : null);
+}
+function improvePanel(j, kind) {
+  kind = kind || "cv";
+  const sc = scoreOf(j, kind);
+  if (!sc) return h("div", { class: "panel improve" }, h("p", { class: "muted small", style: "margin:0", text: "Add the job posting text (Posting and match tab) to see the ATS score." }));
+  const a = sc.a, I = j[improveKey(kind)], open = S.ui.improveOpen === kind;
+  const kSug = "sugg:" + kind + ":" + j.id, kAuto = "auto:" + kind + ":" + j.id;
+  const missing = a.hardMiss.concat(a.softMiss);
+  const autoInstr = kind === "letter"
+    ? "Raise the cover letter’s ATS keyword match for this posting: weave the posting’s exact key terms into the sentences wherever the CV or project notes truly support them, keep the same structure, voice and length."
+    : "Raise the ATS score for this posting: work in the posting’s exact keywords wherever the CV or project notes truly support them, put the most relevant bullets and projects first, and keep the summary aligned to the role.";
+  return h("div", { class: "panel improve" },
+    h("div", { class: "imp-head" },
+      ring(sc.score, 64, kind + ":" + j.id, kind === "letter" ? "Cover letter keyword match" : "ATS score"),
+      h("div", { style: "flex:1;min-width:0" },
+        h("div", { class: "imp-title" }, h("strong", { text: kind === "letter" ? "Cover letter ATS match" : "CV ATS score" }), h("span", { class: "muted small", text: " out of 100" })),
+        h("div", { class: "muted small", text: missing.length ? "Missing: " + missing.slice(0, 6).join(", ") + (missing.length > 6 ? ` +${missing.length - 6} more` : "") : "Every skill the posting names is in your " + kindName(kind) + "." })),
+      h("button", { class: "btn small" + (open ? "" : " primary"), "aria-expanded": String(open), onclick: () => { S.ui.improveOpen = open ? null : kind; renderView(); } }, open ? "Hide" : "Improve score")),
+    scoreHistory(j, kind),
+    open ? h("div", { class: "stack imp-body" },
+      kind === "letter" ? h("p", { class: "muted small", style: "margin:0", text: "Letter score = how many of the posting’s skills and key terms the letter mentions. Scanners and recruiters both look for them." }) : null,
+      AI.ready() ? h("div", { class: "actions" },
+        isBusy(kAuto) ? [h("span", { class: "thinking", text: "Improving your " + kindName(kind) + "…" }), stopBtn()] :
+          h("button", { class: "btn primary small", disabled: !!S.ui.busy, onclick: () => applyImprovement(j, kind, autoInstr + (I && I.canAdd.length ? " Keywords with evidence that can be added: " + I.canAdd.join(", ") + "." : "") + (I && I.cannotAdd.length ? " Do NOT add: " + I.cannotAdd.join(", ") + "." : ""), kAuto, "Improve score automatically") }, ibtn("wand", "Improve score automatically")),
+        isBusy(kSug) ? [h("span", { class: "thinking", text: "Reviewing…" }), stopBtn()] : h("button", { class: "btn small", disabled: !!S.ui.busy, onclick: () => suggestImprovements(j, kind) }, ibtn("sparkle", I ? "Refresh suggestions" : "Get suggestions")),
+        S.ui.prevDoc && S.ui.prevDoc.kind === kind && !S.ui.busy ? h("button", { class: "btn small", onclick: () => undoDoc(j, kind) }, ibtn("undo", "Undo last change")) : null)
+        : h("p", { class: "muted small", text: "Connect an AI model in Settings for suggestions." }),
+      (a.hardHit.length + a.softHit.length) ? h("div", null, h("div", { class: "mini-h", text: "Already matched" }), h("div", { class: "chips" }, a.hardHit.concat(a.softHit).map(k => h("span", { class: "chip hit", text: k })))) : null,
+      I ? [
+        I.canAdd.length ? h("div", null, h("div", { class: "mini-h", text: "Can be added truthfully" }), h("div", { class: "chips" }, I.canAdd.map(k => h("span", { class: "chip ok", text: k })))) : null,
+        I.cannotAdd.length ? h("div", null, h("div", { class: "mini-h", text: "No evidence — left out on purpose" }), h("div", { class: "chips" }, I.cannotAdd.map(k => h("span", { class: "chip miss", text: k })))) : null,
+        h("div", { class: "sugg-list" }, I.suggestions.map((sg, i) => h("div", { class: "sugg" },
+          h("div", { class: "sugg-n", text: String(i + 1) }),
+          h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null),
+          isBusy("one:" + kind + ":" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" }) : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applyImprovement(j, kind, sg.title + ": " + sg.detail, "one:" + kind + ":" + j.id + ":" + i, sg.title) }, "Apply"))))] : null) : null);
+}
+function undoDoc(j, kind) {
+  const p = S.ui.prevDoc; if (!p || p.kind !== kind) return;
+  const before = (scoreOf(j, kind) || {}).score;
+  const cur = kind === "cv" ? j.cv : j.letter;
+  if (kind === "cv") j.cv = p.data; else j.letter = p.data;
+  S.ui.prevDoc = { kind, data: cur, score: before };
+  logScore(j, kind, before, "Undo"); saveJob(j); renderView();
+}
+
+// =====================================================================
+// Icons, status summary, steps
+// =====================================================================
+// Duotone icon set: a soft tinted shape ("d") under crisp strokes ("l"). Hand-drawn on a 24px grid.
+const ICONS = {
+  new: '<rect class="d" x="3" y="3" width="18" height="18" rx="5.5"/><path class="l" d="M12 8v8M8 12h8"/>',
+  apps: '<rect class="d" x="3" y="7" width="18" height="13" rx="3.5"/><path class="l" d="M8.5 7V5.6A1.6 1.6 0 0 1 10.1 4h3.8a1.6 1.6 0 0 1 1.6 1.6V7M3 12.5c5.5 2.2 12.5 2.2 18 0M12 12v2"/><rect class="l" x="3" y="7" width="18" height="13" rx="3.5"/>',
+  replies: '<path class="d" d="M4 6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v6.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.6 3.8V16h0A2.4 2.4 0 0 1 4 13.6z"/><path class="l" d="M4 6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v6.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.6 3.8V16A2.4 2.4 0 0 1 4 13.6zM8.5 8.5h7M8.5 11.8h4.5"/>',
+  history: '<circle class="d" cx="12" cy="12" r="8.5"/><path class="l" d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4.5V8H7M12 7.5V12l3.2 2"/>',
+  work: '<path class="d" d="M12 3.2 3.5 7.6 12 12l8.5-4.4z"/><path class="l" d="M12 3.2 3.5 7.6 12 12l8.5-4.4zM3.5 12 12 16.4l8.5-4.4M3.5 16.4 12 20.8l8.5-4.4"/>',
+  master: '<path class="d" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path class="l" d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v3.5A1.5 1.5 0 0 0 15.5 8H19M9 13h6M9 16.5h4"/>',
+  settings: '<circle class="d" cx="16" cy="7" r="2.6"/><circle class="d" cx="9" cy="17" r="2.6"/><path class="l" d="M4 7h9.4M18.6 7H20M4 17h2.4M11.6 17H20"/><circle class="l" cx="16" cy="7" r="2.6"/><circle class="l" cx="9" cy="17" r="2.6"/>',
+  cv: '<rect class="d" x="4" y="3" width="16" height="18" rx="3"/><circle class="l" cx="9.5" cy="9" r="2.2"/><path class="l" d="M6.5 14c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14.5 8h2.5M14.5 11h2.5M7 17.5h10"/><rect class="l" x="4" y="3" width="16" height="18" rx="3"/>',
+  letter: '<rect class="d" x="3" y="5" width="18" height="14" rx="3.5"/><path class="l" d="m4 7.5 6.6 5a2.4 2.4 0 0 0 2.8 0l6.6-5"/><rect class="l" x="3" y="5" width="18" height="14" rx="3.5"/>',
+  fit: '<circle class="d" cx="12" cy="12" r="8.5"/><circle class="l" cx="12" cy="12" r="8.5"/><circle class="l" cx="12" cy="12" r="4.6"/><circle class="l f" cx="12" cy="12" r="1.3"/>',
+  chat: '<path class="d" d="M11 3.5l1.7 4.6 4.6 1.7-4.6 1.7L11 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path class="l" d="M11 3.5l1.7 4.6 4.6 1.7-4.6 1.7L11 16.1l-1.7-4.6-4.6-1.7 4.6-1.7zM18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  sparkle: '<path class="d" d="M10 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z"/><path class="l" d="M10 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"/>',
+  posting: '<circle class="d" cx="10.5" cy="10.5" r="6.5"/><circle class="l" cx="10.5" cy="10.5" r="6.5"/><path class="l" d="m15.4 15.4 4.6 4.6M8 9h5M8 12h3"/>',
+  download: '<path class="d" d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15z"/><path class="l" d="M12 4v10.5M7.8 10.5 12 14.7l4.2-4.2M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/>',
+  send: '<path class="d" d="M20.5 3.5 3.5 10.6l6.8 3.1 3.1 6.8z"/><path class="l" d="M20.5 3.5 3.5 10.6l6.8 3.1 3.1 6.8zM20.5 3.5l-10.2 10.2"/>',
+  users: '<circle class="d" cx="9" cy="8.5" r="3.6"/><path class="l" d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 5a3.6 3.6 0 0 1 0 7M17.5 14.2a5.5 5.5 0 0 1 3 5.3"/><circle class="l" cx="9" cy="8.5" r="3.6"/>',
+  trophy: '<path class="d" d="M7 4h10v5a5 5 0 0 1-10 0z"/><path class="l" d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4.5v1.5A3 3 0 0 0 7.5 10.5M17 6h2.5v1.5a3 3 0 0 1-3 3M12 14v3.5M8.5 20.5h7M9.5 17.5h5v3h-5z"/>',
+  gauge: '<path class="d" d="M3.5 16a8.5 8.5 0 1 1 17 0z"/><path class="l" d="M3.5 16a8.5 8.5 0 1 1 17 0M12 16l3.5-4.5M7 11.5l-1-.8M12 9V7.8M17 11.5l1-.8"/><circle class="l f" cx="12" cy="16" r="1.4"/>',
+  inbox: '<path class="d" d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path class="l" d="M3.5 13.5 6 5.5A2 2 0 0 1 7.9 4h8.2A2 2 0 0 1 18 5.5l2.5 8V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/>',
+  copy: '<rect class="d" x="8" y="8" width="12" height="12" rx="3"/><rect class="l" x="8" y="8" width="12" height="12" rx="3"/><path class="l" d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>',
+  shield: '<path class="d" d="M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6z"/><path class="l" d="M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6zM9 12l2.2 2.2L15.5 10"/>',
+  key: '<circle class="d" cx="8" cy="15" r="4.5"/><circle class="l" cx="8" cy="15" r="4.5"/><path class="l" d="m11.2 11.8 8.3-8.3M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+  upload: '<path class="d" d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15z"/><path class="l" d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/>',
+  undo: '<path class="l" d="M9 14 4.5 9.5 9 5M4.5 9.5h9a5.5 5.5 0 0 1 0 11H11"/>',
+  palette: '<path class="d" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><path class="l" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><circle class="l f" cx="7.8" cy="11" r="1.1"/><circle class="l f" cx="10.5" cy="7.3" r="1.1"/><circle class="l f" cx="15" cy="7.6" r="1.1"/>',
+  wand: '<path class="d" d="m14.5 5.5 4 4L8 20l-4-4z"/><path class="l" d="m14.5 5.5 4 4L8 20l-4-4zM12 8l4 4M19 3v3M17.5 4.5h3M20 13v2M19 14h2"/>'
+};
+const NAV_ICON = { new: "new", apps: "apps", replies: "replies", history: "history", work: "work", master: "master", settings: "settings" };
+function icon(name, size) {
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", size || 18); s.setAttribute("height", size || 18); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "ico");
+  s.innerHTML = ICONS[NAV_ICON[name] || name] || "";
+  return s;
+}
+const ibtn = (name, label) => [icon(name, 16), h("span", { text: label })];
+function emptyArt(name) { return h("div", { class: "empty-art" }, icon(name, 34)); }
+function statsStrip() {
+  const n = st => S.jobs.filter(j => (j.status || "saved") === st).length;
+  const scores = S.jobs.map(jobScore).filter(x => x != null);
+  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  const waiting = S.jobs.filter(j => { const r = j.replies || []; return r.length && r[r.length - 1].from !== "me"; }).length;
+  const card = (label, val, cls, go, ic) => h(go ? "button" : "div", { class: "stat " + (cls || ""), onclick: go || null }, h("div", { class: "stat-top" }, h("div", { class: "stat-v", text: val }), h("span", { class: "stat-ic" }, icon(ic, 20))), h("div", { class: "stat-l", text: label }));
+  return h("div", { class: "stats" },
+    card("Applications", String(S.jobs.length), "", () => { S.ui.filter = "all"; renderView(); }, "apps"),
+    card("Applied", String(n("applied")), "st-a", () => { S.ui.filter = "applied"; renderView(); }, "send"),
+    card("Interviews", String(n("interview")), "st-i", () => { S.ui.filter = "interview"; renderView(); }, "users"),
+    card("Offers", String(n("offer")), "st-o", () => { S.ui.filter = "offer"; renderView(); }, "trophy"),
+    card("Replies waiting", String(waiting), waiting ? "st-w" : "", () => { location.hash = "replies"; }, "inbox"),
+    card("Average CV match", avg == null ? "–" : avg + "%", avg == null ? "" : "sc-" + scoreClass(avg), null, "gauge"));
+}
+function steps(active) {
+  const L = ["Paste the job posting", "Claude writes CV, letter and fit check", "Review, improve, download", "Track replies"];
+  return h("ol", { class: "steps" }, L.map((t, i) => h("li", { class: i < active ? "done" : i === active ? "now" : "" }, h("span", { class: "step-n", text: i < active ? "✓" : String(i + 1) }), h("span", { text: t }))));
+}
+
+// =====================================================================
+// Posting language: detect, translate to English, use English for ATS
+// =====================================================================
+const EN_WORDS = new Set("the and of to in for with you we our will your are is be as on an or a this that have experience team work skills role".split(" "));
+function englishRatio(text) {
+  const w = String(text || "").toLowerCase().match(/\p{L}+/gu) || [];
+  if (w.length < 15) return 1;
+  return w.filter(x => EN_WORDS.has(x)).length / w.length;
+}
+const looksEnglish = t => englishRatio(t) >= 0.07;
+const postingForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
+const LANG_NOTE = " The job posting may be written in any language (Swedish, Norwegian, Finnish, German, …): read it fully in its own language, but write your answer in English.";
+async function translatePosting(text, signal) {
+  const r = await AI.json("Identify the language of this job posting and translate it faithfully into English. Keep the structure, headings, bullet points, company and product names, and every requirement; translate nothing away and add nothing.\n\nReply with only JSON:\n{\"language\":\"name of the posting’s language in English, e.g. Swedish\",\"english\":\"the full English translation (or the original text if it is already English)\"}\n\nJob posting:\n\"\"\"\n" + String(text).slice(0, 30000) + "\n\"\"\"", { signal });
+  if (!r || typeof r.english !== "string") throw { code: "invalid_json" };
+  return { language: String(r.language || "Unknown"), english: r.english.trim() };
+}
+async function translateJob(j) {
+  if (!AI.ready()) { toast(claudeErr({ code: "no_ai" })); return; }
+  const ctl = new AbortController(); S.ui.busy = { key: "tr:" + j.id, ctl }; renderView();
+  try { const t = await translatePosting(j.description || "", ctl.signal); j.postLang = t.language; j.postingEn = t.language.toLowerCase() === "english" ? "" : t.english; saveJob(j); S.ui.postView = "en"; toast(t.language.toLowerCase() === "english" ? "The posting is already in English." : "Translated from " + t.language + "."); }
+  catch (e) { const m = claudeErr(e); if (m) toast(m); }
+  S.ui.busy = null; renderView();
+}
+function postingPanel(j, a) {
+  const foreign = j.postLang && j.postLang.toLowerCase() !== "english" && j.postingEn;
+  const needs = !foreign && !looksEnglish(j.description || "");
+  const view = foreign ? (S.ui.postView || "en") : "orig";
+  const head = h("div", { class: "post-head" },
+    h("h2", { text: "The posting", style: "margin:0" }),
+    foreign ? h("span", { class: "lang-badge", text: j.postLang + " → English" }) : null,
+    foreign ? h("div", { class: "seg", role: "group", "aria-label": "Which text" }, [["en", "English"], ["orig", "Original"], ["both", "Side by side"]].map(([v, l]) => h("button", { "aria-pressed": String(view === v), onclick: () => { S.ui.postView = v; renderView(); } }, l))) : null);
+  const parts = [head];
+  if (needs) parts.push(h("div", { class: "notice info", style: "margin:0" }, "This posting doesn’t look like it’s in English. ",
+    isBusy("tr:" + j.id) ? h("span", { class: "thinking", text: "Translating…" }) : h("button", { class: "btn small", disabled: !AI.ready(), onclick: () => translateJob(j) }, "Translate to English")));
+  if (a) parts.push(h("div", { class: "legend" }, h("span", { class: "l-hit", text: "In this CV" }), h("span", { class: "l-miss", text: "Not in this CV" }), foreign ? h("span", { class: "muted", text: "Keywords are matched on the English text" }) : null));
+  if (view === "both") parts.push(h("div", { class: "post-both" },
+    h("div", null, h("div", { class: "mini-h", text: "English" }), a ? highlightPosting(j.postingEn, a) : h("div", { class: "posting", text: j.postingEn })),
+    h("div", null, h("div", { class: "mini-h", text: j.postLang + " (original)" }), h("div", { class: "posting", text: j.description }))));
+  else if (view === "en") parts.push(a ? highlightPosting(j.postingEn, a) : h("div", { class: "posting", text: j.postingEn }));
+  else parts.push(a && !foreign ? highlightPosting(j.description, a) : h("div", { class: "posting", text: j.description || "No posting text saved." }));
+  if (foreign) parts.push(h("div", { class: "actions" }, isBusy("tr:" + j.id) ? h("span", { class: "thinking", text: "Translating…" }) : h("button", { class: "btn small", disabled: !AI.ready(), onclick: () => translateJob(j) }, "Translate again")));
+  return parts;
+}
+
+// Requirement-by-requirement checklist in the fit check
+function reqChecklist(f) {
+  const R = f.requirements || []; if (!R.length) return null;
+  const must = R.filter(r => r.type !== "nice"), nice = R.filter(r => r.type === "nice");
+  const met = arr => arr.filter(r => r.status === "met").length, part = arr => arr.filter(r => r.status === "partial").length;
+  const row = r => h("li", { class: "req " + r.status },
+    h("span", { class: "req-ic", "aria-hidden": "true", text: r.status === "met" ? "✓" : r.status === "partial" ? "◐" : "✕" }),
+    h("div", null, h("div", null, h("strong", { text: r.requirement }), h("span", { class: "sr", text: " — " + r.status })), r.evidence ? h("div", { class: "muted small", text: r.evidence }) : null),
+    h("span", { class: "req-st", text: r.status === "met" ? "Met" : r.status === "partial" ? "Partly" : "Missing" }));
+  return h("div", { class: "panel req-panel" },
+    h("h2", { text: "Every requirement in the posting" }),
+    h("div", { class: "req-sum" },
+      must.length ? h("div", { class: "req-card" }, h("div", { class: "stat-v", text: met(must) + " / " + must.length }), h("div", { class: "stat-l", text: "must-haves met" + (part(must) ? ", " + part(must) + " partly" : "") })) : null,
+      nice.length ? h("div", { class: "req-card" }, h("div", { class: "stat-v", text: met(nice) + " / " + nice.length }), h("div", { class: "stat-l", text: "nice-to-haves met" + (part(nice) ? ", " + part(nice) + " partly" : "") })) : null),
+    must.length ? [h("div", { class: "mini-h", text: "Must-have" }), h("ul", { class: "req-list" }, must.map(row))] : null,
+    nice.length ? [h("div", { class: "mini-h", style: "margin-top:12px", text: "Nice to have" }), h("ul", { class: "req-list" }, nice.map(row))] : null);
+}
+
+// =====================================================================
+// Themes (app colours only — CV and letter PDFs keep their own design)
+// =====================================================================
+const THEMES = [
+  { id: "nordic", name: "Nordic", note: "Follows light or dark mode", sw: ["#EEF1F3", "#2E3A4F", "#4A9B9C"] },
+  { id: "ocean", name: "Ocean", note: "Light · blue", sw: ["#EEF5FB", "#0A3D6E", "#1E88E5"] },
+  { id: "sakura", name: "Sakura", note: "Light · rose", sw: ["#FBF4F6", "#7A2148", "#E05A8A"] },
+  { id: "sunset", name: "Sunset", note: "Light · warm orange", sw: ["#FFF6EF", "#7C2D12", "#F97316"] },
+  { id: "aurora", name: "Aurora", note: "Dark · northern lights", sw: ["#0B1622", "#3B5BA9", "#42D3A6"] },
+  { id: "midnight", name: "Midnight", note: "Dark · violet", sw: ["#0E0C1A", "#6D4AE0", "#A78BFA"] },
+  { id: "graphite", name: "Graphite", note: "Dark · neutral with gold", sw: ["#121315", "#3A3F46", "#F2B544"] }
+];
+const THEME_KEY = "application-desk-theme";
+function applyTheme(id, save) {
+  if (!THEMES.some(t => t.id === id)) id = "nordic";
+  if (id === "nordic") delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = id;
+  try { localStorage.setItem(THEME_KEY, id); } catch (e) {}
+  if (save && S.prefs.theme !== id) { S.prefs.theme = id; savePrefs(); }
+}
+try { applyTheme(localStorage.getItem(THEME_KEY) || "nordic"); } catch (e) {}
+const currentTheme = () => document.documentElement.dataset.skin || "nordic";
+function themeSwatch(t) {
+  return h("span", { class: "tsw", "aria-hidden": "true", style: `background:${t.sw[0]}` }, h("span", { style: `background:${t.sw[1]}` }), h("span", { style: `background:${t.sw[2]}` }));
+}
+function themePanel() {
+  const cur = currentTheme();
+  return h("div", { class: "panel stack" },
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("palette", 20), "Appearance"),
+    h("p", { class: "muted small", style: "margin:0", text: "Pick a theme for the app. Your CV and cover letter PDFs keep their own professional design." }),
+    h("div", { class: "theme-grid", role: "radiogroup", "aria-label": "Theme" }, THEMES.map(t => h("button", { class: "theme-card", role: "radio", "aria-checked": String(cur === t.id), onclick: () => { applyTheme(t.id, true); render(); } },
+      h("span", { class: "tprev", style: `background:${t.sw[0]}` },
+        h("span", { class: "tp-side", style: `background:${t.sw[1]}` }),
+        h("span", { class: "tp-body" }, h("span", { class: "tp-bar", style: `background:${t.sw[2]}` }), h("span", { class: "tp-line" }), h("span", { class: "tp-line s" }))),
+      h("span", { class: "tname", text: t.name }), h("span", { class: "tnote", text: t.note })))));
+}
+function themeQuick() {
+  const open = S.ui.themeOpen, cur = currentTheme();
+  return h("div", { class: "tq" },
+    h("button", { class: "tq-btn", "aria-label": "Change theme", "aria-expanded": String(!!open), title: "Theme", onclick: e => { e.stopPropagation(); S.ui.themeOpen = !open; renderRail(); } }, icon("palette", 18)),
+    open ? h("div", { class: "tq-pop", role: "menu" }, THEMES.map(t => h("button", { role: "menuitemradio", "aria-checked": String(cur === t.id), onclick: e => { e.stopPropagation(); applyTheme(t.id, true); S.ui.themeOpen = false; render(); } }, themeSwatch(t), h("span", { text: t.name })))) : null);
+}
+document.addEventListener("click", e => { if (S.ui.themeOpen && !e.target.closest(".tq")) { S.ui.themeOpen = false; renderRail(); } });
 
 function route() {
   const v = (location.hash || "").replace("#", "");
@@ -2604,6 +3088,7 @@ function applyDocs(data, merge) {
   S.projects.sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || (a.addedAt || 0) - (b.addedAt || 0));
   if (data.history && Array.isArray(data.history.messages)) S.history = data.history;
   if (data.prefs) S.prefs = Object.assign(S.prefs, data.prefs);
+  if (data.prefs && data.prefs.theme) applyTheme(data.prefs.theme);
   if (!Array.isArray(S.prefs.folderOrder)) S.prefs.folderOrder = [];
   if (!S.prefs.collapsed || typeof S.prefs.collapsed !== "object") S.prefs.collapsed = {};
   if (!S.jobs.some(j => j.id === S.prefs.activeJobId)) S.prefs.activeJobId = S.jobs.length ? S.jobs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0].id : null;
