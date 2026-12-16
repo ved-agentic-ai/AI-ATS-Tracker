@@ -1,0 +1,26 @@
+{
+  "comment": "Labelled evaluation cases. Postings are fictional. expect.hard = hard skills a good extractor must find; expect.fit = acceptable fit verdicts for the reference candidate (candidate.json).",
+  "cases": [
+    { "id": "en-lead-java", "lang": "English",
+      "posting": "Panorama Solution is hiring a Lead Java Developer in Trondheim, Norway. You will design Java 21 and Spring Boot microservices on AWS, stream events with Kafka and model data in PostgreSQL. You will lead a small team (20% of your time) and mentor developers. Requirements: 7+ years of Java, Spring Boot, Kafka, AWS, SQL, Docker and Kubernetes. Communication and leadership skills. Nice to have: Terraform, GitHub Actions.",
+      "expect": { "hard": ["Java", "Spring", "Kafka", "AWS", "PostgreSQL", "Docker", "Kubernetes", "Terraform", "GitHub Actions", "Microservices"], "soft": ["Leadership", "Communication"], "fit": ["strong", "good"] } },
+    { "id": "sv-backend", "lang": "Swedish",
+      "posting": "Vi söker en Senior Javautvecklare till vårt team i Stockholm. Du kommer att arbeta med Java och Spring Boot i en molnbaserad miljö på AWS.\n\nKrav:\n- Minst 5 års erfarenhet av Java och Spring Boot\n- Erfarenhet av Kafka och AWS\n- SQL och PostgreSQL\n- Flytande svenska och engelska\n\nMeriterande: Kubernetes och Terraform. Vi erbjuder en flexibel arbetsplats och goda utvecklingsmöjligheter för dig som vill växa med oss.",
+      "expect": { "hard": ["Java", "Spring", "Kafka", "AWS", "SQL", "PostgreSQL", "Kubernetes", "Terraform"], "soft": [], "fit": ["good", "partial"] } },
+    { "id": "fi-data", "lang": "Finnish",
+      "posting": "Etsimme kokenutta data-insinööriä Helsinkiin. Työssä rakennat dataputkia Pythonilla ja Sparkilla, käytät Airflow'ta ja Snowflakea sekä työskentelet AWS-ympäristössä. Vaatimukset: vähintään 4 vuoden kokemus Pythonista ja SQL:stä, kokemus Kafkasta on eduksi. Suomen kielen taito on välttämätön. Tarjoamme joustavan työympäristön ja mahdollisuuden kehittyä.",
+      "expect": { "hard": ["Python", "Spark", "Airflow", "Snowflake", "AWS", "SQL", "Kafka"], "soft": [], "fit": ["partial", "weak"] } },
+    { "id": "en-frontend", "lang": "English",
+      "posting": "We are looking for a Frontend Engineer to join our product team in Copenhagen. You will build accessible interfaces with React, TypeScript and Next.js, write tests with Jest and Playwright, and work closely with designers in Figma. Requirements: 4+ years with React and TypeScript, strong CSS, WCAG accessibility, REST and GraphQL APIs. Collaboration and ownership matter to us.",
+      "expect": { "hard": ["React", "TypeScript", "Next.js", "Jest", "Playwright", "Figma", "CSS", "WCAG", "GraphQL"], "soft": ["Collaboration", "Ownership"], "fit": ["weak", "partial"] } },
+    { "id": "no-platform", "lang": "Norwegian",
+      "posting": "Vi søker en plattformingeniør til vårt team i Oslo. Du vil jobbe med Kubernetes, Terraform og Azure, og bygge CI/CD med GitHub Actions. Krav: erfaring med Docker, Kubernetes og Linux, gjerne Go eller Python. Du må snakke norsk eller et annet skandinavisk språk. Vi tilbyr gode betingelser og et inkluderende miljø.",
+      "expect": { "hard": ["Kubernetes", "Terraform", "Azure", "CI/CD", "GitHub Actions", "Docker", "Linux", "Python"], "soft": [], "fit": ["partial", "weak"] } }
+  ],
+  "retrieval": [
+    { "q": "mainframe time budget thread pool", "expect": "pf-screening-gateway-api" },
+    { "q": "Kafka events per day reconciliation SQL", "expect": "pf-payments-delta-pipeline" },
+    { "q": "sanctions screening REST facade Spring Security", "expect": "pf-screening-gateway-api" },
+    { "q": "daily payment deltas reporting store", "expect": "pf-payments-delta-pipeline" }
+  ]
+}

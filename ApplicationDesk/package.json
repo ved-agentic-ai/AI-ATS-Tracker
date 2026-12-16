@@ -12,7 +12,10 @@
     "build:check": "node scripts/build.mjs --check",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:e2e": "python -m pytest tests/e2e -q",
-    "test": "npm run build:check && npm run test:unit",
-    "golden:prompts": "node scripts/update-golden.mjs"
+    "test": "npm run build:check && npm run test:unit && npm run eval",
+    "golden:prompts": "node scripts/update-golden.mjs",
+    "eval": "node evals/run.mjs",
+    "eval:live": "node evals/run.mjs --live",
+    "check": "npm test && npm run test:e2e"
   }
 }

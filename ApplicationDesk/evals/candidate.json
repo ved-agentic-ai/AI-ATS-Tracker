@@ -1,0 +1,24 @@
+{
+  "comment": "Reference candidate for evals (fictional).",
+  "cv": {
+    "name": "Alex Example", "title": "Senior Java Developer",
+    "contacts": [{ "label": "Email", "value": "alex@example.com" }, { "label": "Phone", "value": "+46 70 000 00 00" }, { "label": "Location", "value": "Stockholm, Sweden" }],
+    "summary": "Senior backend engineer with eight years of **Java** and **Spring Boot** in banking and payments, building event-driven services on **AWS** with **Apache Kafka** and **PostgreSQL**.",
+    "experience": [
+      { "role": "Senior Java Developer", "company": "Example Consulting AB", "dates": "2018 – Present", "location": "Stockholm, Sweden", "blurb": "IT services for Nordic banks",
+        "bullets": ["**Data Streaming:** Tuned **Apache Kafka** consumers for a payments platform, cutting end-to-end latency by **40%**.",
+                    "**APIs:** Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.",
+                    "**Mentoring:** Coached two junior developers and ran weekly code reviews.",
+                    "**Delivery:** Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines."] },
+      { "role": "Java Developer", "company": "Example Bank", "dates": "2015 – 2018", "location": "Pune, India", "blurb": "Retail bank",
+        "bullets": ["**Core banking:** Maintained Java and SQL batch jobs processing **2 million** transactions a night.", "**Quality:** Raised unit-test coverage from 35% to 70% with JUnit."] }
+    ],
+    "projects": [{ "name": "Screening Gateway API", "bullets": ["Spring Boot facade with a 3-second budget for mainframe calls."] }],
+    "skills": [{ "category": "Programming", "items": "Java, SQL, Python (basic)" }, { "category": "Frameworks", "items": "Spring Boot, Spring Security, JUnit" }, { "category": "Cloud & DevOps", "items": "AWS, Docker, OpenShift, Jenkins, Git" }, { "category": "Data", "items": "Apache Kafka, PostgreSQL, Oracle" }],
+    "certifications": [{ "name": "AWS Certified Developer – Associate", "issuer": "Amazon Web Services", "date": "2024" }],
+    "education": [{ "degree": "MCA", "school": "Example University" }],
+    "languages": [{ "name": "English", "level": "Fluent" }, { "name": "Swedish", "level": "Basic (A2)" }]
+  },
+  "letterFacts": "Based in Stockholm. Notice period three months. Open to relocation within the Nordics.",
+  "styleLetter": "**GenAI in practice.** I use AI assistants daily for code review and test generation."
+}
