@@ -4,9 +4,14 @@
   "private": true,
   "description": "Job application workspace: ATS-tailored CVs and cover letters, fit check, recruiter replies and RAG chat. Builds to one self-contained index.html.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "build:check": "node scripts/build.mjs --check"
+    "build:check": "node scripts/build.mjs --check",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "python -m pytest tests/e2e -q",
+    "test": "npm run build:check && npm run test:unit"
   }
 }

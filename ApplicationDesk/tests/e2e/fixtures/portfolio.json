@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "generatedAt": "2026-01-01",
+  "projects": [
+    {
+      "id": "screening-gateway-api",
+      "title": "Screening Gateway API: compliance screening facade",
+      "oneLiner": "Spring Boot REST facade in front of a sanctions screening service and a legacy mainframe.",
+      "clientLabel": "Fictional Nordic data company",
+      "period": "2023 – 2024",
+      "role": "Sole developer",
+      "domain": "RegTech / compliance",
+      "problem": "Internal consumers needed one secured entry point with a strict 3-second budget for mainframe calls.",
+      "architecture": "Synchronous Spring Boot service with separate connection pools and a dedicated thread pool for the mainframe chain.",
+      "whatIBuilt": ["REST facade with 7 endpoints", "Kafka event publishing for audit"],
+      "tech": { "languages": ["Java 21"], "frameworks": ["Spring Boot", "Spring Security"], "messaging": ["Apache Kafka"], "cloud": ["AWS"] },
+      "challenges": [{ "problem": "Mainframe must answer within 3 seconds", "solution": "Time budget on an executor" }],
+      "decisions": [{ "choice": "Separate RestTemplate pools", "why": "Isolate slow dependencies" }],
+      "metrics": ["7 REST endpoints", "3-second end-to-end budget"],
+      "cvBullets": ["Built a Spring Boot REST facade exposing 7 secured endpoints."],
+      "interviewPoints": ["Why a time budget and not only socket timeouts."],
+      "keywords": ["Java", "Spring Boot", "Kafka", "AWS", "REST API"],
+      "toConfirm": ["Exact start month"]
+    },
+    {
+      "id": "payments-delta-pipeline",
+      "title": "Payments delta pipeline",
+      "oneLiner": "Kafka pipeline that streams daily payment deltas into a reporting store.",
+      "role": "Backend developer",
+      "whatIBuilt": ["Kafka consumers with SQL reconciliation checks"],
+      "metrics": ["35,000 events a day"],
+      "keywords": ["Kafka", "SQL", "Java"]
+    }
+  ]
+}

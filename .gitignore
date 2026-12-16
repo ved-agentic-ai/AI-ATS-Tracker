@@ -3,3 +3,8 @@ dist/
 .vercel/
 .env
 .env.local
+
+# test output
+__pycache__/
+.pytest_cache/
+test-results/
