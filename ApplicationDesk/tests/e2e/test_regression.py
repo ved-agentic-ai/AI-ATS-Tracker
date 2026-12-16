@@ -141,10 +141,18 @@ def test_backup_and_reload_persistence(app):
     app.page.click('button:has-text("Download full backup")')
     app.page.wait_for_function("window.__downloads.some(d => d[0].endsWith('.json'))", timeout=10000)
     assert any(d[0].endswith(".json") for d in app.downloads())
-    # the fake runtime persists its database to sessionStorage; wait until the job is there
-    app.page.wait_for_function("(sessionStorage.getItem('ms') || '').includes('/job-')", timeout=10000)
+    # hand the fake runtime's database to the reloaded page (the real one is server-side)
+    app.page.wait_for_function("Object.keys(window.__store).some(k => k.includes('/job-'))", timeout=10000)
+    app.page.wait_for_timeout(900)  # let debounced writes (700 ms) reach the fake database
+    app.page.context.add_init_script("window.__persistedStore = " + json.dumps(app.store()) + ";")
     app.page.reload()
-    app.page.wait_for_function("(document.querySelector('#rail') || {}).innerText?.includes('Panorama Solution')", timeout=15000)
+    try:
+        app.page.wait_for_function("(document.querySelector('#rail') || {}).innerText?.includes('Panorama Solution')", timeout=15000)
+    except Exception:
+        print("\nDIAG rail:", text(app, "#rail")[:200].replace("\n", " | "))
+        print("DIAG main:", text(app, "#main")[:200].replace("\n", " | "))
+        print("DIAG store keys:", list(app.store().keys()), "errors:", app.errors, "url:", app.page.url)
+        raise
 
 
 def test_foreign_posting_is_translated(app):
