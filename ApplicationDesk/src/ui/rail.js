@@ -1,0 +1,207 @@
+// ---------- company folders in the side panel ----------
+const folderKey = j => (String(j.company || "").trim().toLowerCase().replace(/\s+/g, " ")) || "~none";
+function jobOrderVal(j) { return typeof j.order === "number" ? j.order : -(j.createdAt || 0); }
+function buildFolders() {
+  const map = new Map();
+  S.jobs.forEach(j => {
+    const k = folderKey(j);
+    if (!map.has(k)) map.set(k, { key: k, name: String(j.company || "").trim() || "No company", jobs: [], newest: 0 });
+    const f = map.get(k); f.jobs.push(j); f.newest = Math.max(f.newest, j.createdAt || 0);
+  });
+  map.forEach(f => f.jobs.sort((a, b) => jobOrderVal(a) - jobOrderVal(b)));
+  const order = (S.prefs.folderOrder || []).filter(k => map.has(k));
+  const rest = [...map.keys()].filter(k => !order.includes(k)).sort((a, b) => map.get(b).newest - map.get(a).newest);
+  return rest.concat(order).map(k => map.get(k));
+}
+function commitFolderOrder(keys) { S.prefs.folderOrder = keys; savePrefs(); }
+function moveFolder(key, delta) {
+  const keys = buildFolders().map(f => f.key), i = keys.indexOf(key), n = i + delta;
+  if (i < 0 || n < 0 || n >= keys.length) return;
+  keys.splice(n, 0, keys.splice(i, 1)[0]); commitFolderOrder(keys); renderRail();
+}
+function reorderJobs(list) { list.forEach((j, i) => { if (j.order !== i) { j.order = i; saveJob(j); } }); }
+function moveJob(j, delta) {
+  const f = buildFolders().find(f => f.key === folderKey(j)); if (!f) return;
+  const list = f.jobs.slice(), i = list.indexOf(j), n = i + delta;
+  if (n < 0 || n >= list.length) return;
+  list.splice(n, 0, list.splice(i, 1)[0]); reorderJobs(list); renderRail();
+}
+function deleteJobs(ids) {
+  S.jobs = S.jobs.filter(x => !ids.includes(x.id));
+  ids.forEach(id => Store.remove(id));
+  if (ids.includes(S.prefs.activeJobId)) { S.prefs.activeJobId = null; savePrefs(); if (S.view === "app") { location.hash = "apps"; } }
+  S.ui.railMenu = null; S.ui.railConfirm = null;
+  render();
+}
+function renameFolder(f, name) {
+  name = String(name || "").trim(); S.ui.renaming = null;
+  if (!name || name === f.name) { renderRail(); return; }
+  const oldKey = f.key, before = buildFolders().map(x => x.key);
+  f.jobs.forEach(j => { j.company = name; saveJob(j); });
+  const newKey = folderKey(f.jobs[0]);
+  const keys = before.includes(newKey) && newKey !== oldKey ? before.filter(k => k !== oldKey) : before.map(k => k === oldKey ? newKey : k);
+  if (oldKey !== newKey) { if (S.prefs.collapsed[oldKey]) { S.prefs.collapsed[newKey] = true; delete S.prefs.collapsed[oldKey]; } }
+  commitFolderOrder(keys);
+  render(); toast("Renamed to " + name + ".");
+}
+let dragInfo = null;
+function railTree() {
+  const folders = buildFolders();
+  const q = (S.ui.railFilter || "").trim().toLowerCase();
+  const act = activeJob(), actKey = act ? folderKey(act) : null;
+  const wrap = h("div", { class: "tree", "aria-label": "Applications by company" });
+  if (!S.loaded) return wrap;
+  const head = h("div", { class: "tree-head" },
+    h("span", { class: "tree-title", text: "Companies" }),
+    folders.length ? h("span", { class: "tree-tools" },
+      h("button", { class: "tbtn", title: "Expand all", "aria-label": "Expand all companies", onclick: () => { S.prefs.collapsed = {}; savePrefs(); renderRail(); } }, "⊞"),
+      h("button", { class: "tbtn", title: "Collapse all", "aria-label": "Collapse all companies", onclick: () => { const c = {}; folders.forEach(f => { c[f.key] = true; }); S.prefs.collapsed = c; savePrefs(); renderRail(); } }, "⊟")) : null);
+  wrap.append(head);
+  if (!folders.length) { wrap.append(h("p", { class: "tree-empty", text: "Applications you create appear here, grouped by company." })); return wrap; }
+  if (folders.length > 4 || q) wrap.append(h("input", { type: "text", class: "tree-filter", placeholder: "Find a company or role", value: S.ui.railFilter || "", "aria-label": "Find a company or role",
+    oninput: e => { S.ui.railFilter = e.target.value; const pos = e.target.selectionStart; renderRail(); const n = $(".tree-filter"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } } }));
+  const list = h("ul", { class: "folders", role: "tree" });
+  let shown = 0;
+  folders.forEach((f, fi) => {
+    const nameHit = !q || f.name.toLowerCase().includes(q);
+    const jobs = nameHit ? f.jobs : f.jobs.filter(j => (j.role || "").toLowerCase().includes(q));
+    if (!jobs.length) return;
+    shown++;
+    const open = q ? true : !S.prefs.collapsed[f.key];
+    const menuOpen = S.ui.railMenu === "f:" + f.key;
+    const li = h("li", { class: "folder" + (f.key === actKey ? " has-active" : ""), role: "treeitem", "aria-expanded": String(open), "data-key": f.key });
+    const toggle = () => { if (S.prefs.collapsed[f.key]) delete S.prefs.collapsed[f.key]; else S.prefs.collapsed[f.key] = true; savePrefs(); renderRail(); };
+    const row = h("div", { class: "frow", draggable: q ? null : "true" },
+      h("button", { class: "caret", "aria-label": (open ? "Collapse " : "Expand ") + f.name, onclick: toggle }, open ? "▾" : "▸"),
+      S.ui.renaming === f.key
+        ? h("input", { type: "text", class: "rename", value: f.name, "aria-label": "Company name", onkeydown: e => { if (e.key === "Enter") renameFolder(f, e.target.value); if (e.key === "Escape") { S.ui.renaming = null; renderRail(); } }, onblur: e => renameFolder(f, e.target.value) })
+        : h("button", { class: "fname", onclick: toggle, title: f.name }, h("span", { class: "ficon", "aria-hidden": "true" }), h("span", { class: "fn", text: f.name }), h("span", { class: "fcount", text: String(f.jobs.length) })),
+      h("button", { class: "more", "aria-label": "Actions for " + f.name, "aria-expanded": String(menuOpen), onclick: () => { S.ui.railMenu = menuOpen ? null : "f:" + f.key; S.ui.railConfirm = null; renderRail(); } }, "⋯"));
+    if (!q) {
+      row.addEventListener("dragstart", e => { dragInfo = { type: "folder", key: f.key }; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", f.name); } catch (er) {} li.classList.add("dragging"); });
+      row.addEventListener("dragend", () => { dragInfo = null; document.querySelectorAll(".drop-before,.drop-after,.drop-into,.dragging").forEach(n => n.classList.remove("drop-before", "drop-after", "drop-into", "dragging")); });
+      row.addEventListener("dragover", e => {
+        if (!dragInfo) return;
+        if (dragInfo.type === "folder" && dragInfo.key !== f.key) { e.preventDefault(); const r = row.getBoundingClientRect(); const after = e.clientY > r.top + r.height / 2; li.classList.toggle("drop-after", after); li.classList.toggle("drop-before", !after); }
+        if (dragInfo.type === "job" && dragInfo.key !== f.key) { e.preventDefault(); li.classList.add("drop-into"); }
+      });
+      row.addEventListener("dragleave", () => li.classList.remove("drop-before", "drop-after", "drop-into"));
+      row.addEventListener("drop", e => {
+        e.preventDefault(); const d = dragInfo; dragInfo = null; if (!d) return;
+        if (d.type === "folder") {
+          const keys = buildFolders().map(x => x.key).filter(k => k !== d.key);
+          let idx = keys.indexOf(f.key); if (li.classList.contains("drop-after")) idx++;
+          keys.splice(idx, 0, d.key); commitFolderOrder(keys); renderRail();
+        } else if (d.type === "job") {
+          const j = S.jobs.find(x => x.id === d.id); if (!j) return;
+          j.company = f.name === "No company" ? "" : f.name; j.order = -Date.now(); saveJob(j); render(); toast("Moved to " + f.name + ".");
+        }
+      });
+    }
+    li.append(row);
+    if (menuOpen) {
+      const conf = S.ui.railConfirm === "f:" + f.key;
+      li.append(h("div", { class: "rmenu" },
+        h("button", { disabled: fi === 0, onclick: () => moveFolder(f.key, -1) }, "Move up"),
+        h("button", { disabled: fi === folders.length - 1, onclick: () => moveFolder(f.key, 1) }, "Move down"),
+        h("button", { onclick: () => { S.ui.renaming = f.key; S.ui.railMenu = null; renderRail(); const n = $(".rename"); if (n) { n.focus(); n.select(); } } }, "Rename"),
+        h("button", { class: "danger", onclick: () => { if (!conf) { S.ui.railConfirm = "f:" + f.key; renderRail(); return; } deleteJobs(f.jobs.map(j => j.id)); toast(`Deleted ${f.name} and its ${f.jobs.length} application${f.jobs.length === 1 ? "" : "s"}.`); } },
+          conf ? `Delete ${f.jobs.length} application${f.jobs.length === 1 ? "" : "s"}?` : "Delete folder")));
+    }
+    if (open) {
+      const ul = h("ul", { class: "files", role: "group" });
+      jobs.forEach((j, ji) => {
+        const mOpen = S.ui.railMenu === "j:" + j.id, conf = S.ui.railConfirm === "j:" + j.id;
+        const isAct = act && act.id === j.id;
+        const item = h("li", { class: "file" + (isAct ? " active" : ""), role: "treeitem", "data-id": j.id });
+        const a = h("a", { href: "#app", class: "flink", draggable: q ? null : "true", "aria-current": isAct && S.view === "app" ? "page" : null,
+          onclick: e => { e.preventDefault(); S.prefs.activeJobId = j.id; S.ui.tab = "cv"; savePrefs(); if (location.hash !== "#app") location.hash = "app"; else render(); } },
+          h("span", { class: "sdot st-" + (j.status || "saved"), title: (STATUSES.find(s => s[0] === (j.status || "saved")) || [, ""])[1] }),
+          h("span", { class: "fr", text: j.role || "Untitled role", title: j.role || "" }),
+          h("span", { class: "fd", text: new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }));
+        if (!q) {
+          a.addEventListener("dragstart", e => { e.stopPropagation(); dragInfo = { type: "job", id: j.id, key: f.key }; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", j.role || ""); } catch (er) {} item.classList.add("dragging"); });
+          a.addEventListener("dragend", () => { dragInfo = null; document.querySelectorAll(".drop-before,.drop-after,.drop-into,.dragging").forEach(n => n.classList.remove("drop-before", "drop-after", "drop-into", "dragging")); });
+          a.addEventListener("dragover", e => {
+            if (!dragInfo || dragInfo.type !== "job" || dragInfo.id === j.id) return;
+            e.preventDefault(); e.stopPropagation(); const r = a.getBoundingClientRect(); const after = e.clientY > r.top + r.height / 2;
+            item.classList.toggle("drop-after", after); item.classList.toggle("drop-before", !after);
+          });
+          a.addEventListener("dragleave", () => item.classList.remove("drop-before", "drop-after"));
+          a.addEventListener("drop", e => {
+            e.preventDefault(); e.stopPropagation(); const d = dragInfo; dragInfo = null; if (!d || d.type !== "job") return;
+            const moved = S.jobs.find(x => x.id === d.id); if (!moved) return;
+            const after = item.classList.contains("drop-after");
+            if (folderKey(moved) !== f.key) { moved.company = f.name === "No company" ? "" : f.name; }
+            const listJ = buildFolders().find(x => x.key === f.key).jobs.filter(x => x.id !== moved.id);
+            let idx = listJ.indexOf(j) + (after ? 1 : 0); listJ.splice(idx, 0, moved);
+            reorderJobs(listJ); saveJob(moved); render();
+          });
+        }
+        item.append(h("div", { class: "jrow" }, a, h("button", { class: "more", "aria-label": "Actions for " + (j.role || "application"), "aria-expanded": String(mOpen), onclick: () => { S.ui.railMenu = mOpen ? null : "j:" + j.id; S.ui.railConfirm = null; renderRail(); } }, "⋯")));
+        if (mOpen) item.append(h("div", { class: "rmenu" },
+          h("button", { disabled: ji === 0 || !!q, onclick: () => moveJob(j, -1) }, "Move up"),
+          h("button", { disabled: ji === jobs.length - 1 || !!q, onclick: () => moveJob(j, 1) }, "Move down"),
+          h("button", { class: "danger", onclick: () => { if (!conf) { S.ui.railConfirm = "j:" + j.id; renderRail(); return; } deleteJobs([j.id]); toast("Application deleted."); } }, conf ? "Confirm delete" : "Delete")));
+        ul.append(item);
+      });
+      li.append(ul);
+    }
+    list.append(li);
+  });
+  wrap.append(list);
+  if (!shown) wrap.append(h("p", { class: "tree-empty", text: "Nothing matches “" + S.ui.railFilter + "”." }));
+  return wrap;
+}
+function renderRail() {
+  const rail = $("#rail");
+  const prevTree = rail.querySelector(".folders"); const scroll = prevTree ? prevTree.scrollTop : 0;
+  rail.textContent = "";
+  const link = (v, label, extra) => h("a", { href: "#" + v, "aria-current": S.view === v ? "page" : null }, h("span", { class: "icw" }, icon(v)), h("span", { class: "nl" }, label), extra);
+  append(rail, [
+    h("div", { class: "brand" }, brandSvg(), h("span", { class: "brand-name", text: "Application Desk" })),
+    h("nav", { class: "nav", "aria-label": "Sections" },
+      link("new", [h("span", { class: "long", text: "New application" }), h("span", { class: "short", text: "New" })]),
+      link("apps", "Applications", h("span", { class: "count", text: S.loaded ? String(S.jobs.length) : "" })),
+      link("replies", "Replies", h("span", { class: "count", text: S.loaded ? String(S.jobs.filter(j => { const r = j.replies || []; return r.length && r[r.length - 1].from !== "me"; }).length || "") : "" })),
+      link("history", [h("span", { class: "long", text: "Ask your history" }), h("span", { class: "short", text: "Ask" })]),
+      link("work", [h("span", { class: "long", text: "My work and projects" }), h("span", { class: "short", text: "Work" })], h("span", { class: "count", text: S.loaded ? String(S.projects.length || "") : "" })),
+      link("master", [h("span", { class: "long", text: "Master CV and letter" }), h("span", { class: "short", text: "CV" })]),
+      link("settings", "Settings", !AI.framed && S.loaded && !AI.ready() ? h("span", { class: "count needkey", text: "Add key" }) : null)),
+    railTree(),
+    h("div", { class: "rail-bottom" }, h("div", { class: "rail-foot", id: "save-state" }), themeQuick())]);
+  const nt = rail.querySelector(".folders"); if (nt) nt.scrollTop = scroll;
+  updateSaveState();
+}
+function updateSaveState() {
+  const el = $("#save-state"); if (!el) return;
+  el.textContent = "";
+  let cls = "", txt;
+  if (S.save.error) { cls = "err"; txt = S.save.error; }
+  else if (!S.loaded) { cls = "busy"; txt = "Loading…"; }
+  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : "Saved to your account"; }
+  else if (Store.mode === "local") txt = "Saved in this browser";
+  else { cls = "err"; txt = Store.mode === "unreachable" ? "Saved data unreachable" : "Changes aren’t saved here"; }
+  if (Store.fromMirror && !S.save.error) { cls = "busy"; txt = "Showing your local copy"; }
+  el.title = txt;
+  el.append(h("span", { class: "dot " + cls }), h("span", { class: "txt", text: txt }));
+}
+function statusSelect(j) {
+  const sel = h("select", { class: "status st-" + (j.status || "saved"), "aria-label": "Application status", onclick: e => e.stopPropagation(),
+    onchange: e => { j.status = e.target.value; if (j.status === "applied" && !j.appliedAt) j.appliedAt = Date.now(); saveJob(j); render(); } },
+    STATUSES.map(([v, l]) => h("option", { value: v, text: l })));
+  sel.value = j.status || "saved";
+  return sel;
+}
+function renderView() {
+  const main = $("#main"); main.textContent = "";
+  if (!S.loaded) { main.append(h("p", { class: "muted", text: "Loading…" })); return; }
+  if (S.loadError) main.append(h("div", { class: "notice err", text: "Couldn’t reach your saved data. Reload the page to try again. Changes you make now won’t be saved." }));
+  if (S.save.error) main.append(h("div", { class: "notice err", text: S.save.error }));
+  ({ new: viewNew, apps: viewApps, app: viewApp, master: viewMaster, replies: viewReplies, history: viewHistory, work: viewWork, settings: viewSettings })[S.view](main);
+  if (!AI.ready() && S.view !== "settings" && S.view !== "master" && S.view !== "work") main.prepend(h("div", { class: "notice warn" }, AI.framed ? "Claude isn’t available right now, so generating is off. Reload the page to allow it. " : "No AI model is connected yet. Add your API key (Claude, OpenAI, Gemini, OpenRouter or a local model) to start. ", h("a", { href: "#settings" }, AI.framed ? "Settings" : "Add your key")));
+  main.prepend(topBar());
+  const mod = exportModal(); if (mod) main.append(mod);
+  if ($("#preview")) schedulePreview(0);
+}
+
