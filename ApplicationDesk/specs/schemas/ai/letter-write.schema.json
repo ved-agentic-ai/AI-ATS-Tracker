@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "letter-write",
+  "title": "letter.write output",
+  "type": "object",
+  "required": [
+    "paragraphs"
+  ],
+  "properties": {
+    "company": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "hiringManager": {
+      "type": "string"
+    },
+    "toLabel": {
+      "type": "string"
+    },
+    "toLine": {
+      "type": "string"
+    },
+    "re": {
+      "type": "string"
+    },
+    "salutation": {
+      "type": "string"
+    },
+    "paragraphs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "closing": {
+      "type": "string"
+    }
+  }
+}

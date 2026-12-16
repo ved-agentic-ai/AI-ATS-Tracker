@@ -2,9 +2,7 @@
 // Fit check
 // =====================================================================
 function fitPrompt(cv, posting) {
-  return withKB("Assess honestly whether this candidate fits this job. " + TRUTH + LANG_NOTE + " First list EVERY requirement and qualification the posting states (skills, years, education, languages, location, certifications, responsibilities the candidate must be able to do), marking each must-have or nice-to-have, and check each one against the CV and project notes.\n\n" +
-    "Reply with only JSON:\n{\"requirements\":[{\"requirement\":\"short English wording\",\"type\":\"must|nice\",\"status\":\"met|partial|missing\",\"evidence\":\"proof from the CV or notes, or what is missing\"}],\"verdict\":\"strong|good|partial|weak\",\"score\":0-100,\"summary\":\"2-3 sentences, direct\",\"fits\":[{\"point\":\"requirement or aspect that fits\",\"evidence\":\"concrete proof from the CV or project notes\"}],\"gaps\":[{\"point\":\"requirement that is missing or weak\",\"severity\":\"high|medium|low\",\"suggestion\":\"how the candidate can honestly address it (in an interview, cover letter or by learning)\"}],\"questions\":[\"questions worth asking the recruiter\"],\"dealbreakers\":[\"location, language, seniority, visa or other hard requirements that may block the application; empty if none\"]}\n\n" +
-    profileContext() + "\n\nJob posting:\n\"\"\"\n" + posting.slice(0, 25000) + "\n\"\"\"\n\nCandidate CV:\n\"\"\"\n" + cvText(cv) + "\n\"\"\"", posting, 8);
+  return withKB(renderPrompt("fit.assess", { truth: TRUTH, language_note: LANG_NOTE, notes: candidateNotes(), posting: posting.slice(0, 25000), cv: cvText(cv) }), posting, 8);
 }
 function normFit(r) {
   if (!r || typeof r !== "object") throw { code: "invalid_json" };
@@ -18,7 +16,7 @@ async function runFit(j) {
   if (!AI.ready()) { toast(claudeErr({ code: "no_ai" })); return; }
   const ctl = new AbortController();
   S.ui.busy = { key: "fit:" + j.id, ctl }; renderView();
-  try { const old = j.fit; j.fit = normFit(await AI.json(fitPrompt(j.cv, j.description || ""), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
+  try { const old = j.fit; j.fit = normFit(await AIService.json("fit.assess", fitPrompt(j.cv, j.description || ""), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
   catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
 }
@@ -27,7 +25,8 @@ async function suggestGapAnswer(j, gi) {
   const key = "gap:" + j.id + ":" + gi, ctl = new AbortController();
   S.ui.busy = { key, ctl }; renderView();
   try {
-    const t = await AI.text(withKB("A recruiter may ask about this gap between a job’s requirements and the candidate. Write the candidate’s honest answer in first person, 60–110 words, plain text: acknowledge it, point to the closest real experience, and say how they would close it. " + TRUTH + "\n\nGap: " + g.point + "\nCurrent draft or notes from the candidate: " + (g.answer || "(none)") + "\n\nJob posting:\n\"\"\"\n" + (j.description || "").slice(0, 12000) + "\n\"\"\"\n\nCandidate CV:\n\"\"\"\n" + cvText(j.cv) + "\n\"\"\"", g.point + " " + (j.description || "").slice(0, 400), 6), { signal: ctl.signal });
+    const prompt = renderPrompt("fit.gap-answer", { truth: TRUTH, gap: g.point, draft: g.answer || "(none)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv) });
+    const t = await AIService.text("fit.gap-answer", withKB(prompt, g.point + " " + (j.description || "").slice(0, 400), 6), { signal: ctl.signal });
     g.answer = t.trim(); saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();

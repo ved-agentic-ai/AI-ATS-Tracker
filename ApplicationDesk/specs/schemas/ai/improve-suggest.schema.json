@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "improve-suggest",
+  "title": "improve.suggest output",
+  "type": "object",
+  "required": [
+    "suggestions"
+  ],
+  "properties": {
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "detail"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "canAdd": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "cannotAdd": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

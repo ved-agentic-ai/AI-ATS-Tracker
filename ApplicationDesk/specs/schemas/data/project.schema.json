@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "project",
+  "title": "Document 'pf-<id>': one entry in My work and projects",
+  "type": "object",
+  "required": [
+    "id",
+    "title"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^pf-"
+    },
+    "kind": {
+      "const": "project"
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "use": {
+      "type": "boolean",
+      "description": "false keeps it out of retrieval"
+    },
+    "data": {
+      "description": "Imported JSON object or plain text"
+    },
+    "addedAt": {
+      "type": "number"
+    },
+    "order": {
+      "type": "number"
+    }
+  }
+}

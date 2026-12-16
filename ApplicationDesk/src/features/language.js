@@ -9,9 +9,9 @@ function englishRatio(text) {
 }
 const looksEnglish = t => englishRatio(t) >= 0.07;
 const postingForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
-const LANG_NOTE = " The job posting may be written in any language (Swedish, Norwegian, Finnish, German, …): read it fully in its own language, but write your answer in English.";
+const LANG_NOTE = PROMPTS["rules.language-note"].body;
 async function translatePosting(text, signal) {
-  const r = await AI.json("Identify the language of this job posting and translate it faithfully into English. Keep the structure, headings, bullet points, company and product names, and every requirement; translate nothing away and add nothing.\n\nReply with only JSON:\n{\"language\":\"name of the posting’s language in English, e.g. Swedish\",\"english\":\"the full English translation (or the original text if it is already English)\"}\n\nJob posting:\n\"\"\"\n" + String(text).slice(0, 30000) + "\n\"\"\"", { signal });
+  const r = await AIService.json("posting.translate", renderPrompt("posting.translate", { posting: String(text).slice(0, 30000) }), { signal });
   if (!r || typeof r.english !== "string") throw { code: "invalid_json" };
   return { language: String(r.language || "Unknown"), english: r.english.trim() };
 }

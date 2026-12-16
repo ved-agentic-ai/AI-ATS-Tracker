@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fit-assess",
+  "title": "fit.assess output",
+  "type": "object",
+  "required": [
+    "requirements",
+    "verdict",
+    "score",
+    "summary",
+    "fits",
+    "gaps"
+  ],
+  "properties": {
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "requirement",
+          "type",
+          "status"
+        ],
+        "properties": {
+          "requirement": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "must",
+              "nice"
+            ]
+          },
+          "status": {
+            "enum": [
+              "met",
+              "partial",
+              "missing"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verdict": {
+      "enum": [
+        "strong",
+        "good",
+        "partial",
+        "weak"
+      ]
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "summary": {
+      "type": "string"
+    },
+    "fits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "point"
+        ],
+        "properties": {
+          "point": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "point"
+        ],
+        "properties": {
+          "point": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "suggestion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dealbreakers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
