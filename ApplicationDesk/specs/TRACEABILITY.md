@@ -1,0 +1,38 @@
+# Traceability matrix
+
+Requirement → where it is implemented → how it is verified. Update this table in the same pull request as the change.
+
+| Requirement | Implementation | Verification |
+|---|---|---|
+| F-MASTER-01 Master CV and letter | `ui/views/master.js`, `ui/components/editors.js`, `export/desk-pdf.js` | e2e `test_master_cover_letter_and_pdf` |
+| F-MASTER-02 Import a CV | `ui/views/master.js` (`importCV`), prompt `cv.import` | golden `cv.import` |
+| F-MASTER-03 Candidate notes | `master.letterFacts`, `ai/knowledge-base.js` (`candidateNotes`) | golden prompts (notes in letter, fit, reply, chat) |
+| F-WORK-01 Import project notes | `features/work.js` | e2e `test_generate_application_with_knowledge_base`; unit `rag.test` (toConfirm excluded) |
+| F-GEN-01 Generate an application | `services/generation.js`, `domain/merge.js` | e2e `test_generate_application_with_knowledge_base`; unit `json-and-merge.test` |
+| F-GEN-02 Retrieval (RAG) | `ai/rag.js`, `ai/knowledge-base.js`, prompt `kb.evidence` | unit `rag.test`; e2e KB-in-prompt assertion; eval retrieval recall@3 |
+| F-ORG-01 Company folders | `ui/rail.js` | e2e folder shown in rail; manual drag/rename/delete |
+| F-ORG-02 Status tracking | `ui/views/apps.js`, `ui/views/application.js` | e2e boot test (views render) |
+| F-EDIT-01 Section-wise editing | `ui/components/editors.js`, `export/files-and-preview.js` | e2e downloads after preview |
+| F-EDIT-02 Revise + Undo | `services/generation.js` (`reviseWithClaude`), `features/improve.js` (`undoDoc`) | golden `letter.revise`, `cv.tailor+extra` |
+| F-ATS-01 CV score | `domain/ats-engine.js`, `features/scores.js` | unit `ats-engine.test`; eval ATS ranking |
+| F-ATS-02 Letter score | `features/scores.js` (`scoreOf`) | e2e `test_improve_shows_before_and_after` |
+| F-ATS-03 Improve before → after | `features/improve.js`, prompt `improve.suggest` | e2e `test_improve_shows_before_and_after`; golden `improve.suggest.*` |
+| F-ATS-04 Truth check | `ai/prompt-registry.js` (`truthCheck`), `features/improve.js` (`truthPanel`) | unit `registry.test`; live eval truth flags |
+| F-FIT-01 Fit check | `features/fit.js`, prompt `fit.assess`, schema `fit-assess` | e2e `test_fit_check_and_gap_answer`; unit contract test; live eval fit accuracy |
+| F-FIT-02 Gap answers | `features/fit.js` (`suggestGapAnswer`), prompt `fit.gap-answer` | e2e `test_fit_check_and_gap_answer`; golden `fit.gap-answer` |
+| F-LANG-01 Any language | `features/language.js`, prompt `posting.translate` | e2e `test_foreign_posting_is_translated`; unit `language.test`; eval language accuracy |
+| F-REP-01 Recruiter replies | `features/replies.js`, prompt `reply.draft` | e2e `test_replies_chat_and_history_rag`; golden `reply.*` |
+| F-CHAT-01 Application chat | `features/chat.js`, prompt `chat.application` | e2e `test_replies_chat_and_history_rag`; golden `chat.application` |
+| F-CHAT-02 Ask your history | `features/chat.js`, prompt `chat.history` | e2e history prompt contains replies and projects; golden `chat.history`; unit `rag.test` |
+| F-EXP-01..03 PDF, DOCX, TXT | `features/export.js` (`EXPORTERS`), `export/*` | e2e `test_downloads[pdf/docx/txt]`; unit `export-blocks.test` |
+| F-EXP-04 ODT (self-hosted) | `export/exporters.js` (`blocksToOdt`) | manual (LibreOffice opens the file) |
+| F-DATA-01 Never lose work | `storage/store.js`, `storage/indexeddb.js` | e2e `test_backup_and_reload_persistence` |
+| F-DATA-02 Backup / restore | `ui/views/settings.js` | e2e backup download; schema `backup.schema.json` |
+| F-DATA-03 Download the app | `platform/app-source.js`, `ui/views/settings.js` | manual |
+| F-AI-01 Bring your own key | `ai/providers.js`, `ui/views/settings.js` (`connectPanel`) | e2e `test_self_hosted_openai_key_mode` |
+| F-AI-02 AI activity | `ai/prompt-registry.js` (`AIService`, `AI_TRACE`), `ui/views/settings.js` | unit `registry.test` |
+| F-THEME-01 Themes | `ui/themes.js`, `styles/themes-and-components.css` | e2e `test_themes_switch_and_persist` |
+| NFR-REL-01 No script errors | all | every e2e test asserts no page errors |
+| NFR-TRUTH-01 Truthful output | `prompts/rules.truth.md`, `domain/merge.js`, `truthCheck` | golden test "truth rules in every generation prompt"; unit merge tests; live eval |
+| NFR-MAINT-01 Reproducible build | `scripts/build.mjs` | CI `npm run build:check` |
+| NFR-OBS-01 Observability | `AIService` | unit `registry.test` |

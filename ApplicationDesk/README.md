@@ -2,7 +2,7 @@
 
 Your job-application workspace: paste a job posting and Claude writes an ATS-friendly CV and cover letter, checks how well you fit, drafts replies to recruiters, and answers questions about any application — using your own project notes as evidence.
 
-The whole app is this one `index.html` file. No server, no build step.
+To run it you need only this one `index.html` file: no server, no install. Developers edit the sources in `src/` and `prompts/` and rebuild it (see *For developers* below).
 
 ## Two ways to run it
 
@@ -44,3 +44,31 @@ Open https://claude.ai/artifact/GqAz9Ra9zQ1XSAyeZjFgc9 — it uses your Claude a
 - **Settings** – Claude connection, backups.
 
 Downloads: PDF, Word (.docx), OpenDocument (.odt, self-hosted only) and plain text.
+
+## For developers
+
+The app is specified before it is coded. Start with [`specs/README.md`](specs/README.md).
+
+```
+ApplicationDesk/
+  index.html            built app (commit it; Vercel and Claude serve this file)
+  build.manifest.json   load order of the sources
+  src/                  sources by layer: config, shared, state, storage, ai, domain, export, services, features, ui, app
+  prompts/              every AI prompt as a versioned template (id, version, output schema)
+  specs/                product spec, architecture, data model, AI contracts, domain rules, UI, NFRs, ADRs, JSON schemas
+  tests/unit            node:test unit, contract and golden-prompt tests
+  tests/e2e             Playwright end-to-end suite with a fake Claude runtime
+  evals/                labelled cases + offline and live evaluation runner
+  scripts/              build and golden-snapshot tools
+```
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Build `index.html` from `src/` and `prompts/` (no dependencies) |
+| `npm test` | Build check + unit tests + offline evals (what CI runs first) |
+| `npm run test:e2e` | End-to-end suite (`pip install -r tests/requirements.txt && python -m playwright install chromium`) |
+| `npm run eval:live` | Evaluate prompts against a real model (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`) |
+| `npm run golden:prompts` | Re-record prompt snapshots after an intentional prompt change |
+
+How we work (branches, commits, reviews, releases) is in [`CONTRIBUTING.md`](CONTRIBUTING.md); engineering notes, SOLID and design patterns are in [`docs/ENGINEERING.md`](docs/ENGINEERING.md).
+
