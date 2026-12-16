@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["ApplicationDesk/**", ".github/**"]
+  pull_request:
+    paths: ["ApplicationDesk/**", ".github/**"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: ApplicationDesk
+
+jobs:
+  checks:
+    name: Build check, unit tests, offline evals
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: index.html matches the sources
+        run: npm run build:check
+      - name: Unit, contract and golden-prompt tests
+        run: npm run test:unit
+      - name: Offline evaluation gates
+        run: npm run eval
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tools
+        run: |
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run e2e suite
+        run: python -m pytest tests/e2e -q
+
+  live-eval:
+    name: Live evaluation (manual, needs a key)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run eval:live
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
