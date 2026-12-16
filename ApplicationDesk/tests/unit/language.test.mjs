@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./load.mjs";
 
-const { looksEnglish, postingForATS } = load(["src/features/language.js"], ["looksEnglish", "postingForATS"]);
+const { looksEnglish, postingForATS } = load(["generated:prompts", "src/features/language.js"], ["looksEnglish", "postingForATS"]);
 
 test("English vs Swedish detection", () => {
   assert.equal(looksEnglish("We are looking for a Senior Java Developer to join our team and work with the cloud."), true);

@@ -8,15 +8,18 @@ async function suggestImprovements(j, kind) {
   const doc = kind === "letter" ? letterText(j.letter) : cvText(j.cv);
   const ctl = new AbortController(); S.ui.busy = { key: "sugg:" + kind + ":" + j.id, ctl }; renderView();
   try {
-    const r = await AI.json(withKB("Review this " + kindName(kind) + " against the job posting like an ATS expert and a recruiter. " + TRUTH + (kind === "letter" ? " A cover letter should use the posting’s key terms naturally in sentences, never as a list." : "") +
-      "\n\nKeywords the ATS scanner reports as missing: " + (missing.join(", ") || "none") + ".\n\nReply with only JSON:\n{\"suggestions\":[{\"title\":\"short change\",\"detail\":\"exactly what to change and where\",\"evidence\":\"which CV line or project note proves it, or empty\"}],\"canAdd\":[\"missing keywords the candidate can honestly add because the evidence exists\"],\"cannotAdd\":[\"missing keywords with no evidence — do not add\"]}\nGive 3–7 suggestions, the ones that raise the score most first.\n\nJob posting:\n\"\"\"\n" + (j.description || "").slice(0, 20000) + "\n\"\"\"\n\n" + (kind === "letter" ? "Cover letter" : "CV") + ":\n\"\"\"\n" + doc + "\n\"\"\"" + (kind === "letter" ? "\n\nCandidate CV:\n\"\"\"\n" + cvText(j.cv) + "\n\"\"\"" : ""), (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
+    const prompt = renderPrompt("improve.suggest", {
+      kind_name: kindName(kind), truth: TRUTH, is_letter: kind === "letter", missing: missing.join(", ") || "none",
+      posting: (j.description || "").slice(0, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
+    });
+    const r = await AIService.json("improve.suggest", withKB(prompt, (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
     j[improveKey(kind)] = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
     saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
 }
 async function reviseLetter(j, instruction, signal) {
-  const res = await AI.json(letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), j.description || "", "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
+  const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), j.description || "", "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
   if (!res || !Array.isArray(res.paragraphs)) throw { code: "invalid_json" };
   const nl = letterFrom(res); nl.date = j.letter.date || nl.date; return nl;
 }
@@ -28,7 +31,7 @@ async function applyImprovement(j, kind, instruction, key, label) {
       const nl = await reviseLetter(j, instruction, ctl.signal);
       S.ui.prevDoc = { kind, data: clone(j.letter), score: before }; j.letter = nl;
     } else {
-      const res = await AI.json(cvPrompt({ cv: j.cv }, j.description || "", instruction), { signal: ctl.signal });
+      const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, j.description || "", instruction), { signal: ctl.signal });
       S.ui.prevDoc = { kind, data: clone(j.cv), score: before }; j.cv = mergeCV(j.cv, res);
     }
     logScore(j, kind, before, label); saveJob(j);
@@ -99,3 +102,15 @@ function undoDoc(j, kind) {
   logScore(j, kind, before, "Undo"); saveJob(j); renderView();
 }
 
+
+// Truth check: terms and numbers in this CV that the master CV and project notes don't contain
+function truthPanel(j) {
+  if (!j || !j.cv || !S.master) return null;
+  const flags = truthCheck(j.cv, S.master.cv, kbChunks().map(c => c.text).join("\n"));
+  if (!flags.length) return null;
+  return h("div", { class: "notice warn truth-check" },
+    h("strong", { text: "Check before sending: " }),
+    "these terms or numbers aren’t in your master CV or project notes: ",
+    h("span", { text: flags.join(", ") }),
+    ". Keep them only if they are true.");
+}

@@ -6,8 +6,8 @@ function historyChunks() { return kbChunks().concat(S.jobs.flatMap(jobChunks)); 
 function withKB(prompt, query, k) {
   const hits = retrieve(query, kbChunks(), k || 8, 10000);
   if (!hits.length) return prompt;
-  return prompt + "\n\nCandidate’s project knowledge base (the candidate’s own notes about real projects; you may use these facts as evidence, but never claim anything marked as unconfirmed, and never invent beyond them):\n\"\"\"\n" + fmtChunks(hits) + "\n\"\"\"";
+  return prompt + renderPrompt("kb.evidence", { chunks: fmtChunks(hits) });
 }
 const cvText = cv => DESK.cvToText(cv || S.master.cv);
-function profileContext() { return "Candidate notes: " + (S.master.letterFacts || "(none)"); }
+const candidateNotes = () => S.master.letterFacts || "(none)";
 

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "backup",
+  "title": "Backup file (Settings > Download full backup)",
+  "type": "object",
+  "required": [
+    "app",
+    "version",
+    "docs"
+  ],
+  "properties": {
+    "app": {
+      "const": "application-desk"
+    },
+    "version": {
+      "const": 2
+    },
+    "exportedAt": {
+      "type": "string"
+    },
+    "docs": {
+      "type": "object",
+      "description": "Document id -> document: master, prefs, history, job-*, pf-*"
+    }
+  }
+}

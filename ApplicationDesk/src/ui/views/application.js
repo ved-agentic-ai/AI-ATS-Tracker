@@ -33,7 +33,7 @@ function viewApp(main) {
   main.append(h("div", { class: "seg big-seg", role: "tablist" }, tabs.map(([v, l, ic]) => h("button", { role: "tab", "aria-pressed": String(S.ui.tab === v), onclick: () => { S.ui.tab = v; S.ui.reviseText = ""; renderView(); } }, icon(ic, 16), h("span", { text: l })))));
   if (S.ui.tab === "cv") {
     main.append(h("div", { class: "split" },
-      h("div", null, improvePanel(j, "cv"), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
+      h("div", null, improvePanel(j, "cv"), truthPanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
       h("div", { class: "preview-wrap" }, h("div", { id: "preview", class: "pdf-preview", "data-kind": "cv", "data-src": "job" }, h("p", { class: "muted small", text: "Rendering preview…" })))));
   } else if (S.ui.tab === "letter") {
     main.append(h("div", { class: "split" },

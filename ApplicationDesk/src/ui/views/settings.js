@@ -54,7 +54,7 @@ function connectPanel() {
         if (draft.provider !== "anthropic" && !draft.model.trim()) { toast("Type the model name."); return; }
         Object.assign(AI.cfg, { provider: draft.provider, key: draft.key.trim(), model: draft.model.trim(), baseUrl: draft.baseUrl.trim() }); AI.saveCfg(); render(); toast("Saved in this browser. Use Test connection to check it.");
       } }, "Save"),
-      h("button", { class: "btn", disabled: !AI.ready(), onclick: async () => { toast("Testing…"); try { const t = await AI.text("Reply with the single word OK.", {}); toast("Connected: " + t.trim().slice(0, 30)); } catch (e) { toast(claudeErr(e) || "Test stopped."); } } }, "Test connection"),
+      h("button", { class: "btn", disabled: !AI.ready(), onclick: async () => { toast("Testing…"); try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); toast("Connected: " + t.trim().slice(0, 30)); } catch (e) { toast(claudeErr(e) || "Test stopped."); } } }, "Test connection"),
       AI.cfg.key ? h("button", { class: "btn danger", onclick: () => { AI.cfg.key = ""; AI.saveCfg(); S.ui.conn = null; render(); toast("Key removed from this browser."); } }, "Remove key") : null)]);
   return box;
 }
@@ -62,6 +62,7 @@ function viewSettings(main) {
   main.append(h("div", { class: "page-head" }, h("div", null, h("h1", { text: "Settings" }), h("div", { class: "sub", text: "How Claude is connected, where your data lives, and how to keep your own copy." }))));
   main.append(themePanel());
   main.append(connectPanel());
+  main.append(aiActivityPanel());
   const storeTxt = Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
   main.append(h("div", { class: "panel stack" },
     h("h2", { class: "h-ic", style: "margin:0" }, icon("shield", 20), "Your data"),
@@ -77,3 +78,20 @@ function viewSettings(main) {
     h("p", { style: "margin:0", text: "This app is one HTML file with no server. Put index.html on Vercel, Netlify, GitHub Pages or any web host (or just open it from your computer), add an API key here, and restore your backup. Anyone you give it to uses their own key and keeps their own data in their browser." })));
 }
 
+
+// Observability: the last model calls made in this session (prompt id@version, time, size, contract issues)
+function aiActivityPanel() {
+  const rows = AI_TRACE.slice(-12).reverse();
+  return h("details", { class: "panel stack ai-activity" },
+    h("summary", { class: "h-ic" }, icon("gauge", 18), h("span", { text: "AI activity in this session (" + AI_TRACE.length + ")" })),
+    rows.length ? h("table", { class: "trace" },
+      h("thead", null, h("tr", null, ...["Prompt", "When", "Time", "Prompt size", "Result"].map(t => h("th", { text: t })))),
+      h("tbody", null, ...rows.map(r => h("tr", null,
+        h("td", { text: r.id + "@" + (r.version || "?") }),
+        h("td", { text: new Date(r.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }),
+        h("td", { text: (r.ms / 1000).toFixed(1) + " s" }),
+        h("td", { text: r.chars.toLocaleString("en-GB") + " chars" }),
+        h("td", { class: r.ok ? (r.issues.length ? "warn" : "ok") : "err", title: (r.issues || []).join("\n"), text: r.ok ? (r.issues.length ? r.issues.length + " contract issue(s)" : "OK") : r.error }))))) :
+      h("p", { class: "muted small", style: "margin:0", text: "No calls yet. Each CV, letter, fit check, reply and chat answer is listed here with its prompt version." }),
+    h("p", { class: "muted small", style: "margin:0", text: "Kept only in this browser tab. Prompt texts live in prompts/*.md; output contracts in specs/schemas/ai." }));
+}

@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "job",
+  "title": "Document 'job-<id>': one application",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "createdAt",
+    "description"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^job-"
+    },
+    "kind": {
+      "const": "job"
+    },
+    "status": {
+      "enum": [
+        "saved",
+        "applied",
+        "interview",
+        "offer",
+        "rejected"
+      ]
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "order": {
+      "type": "number"
+    },
+    "company": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "hiringManager": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "The posting as pasted"
+    },
+    "postLang": {
+      "type": "string"
+    },
+    "postingEn": {
+      "type": "string",
+      "description": "English translation when the posting is not English"
+    },
+    "cv": {
+      "$ref": "../ai/cv.schema.json"
+    },
+    "letter": {
+      "type": "object",
+      "required": [
+        "paragraphs"
+      ],
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "toLabel": {
+          "type": "string"
+        },
+        "toLine": {
+          "type": "string"
+        },
+        "re": {
+          "type": "string"
+        },
+        "salutation": {
+          "type": "string"
+        },
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "closing": {
+          "type": "string"
+        }
+      }
+    },
+    "fit": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "normFit() output of fit.assess plus the candidate's gap answers"
+    },
+    "replies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "at",
+          "text"
+        ],
+        "properties": {
+          "from": {
+            "enum": [
+              "me",
+              "them"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "replyDraft": {
+      "type": "string"
+    },
+    "chat": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "scoreLog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "cv",
+              "letter"
+            ]
+          },
+          "before": {
+            "type": "number"
+          },
+          "after": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "improve": {
+      "type": "object"
+    },
+    "improveL": {
+      "type": "object"
+    },
+    "prompts": {
+      "type": "object",
+      "description": "Prompt id@version used to generate each part (traceability)",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

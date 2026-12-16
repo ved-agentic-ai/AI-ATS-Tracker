@@ -6,7 +6,7 @@
 //   node scripts/build.mjs            -> writes index.html
 //   node scripts/build.mjs --check    -> fails if index.html is out of date (used in CI)
 //   node scripts/build.mjs --out x.html
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -14,14 +14,49 @@ import { createHash } from "node:crypto";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = p => readFileSync(join(root, p), "utf8");
 
+// prompts/*.md -> const PROMPTS = { id: { version, output, schema, body } }
+export function parsePrompt(text, file) {
+  const m = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  if (!m) throw new Error(`${file}: missing front matter`);
+  const meta = Object.fromEntries(m[1].split("\n").map(l => { const i = l.indexOf(":"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
+  if (!meta.id || !meta.version) throw new Error(`${file}: id and version are required`);
+  return { id: meta.id, version: Number(meta.version), output: meta.output || "text", schema: meta.schema || null, body: m[2].replace(/\n$/, "") };
+}
+export function loadPrompts() {
+  const dir = join(root, "prompts"), out = {};
+  for (const f of readdirSync(dir).filter(f => f.endsWith(".md")).sort()) {
+    const p = parsePrompt(readFileSync(join(dir, f), "utf8"), f);
+    if (out[p.id]) throw new Error(`duplicate prompt id ${p.id}`);
+    out[p.id] = p;
+  }
+  return out;
+}
+export function loadSchemas() {
+  const dir = join(root, "specs/schemas/ai"), out = {};
+  for (const f of readdirSync(dir).filter(f => f.endsWith(".schema.json")).sort()) {
+    const s = JSON.parse(readFileSync(join(dir, f), "utf8"));
+    out[s.$id] = s;
+  }
+  return out;
+}
+const GENERATED = {
+  "generated:prompts": () => {
+    const P = loadPrompts(), S = loadSchemas();
+    for (const p of Object.values(P)) if (p.schema && !S[p.schema]) throw new Error(`prompt ${p.id}: unknown schema ${p.schema}`);
+    const slim = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, { version: v.version, output: v.output, schema: v.schema, body: v.body }]));
+    return "// generated from prompts/*.md by scripts/build.mjs: do not edit here\nconst PROMPTS = Object.freeze(" + JSON.stringify(slim) + ");\n";
+  },
+  "generated:schemas": () => "// generated from specs/schemas/ai/*.schema.json by scripts/build.mjs: do not edit here\nconst OUTPUT_SCHEMAS = Object.freeze(" + JSON.stringify(loadSchemas()) + ");\n",
+};
+export const readSource = f => (GENERATED[f] ? GENERATED[f]() : read(f));
+
 export function build() {
   const m = JSON.parse(read("build.manifest.json"));
   let html = read(m.documentStart);
   html += '<style data-app="1">' + m.styles.map(read).join("") + "</style>";
   html += read(m.documentEnd);
-  html += m.bundles.map(b => '<script data-app="1">\n' + b.files.map(read).join("") + "</script>").join("\n");
+  html += m.bundles.map(b => '<script data-app="1">\n' + b.files.map(readSource).join("") + "</script>").join("\n");
   html += read(m.bodyEnd);
-  for (const [key, file] of Object.entries(m.generated || {})) html = html.replace(key, () => read(file));
   return { html, manifest: m };
 }
 

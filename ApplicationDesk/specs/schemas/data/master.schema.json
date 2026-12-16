@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "master",
+  "title": "Document 'master'",
+  "type": "object",
+  "required": [
+    "cv"
+  ],
+  "properties": {
+    "cv": {
+      "$ref": "../ai/cv.schema.json"
+    },
+    "letterFacts": {
+      "type": "string",
+      "description": "Candidate notes used in letters and replies"
+    },
+    "styleLetter": {
+      "type": "string"
+    },
+    "letter": {
+      "type": "object",
+      "required": [
+        "paragraphs"
+      ],
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "toLabel": {
+          "type": "string"
+        },
+        "toLine": {
+          "type": "string"
+        },
+        "re": {
+          "type": "string"
+        },
+        "salutation": {
+          "type": "string"
+        },
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "closing": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

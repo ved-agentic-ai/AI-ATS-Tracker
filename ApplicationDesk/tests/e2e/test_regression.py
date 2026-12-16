@@ -58,7 +58,7 @@ def test_improve_shows_before_and_after(app):
     app.page.wait_for_timeout(400)
     assert "Add SQL to summary" in text(app, "#main")
     app.page.click("text=Improve score automatically")
-    app.page.wait_for_timeout(800)
+    app.page.wait_for_function("Object.entries(window.__store).some(([k, v]) => k.includes('/job-') && (v.scoreLog || []).length)", timeout=10000)
     j = next(v for k, v in app.store().items() if "/job-" in k)
     assert j.get("scoreLog"), "score history must be recorded"
     entry = j["scoreLog"][-1]
@@ -139,11 +139,12 @@ def test_backup_and_reload_persistence(app):
     app.generate(JD)
     app.nav("Settings")
     app.page.click('button:has-text("Download full backup")')
-    app.page.wait_for_timeout(400)
+    app.page.wait_for_function("window.__downloads.some(d => d[0].endsWith('.json'))", timeout=10000)
     assert any(d[0].endswith(".json") for d in app.downloads())
-    app.page.wait_for_timeout(400)
+    # the fake runtime persists its database to sessionStorage; wait until the job is there
+    app.page.wait_for_function("(sessionStorage.getItem('ms') || '').includes('/job-')", timeout=10000)
     app.page.reload()
-    app.page.wait_for_function("(document.querySelector('#rail') || {}).innerText?.includes('Panorama Solution')", timeout=8000)
+    app.page.wait_for_function("(document.querySelector('#rail') || {}).innerText?.includes('Panorama Solution')", timeout=15000)
 
 
 def test_foreign_posting_is_translated(app):

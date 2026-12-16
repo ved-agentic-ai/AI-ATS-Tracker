@@ -2,19 +2,26 @@
 // Preview and download (PDF, Word, OpenDocument, plain text)
 // =====================================================================
 function openExport(kind, job) { S.ui.exportOf = { kind, jobId: job ? job.id : null }; renderView(); }
-async function exportAs(fmt, kind, job) {
-  const cv = job ? job.cv : S.master.cv, L = job ? job.letter : S.master.letter;
-  const base = (safeName(cv.name) || "CV") + (kind === "cv" ? "_CV" : "_Cover_Letter") + (job && job.company ? "_" + safeName(job.company) : "");
-  const B = kind === "cv" ? cvBlocks(cv) : letterBlocks(cv, L);
-  try {
-    if (fmt === "pdf") return downloadPdf(kind, job);
-    if (fmt === "txt") return saveFile(base + ".txt", new Blob([blocksToText(B)], { type: "text/plain;charset=utf-8" }));
-    if (fmt === "docx") { await loadScript(LIBS.docx); return saveFile(base + ".docx", await window.docx.Packer.toBlob(blocksToDocx(window.docx, B))); }
-    if (fmt === "odt") {
+// Factory: one exporter per format behind the same run() contract. Adding a format means
+// adding one entry here (open for extension, closed for modification).
+const EXPORTERS = {
+  pdf: { run: ({ kind, job }) => downloadPdf(kind, job) },
+  txt: { run: ({ base, B }) => saveFile(base + ".txt", new Blob([blocksToText(B)], { type: "text/plain;charset=utf-8" })) },
+  docx: { run: async ({ base, B }) => { await loadScript(LIBS.docx); return saveFile(base + ".docx", await window.docx.Packer.toBlob(blocksToDocx(window.docx, B))); } },
+  odt: {
+    run: async ({ base, B }) => {
       if (S.caps.downloads) { toast("Claude’s viewer can’t save .odt files. Use the self-hosted app, or download Word and open it in LibreOffice."); return; }
       await loadScript(LIBS.jszip); return saveFile(base + ".odt", await blocksToOdt(window.JSZip, B));
     }
-  } catch (e) { toast("The file couldn’t be made: a library didn’t load. Check your connection and try again."); }
+  }
+};
+async function exportAs(fmt, kind, job) {
+  const ex = EXPORTERS[fmt]; if (!ex) return;
+  const cv = job ? job.cv : S.master.cv, L = job ? job.letter : S.master.letter;
+  const base = (safeName(cv.name) || "CV") + (kind === "cv" ? "_CV" : "_Cover_Letter") + (job && job.company ? "_" + safeName(job.company) : "");
+  const B = kind === "cv" ? cvBlocks(cv) : letterBlocks(cv, L);
+  try { return await ex.run({ kind, job, base, B }); }
+  catch (e) { toast("The file couldn’t be made: a library didn’t load. Check your connection and try again."); }
 }
 function exportModal() {
   const x = S.ui.exportOf; if (!x) return null;

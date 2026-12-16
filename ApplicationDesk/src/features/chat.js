@@ -20,7 +20,7 @@ async function runChat(store, key, buildTurns, save) {
   store.push({ role: "user", content: q, at: Date.now() }); S.ui.chatDraft = ""; save();
   const ctl = new AbortController(); S.ui.busy = { key, ctl }; renderView();
   try {
-    const t = await AI.text(buildTurns(q), { signal: ctl.signal, onText: ({ text }) => { const el = $("#chat-stream"); if (el) { el.textContent = text; const l = $("#chat-log"); if (l) l.scrollTop = l.scrollHeight; } } });
+    const t = await AIService.text(key === "hist" ? "chat.history" : "chat.application", buildTurns(q), { signal: ctl.signal, onText: ({ text }) => { const el = $("#chat-stream"); if (el) { el.textContent = text; const l = $("#chat-log"); if (l) l.scrollTop = l.scrollHeight; } } });
     store.push({ role: "assistant", content: t.trim(), at: Date.now() });
   } catch (e) { if (e && e.text) store.push({ role: "assistant", content: e.text, at: Date.now() }); const m = claudeErr(e); if (m) toast(m); }
   save(); S.ui.busy = null; renderView();
@@ -33,10 +33,12 @@ function jobChatTab(main, j) {
     h("div", { class: "chat-head" }, h("span", { class: "muted small", text: "Ask about this job, your fit, the CV, the cover letter, interview prep or replies. Claude uses this application and your project notes." }),
       C.length ? h("button", { class: "btn small", onclick: () => { if (S.ui.confirm !== "clearchat") { S.ui.confirm = "clearchat"; renderView(); return; } j.chat = []; S.ui.confirm = null; saveJob(j); renderView(); } }, S.ui.confirm === "clearchat" ? "Confirm clear" : "Clear chat") : null),
     chatUI(C, "chat:" + j.id, () => runChat(C, "chat:" + j.id, q => {
-      const ctx = withKB("You are the candidate’s job-search assistant for one application. Be specific and practical; use the material below; " + TRUTH + " If asked to write CV or letter text, keep it truthful.\n\n" + profileContext() +
-        "\n\nApplication: " + (j.role || "") + " at " + (j.company || "") + ", " + (j.location || "") + ". Status: " + (j.status || "saved") + ".\n\nJob posting:\n\"\"\"\n" + (j.description || "").slice(0, 15000) + "\n\"\"\"\n\nTailored CV:\n\"\"\"\n" + cvText(j.cv) + "\n\"\"\"\n\nCover letter:\n\"\"\"\n" + stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")) + "\n\"\"\"" +
-        (j.fit ? "\n\nFit check: " + j.fit.summary + " Gaps: " + j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "") +
-        ((j.replies || []).length ? "\n\nMessages with the recruiter:\n" + j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""), q, 6);
+      const ctx = withKB(renderPrompt("chat.application", {
+        truth: TRUTH, notes: candidateNotes(), role: j.role || "", company: j.company || "", location: j.location || "", status: j.status || "saved",
+        posting: (j.description || "").slice(0, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
+        has_fit: !!j.fit, fit_summary: j.fit ? j.fit.summary : "", fit_gaps: j.fit ? j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "",
+        replies: (j.replies || []).length ? j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""
+      }), q, 6);
       return chatTurns(ctx, C);
     }, () => saveJob(j)), "No messages yet. Try: “What will they ask me in the interview?” or “Is the salary likely to fit my level?”", "Ask about this application…")));
 }
@@ -49,7 +51,7 @@ function viewHistory(main) {
     const prevQ = M.slice(-6).map(m => m.content).join(" ");
     const hits = retrieve(q + " " + prevQ.slice(-400), historyChunks(), 14, 16000);
     const index = S.jobs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(j => `- ${new Date(j.createdAt || 0).toISOString().slice(0, 10)}: ${j.role || "?"} at ${j.company || "?"} (${j.location || ""}) — status ${j.status || "saved"}, ${(j.replies || []).length} messages, fit ${j.fit ? j.fit.verdict + " " + j.fit.score : "not checked"}`).join("\n");
-    const ctx = "You answer the candidate’s questions about their own job-search history. Use only the records below; say plainly when something isn’t in them; cite the application (role and company) and date for facts. Today is " + todayLong() + ".\n\nAll applications:\n" + (index || "(none)") + "\n\nRelevant records found for this question:\n\"\"\"\n" + (fmtChunks(hits) || "(nothing matched)") + "\n\"\"\"";
+    const ctx = renderPrompt("chat.history", { today: todayLong(), index: index || "(none)", records: fmtChunks(hits) || "(nothing matched)" });
     return chatTurns(ctx, M);
   }, saveHistory), "Try: “Which companies replied to me in November?”, “What did I tell Robin about relocation?” or “Which of my projects show Kafka experience?”", "Ask about your applications, replies or projects…")));
 }

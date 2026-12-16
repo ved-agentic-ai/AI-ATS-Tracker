@@ -55,7 +55,7 @@ async function importCV(file) {
     const text = await readFileText(file);
     if (!text.trim()) throw { msg: "No text found in " + file.name + ". If it’s a scanned PDF, export it as Word first." };
     const shape = JSON.stringify({ name: "", title: "", contacts: [{ label: "Email", value: "" }], summary: "", experience: [{ role: "", company: "", dates: "", location: "", blurb: "one-line company description if present", bullets: ["**Label:** text"] }], liveProjects: { title: "", intro: "", tech: "", links: [""] }, projects: [{ name: "", client: "", tech: "", bullets: [""] }], skills: [{ category: "", items: "comma-separated" }], certifications: [{ name: "", issuer: "", date: "" }], education: [{ degree: "", school: "" }], languages: [{ name: "", level: "" }] });
-    const res = await AI.json("Convert this CV text into JSON of exactly this shape:\n" + shape + "\n\nRules: copy the text faithfully; only fix broken line wraps. Use only what is in the text; leave fields empty or arrays empty when missing; set liveProjects to null if there is no such section. If a bullet starts with a short label followed by a colon, wrap the label and colon in ** like \"**Label:** text\". Reply with only the JSON.\n\nCV text:\n\"\"\"\n" + text.slice(0, 60000) + "\n\"\"\"", { modelTier: "default" });
+    const res = await AIService.json("cv.import", renderPrompt("cv.import", { shape, text: text.slice(0, 60000) }), { modelTier: "default" });
     if (!res || typeof res !== "object") throw { code: "invalid_json" };
     S.ui.importing = { state: "review", cv: normCV(res), name: file.name };
   } catch (e) {

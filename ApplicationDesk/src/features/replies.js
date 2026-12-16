@@ -4,17 +4,20 @@
 function replyPrompt(j, extra, draft) {
   const thread = (j.replies || []).map(m => (m.from === "me" ? "ME" : "THEM") + " (" + new Date(m.at).toDateString() + "):\n" + m.text).join("\n\n---\n\n");
   const last = (j.replies || []).filter(m => m.from !== "me").slice(-1)[0];
-  return withKB("You help a job seeker reply to a recruiter or employer. Write the candidate’s next message in first person. " + TRUTH + " Polite, professional, warm and direct; match the length and channel of their message (LinkedIn messages short, emails a bit longer); answer every question they asked; no placeholders in brackets unless a fact is truly unknown. Reply with only the message text, ready to paste.\n\n" +
-    (draft ? "Refine this draft from the candidate, keeping its intent:\n\"\"\"\n" + draft + "\n\"\"\"\n\n" : "") + (extra ? "Instruction from the candidate: " + extra + "\n\n" : "") +
-    profileContext() + "\nCandidate’s preferences and answers on gaps: " + ((j.fit && j.fit.gaps || []).filter(g => g.answer).map(g => g.point + " → " + g.answer).join(" | ") || "(none)") + "\n\nApplication: " + (j.role || "") + " at " + (j.company || "") + ". Status: " + (j.status || "saved") + ".\n\nConversation so far:\n\"\"\"\n" + (thread || "(no messages yet; write a first message)") + "\n\"\"\"\n\nJob posting:\n\"\"\"\n" + (j.description || "").slice(0, 12000) + "\n\"\"\"\n\nCandidate CV:\n\"\"\"\n" + cvText(j.cv) + "\n\"\"\"",
-    (last ? last.text : "") + " " + (extra || "") + " " + (j.description || "").slice(0, 300), 6);
+  const prompt = renderPrompt("reply.draft", {
+    truth: TRUTH, draft: draft || "", instruction: extra || "", notes: candidateNotes(),
+    gap_answers: (j.fit && j.fit.gaps || []).filter(g => g.answer).map(g => g.point + " → " + g.answer).join(" | ") || "(none)",
+    role: j.role || "", company: j.company || "", status: j.status || "saved",
+    thread: thread || "(no messages yet; write a first message)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv)
+  });
+  return withKB(prompt, (last ? last.text : "") + " " + (extra || "") + " " + (j.description || "").slice(0, 300), 6);
 }
 async function draftReply(j, mode) {
   if (!AI.ready()) { toast(claudeErr({ code: "no_ai" })); return; }
   const ctl = new AbortController(); S.ui.busy = { key: "reply:" + j.id, ctl };
   const prev = j.replyDraft || ""; S.ui.replyUndo = { id: j.id, text: prev }; renderView();
   try {
-    const t = await AI.text(replyPrompt(j, S.ui.replyInstr || "", mode === "refine" ? prev : ""), { signal: ctl.signal, onText: ({ text }) => { const ta = $("#reply-draft"); if (ta) ta.value = text; } });
+    const t = await AIService.text("reply.draft", replyPrompt(j, S.ui.replyInstr || "", mode === "refine" ? prev : ""), { signal: ctl.signal, onText: ({ text }) => { const ta = $("#reply-draft"); if (ta) ta.value = text; } });
     j.replyDraft = t.trim(); saveJob(j);
   } catch (e) { if (e && e.text) { j.replyDraft = e.text; saveJob(j); } const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
