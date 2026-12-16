@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to Application Desk. Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
+
+## [2.0.0] - 2026-12-16
+
+Spec-driven rebuild of the engineering around the app. No user-facing behaviour was removed or changed except the additions below.
+
+### Added
+- `specs/`: product spec with requirement IDs and acceptance criteria, architecture, data model, AI contracts, domain rules, UI spec, NFRs, seven ADRs, traceability matrix, JSON Schemas for stored documents and AI answers.
+- `prompts/`: all 15 prompts as versioned templates; prompt versions are stored on each new application.
+- AI output contracts checked on every call; **Settings → AI activity** shows the last calls with prompt version, time, size and issues.
+- **Truth check** in the CV tab: flags bold terms and numbers not found in the master CV or project notes.
+- Test suites: 13 end-to-end tests, 43 unit/contract tests including golden prompt snapshots.
+- `evals/`: labelled cases (English, Swedish, Finnish, Norwegian) with offline metrics as a CI gate and a live runner.
+- CI workflow, pull-request template, contributing guide, engineering notes.
+
+### Changed
+- Sources split from a few large files into `src/` by layer; `scripts/build.mjs` builds the same single `index.html` (byte-identical before the feature work above).
+- All model calls go through `AIService`; exporters go through one factory.
+
+## [1.x] - 2026-11
+
+- Prompt-driven prototype: CV, cover letter, fit check, replies, chat, history, company folders, themes, PDF/DOCX/ODT/TXT, Claude account + self-hosted key mode.
