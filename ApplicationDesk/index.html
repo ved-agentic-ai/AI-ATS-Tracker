@@ -1226,7 +1226,6 @@ const S = {
 const activeJob = () => S.jobs.find(j => j.id === S.prefs.activeJobId) || null;
 function localSnapshot() { return { master: S.master, prefs: S.prefs, jobs: S.jobs }; }
 
-// ---------- storage: your Claude account (cloud) + a full local copy in this browser ----------
 // Clean copy of this app's own source, for "Download the app" (taken before anything is rendered)
 const APP_SOURCE = (() => {
   try {
@@ -1558,6 +1557,7 @@ async function blocksToOdt(JSZip, B) {
 }
 
 
+// ---------- storage: your Claude account (cloud) + a full local copy in this browser ----------
 const Store = {
   mode: "loading", db: null, uid: null, writers: new Map(), fromMirror: false,
   async init() {
@@ -2394,7 +2394,6 @@ function importPanel() {
       h("button", { class: "btn", onclick: () => { S.ui.importing = null; renderView(); } }, "Cancel")));
 }
 
-// ---------- routing & boot ----------
 // =====================================================================
 // Knowledge base: your work and projects (used as evidence by Claude)
 // =====================================================================
@@ -3158,6 +3157,7 @@ function topBar() {
         onclick: () => { applyTheme(x.id, true); render(); } }, themeIcon(x, 28))))));
 }
 
+// ---------- routing & boot ----------
 function route() {
   const v = (location.hash || "").replace("#", "");
   S.view = VIEWS.includes(v) ? v : "new";

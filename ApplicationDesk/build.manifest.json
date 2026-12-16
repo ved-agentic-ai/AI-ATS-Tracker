@@ -1,0 +1,68 @@
+{
+  "comment": "Load order of the single-file build. Scripts share one scope per bundle, so order matters: see specs/ARCHITECTURE.md.",
+  "output": "index.html",
+  "documentStart": "src/shell/document-start.html",
+  "styles": [
+    "src/styles/base.css",
+    "src/styles/themes-and-components.css"
+  ],
+  "documentEnd": "src/shell/document-end.html",
+  "bundles": [
+    {
+      "name": "ats-engine",
+      "files": [
+        "src/domain/ats-engine.js"
+      ]
+    },
+    {
+      "name": "desk-pdf",
+      "files": [
+        "src/export/desk-pdf.js"
+      ]
+    },
+    {
+      "name": "app",
+      "files": [
+        "src/app/prelude.js",
+        "src/config/constants.js",
+        "src/shared/utils.js",
+        "src/state/state.js",
+        "src/platform/app-source.js",
+        "src/ai/providers.js",
+        "src/ai/json-parse.js",
+        "src/storage/indexeddb.js",
+        "src/ai/rag.js",
+        "src/export/blocks.js",
+        "src/export/exporters.js",
+        "src/storage/store.js",
+        "src/domain/cv-model.js",
+        "src/export/files-and-preview.js",
+        "src/ai/errors.js",
+        "src/ai/prompts.js",
+        "src/domain/merge.js",
+        "src/services/generation.js",
+        "src/ui/shell.js",
+        "src/ui/rail.js",
+        "src/ui/views/new.js",
+        "src/ui/views/apps.js",
+        "src/ui/components/editors.js",
+        "src/ui/views/application.js",
+        "src/ui/views/master.js",
+        "src/ai/knowledge-base.js",
+        "src/features/fit.js",
+        "src/features/replies.js",
+        "src/features/chat.js",
+        "src/features/work.js",
+        "src/features/export.js",
+        "src/ui/views/settings.js",
+        "src/features/scores.js",
+        "src/features/improve.js",
+        "src/ui/icons.js",
+        "src/features/language.js",
+        "src/ui/themes.js",
+        "src/app/boot.js"
+      ]
+    }
+  ],
+  "bodyEnd": "src/shell/body-end.html"
+}
