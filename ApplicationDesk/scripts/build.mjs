@@ -12,10 +12,11 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const read = p => readFileSync(join(root, p), "utf8");
+const read = p => readFileSync(join(root, p), "utf8").replace(/\r\n/g, "\n");
 
 // prompts/*.md -> const PROMPTS = { id: { version, output, schema, body } }
 export function parsePrompt(text, file) {
+  text = text.replace(/\r\n/g, "\n"); // Windows checkouts: same prompts as Linux
   const m = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!m) throw new Error(`${file}: missing front matter`);
   const meta = Object.fromEntries(m[1].split("\n").map(l => { const i = l.indexOf(":"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
