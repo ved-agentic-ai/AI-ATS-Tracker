@@ -133,6 +133,7 @@ class GenerationServiceTest {
         generation.generate(new Command(PromptFixture.POSTING, ""));
         var reply = chat.askHistory("When did I apply to Acme in Oslo?");
         assertTrue(reply.content().contains("Acme"));
+        assertTrue(reply.sources().contains("Lead Java Developer at Acme — job posting"), "answers cite their evidence: " + reply.sources());
         String ctx = model.firstTurns().get(model.firstTurns().size() - 1);
         assertTrue(ctx.contains("Lead Java Developer at Acme — job posting"), "application history retrieved");
         assertEquals(2, chat.history().size());

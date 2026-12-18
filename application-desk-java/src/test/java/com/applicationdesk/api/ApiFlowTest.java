@@ -75,6 +75,9 @@ class ApiFlowTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/applications/" + id + "/cv/export")).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(containsString("Alex Example")));
 
+        mvc.perform(get("/api/evaluation/retrieval").param("k", "3")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].strategy").value(containsString("hybrid"))).andExpect(jsonPath("$[1].overall.recall").value(greaterThan(0.85)));
+
         JsonNode traces = mapper.readTree(mvc.perform(get("/api/ai/traces").param("limit", "50")).andReturn().getResponse().getContentAsString());
         org.junit.jupiter.api.Assertions.assertTrue(traces.size() >= 7, "every model call is traced");
     }

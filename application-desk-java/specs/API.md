@@ -29,8 +29,10 @@ Base path `/api`. JSON in and out. Errors: RFC 9457 problem details (see JAVA_AR
 | POST | `/applications/{id}/fit/gaps/{i}/suggestion` | F-FIT-02 | Suggest a gap answer |
 | PUT | `/applications/{id}/fit/gaps/{i}` | F-FIT-02 | Save a gap answer |
 | POST | `/applications/{id}/messages/incoming`, `/suggestion`, `/sent` | F-REP-01 | Recruiter conversation |
-| POST | `/applications/{id}/chat` | F-CHAT-01 | Ask about one application |
+| POST | `/applications/{id}/chat` | F-CHAT-01 | Ask about one application (answer includes `sources`) |
 | GET / POST / DELETE | `/history/chat` | F-CHAT-02 | Ask your history (RAG over everything) |
 | GET | `/applications/{id}/{kind}/export?format=txt` | F-EXP-03 | Plain-text download (PDF/DOCX in Phase 3) |
+| GET | `/evaluation/retrieval?k=3` | RAG eval | Retrieval benchmark on the golden set: BM25 baseline vs configured pipeline (no model calls) |
+| POST | `/evaluation/rag?k=3&limit=5` | RAG eval | Full evaluation: RAG answers + RAGAS metrics + gates (calls the connected model) |
 
 Enum values in responses are upper case Java names (`GOOD`, `MUST`, `ME`); statuses use the lower-case wire values above.

@@ -1,5 +1,17 @@
 # Changelog: Application Desk service (Java)
 
+## [2.2.0] - 2026-12-18 (Phase 2: advanced RAG and evaluation)
+
+### Added
+- `EmbeddingModel` port: offline `HashingEmbeddingModel` (char-trigram aware) and `OpenAiCompatibleEmbeddingModel`; content-hash embedding cache (memory, and `chunk_embedding` table for remote models, Flyway V2).
+- Retrieval pipeline from configuration (`app.rag.*`, `RetrieverFactory`): BM25, dense, hybrid with Reciprocal Rank Fusion; decorators for reranking (lexical or LLM, prompt `rag.rerank`), multi-query rewriting (prompt `rag.multi-query`) and MMR diversity. Default: hybrid.
+- Citations: chat answers return the titles of the evidence they were grounded on (`sources`).
+- RAG evaluation: labelled golden set (20 questions, six types), retrieval metrics (hit rate, recall, precision, MRR, nDCG) with build gates, RAGAS metrics (faithfulness, answer relevancy, context precision, context recall) with versioned judge prompts, `/api/evaluation/retrieval` and `/api/evaluation/rag`.
+- Six shared prompt templates and JSON contracts (also compiled into the browser app, unused there).
+
+### Changed
+- Default retrieval is hybrid instead of BM25 (Nordic-language recall@3 0.25 → 0.88 on the golden set). `RAG_MODE=bm25` restores Phase 1 behaviour.
+
 ## [2.1.0] - 2026-12-18 (Phase 1)
 
 ### Added

@@ -68,16 +68,20 @@ com.applicationdesk
 │   ├── port.out     LanguageModel, JobApplicationRepository, CandidateProfileRepository, ProjectNoteRepository,
 │   │                HistoryChatRepository, AiTraceRepository, CurrentUser, IdGenerator
 │   ├── prompt       PromptTemplate, PromptTemplateParser, TemplateRenderer, PromptRegistry, PromptFactory, PromptIds
-│   ├── rag          Chunk, RagTokenizer, ProjectChunker, ApplicationChunker, Retriever, Bm25Retriever, KnowledgeBase, ChunkFormatter
+│   ├── rag          Chunk, chunkers, Retriever + Bm25Retriever, DenseRetriever, HybridRetriever, RankFusion, Reranker
+│   │                (Lexical, Llm), RerankingRetriever, MmrRetriever, MultiQueryRetriever, LlmQueryRewriter, CachedEmbedder,
+│   │                RetrievalSettings, RetrieverFactory, KnowledgeBase
+│   ├── evaluation   RagGoldenSet, RetrievalMetrics, RetrievalEvaluator, RagasEvaluator, RagEvaluationService
 │   ├── ai           AiGateway, AiException, AiErrorCode, LooseJsonParser, OutputContractValidator, AiCallTrace
 │   └── service      GenerationService, ApplicationService, FitService, ImproveService, RepliesService, ChatService,
 │                    ProfileService, KnowledgeBaseService
 ├── adapter
 │   ├── in.web       controllers, request/response records, ApiExceptionHandler
+│   ├── out.embedding  HashingEmbeddingModel, OpenAiCompatibleEmbeddingModel, InMemoryEmbeddingCache
 │   ├── out.llm      RoutingLanguageModel, ModelConnectionService, AnthropicMessagesModel, OpenAiCompatibleModel,
 │   │                ClaudeCodeCliModel, DemoModel, NoModel
 │   └── out.persistence  entities, Spring Data repositories, persistence adapters, JsonCodec
-└── config           CoreConfig, AiConfig, AppProperties, LocalCurrentUser
+└── config           CoreConfig, AiConfig, RagConfig, AppProperties, LocalCurrentUser
 ```
 
 ## 4. Flow: generate an application (F-GEN-01)
@@ -159,6 +163,7 @@ flowchart TD
 | `job_application` | indexed columns + JSON text columns (cv, letter, fit, messages, chat, score log, prompt versions, undo copies) | `version` column for optimistic locking |
 | `project_note` | knowledge-base entries (JSON or text) | `use_in_retrieval` switch |
 | `history_chat` | "Ask your history" conversation | one row per owner |
+| `chunk_embedding` | cached vectors by (model, content hash), base64 float32 | Phase 2; remote embedding models only |
 | `ai_call_trace` | every model call: prompt id@version, model, duration, sizes, outcome, contract issues | no prompt text (privacy) |
 
 Why JSON columns for nested values: the documents are always read and written whole, their shape evolves with the prompts, and the browser app stores the same documents; relational columns are kept for what is filtered or sorted (owner, status, dates, company). See ADR-J006.
@@ -212,7 +217,9 @@ All errors are RFC 9457 problem details. Model failures carry a `code`:
 | Pattern | Class(es) | Why |
 |---|---|---|
 | Hexagonal / Ports and Adapters | `application.port.*`, `adapter.*` | Replaceable infrastructure, testable core |
-| Strategy | `LanguageModel` implementations, `Retriever` | Swap providers / retrieval without changing callers |
+| Strategy | `LanguageModel`, `EmbeddingModel`, `Retriever`, `Reranker` implementations | Swap providers / retrieval without changing callers |
+| Decorator | `RerankingRetriever`, `MmrRetriever`, `MultiQueryRetriever` | Stack retrieval stages on any base retriever |
+| Factory | `RetrieverFactory` | Build the pipeline from configuration |
 | Facade | `AiGateway` | One policy point for every model call |
 | Template (prompt templates) | `PromptRegistry`, `TemplateRenderer` | Prompt text is versioned data |
 | Builder | `JobApplication.Builder` | Readable creation and rehydration of the aggregate |
@@ -239,7 +246,7 @@ flowchart TB
 
 | Suite | Count | Runs where |
 |---|---|---|
-| Domain, application, parity, Claude Code adapter | 41 | plain JUnit, no Spring (verified while building this branch) |
+| Domain, application, parity, RAG strategies, retrieval benchmark, RAGAS, Claude Code adapter | 57 | plain JUnit, no Spring (verified while building) |
 | Anthropic adapter, ArchUnit, API flow | 8 | `mvn verify` (needs Maven Central) |
 
 ## 13. AWS target architecture (Phase 3)

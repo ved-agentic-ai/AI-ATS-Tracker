@@ -16,7 +16,6 @@ import com.applicationdesk.application.prompt.PromptRegistry;
 import com.applicationdesk.application.prompt.PromptTemplate;
 import com.applicationdesk.application.prompt.PromptTemplateParser;
 import com.applicationdesk.application.rag.ApplicationChunker;
-import com.applicationdesk.application.rag.Bm25Retriever;
 import com.applicationdesk.application.rag.KnowledgeBase;
 import com.applicationdesk.application.rag.ProjectChunker;
 import com.applicationdesk.application.rag.Retriever;
@@ -120,8 +119,6 @@ public class CoreConfig {
         return new OutputContractValidator(schemas);
     }
 
-    /** Retrieval strategy. Phase 2 swaps in HybridRetriever + reranker here without touching any service. */
-    @Bean Retriever retriever() { return new Bm25Retriever(); }
     @Bean KnowledgeBase knowledgeBase(PromptRegistry p, Retriever r) { return new KnowledgeBase(p, r); }
     @Bean ProjectChunker projectChunker() { return new ProjectChunker(); }
     @Bean ApplicationChunker applicationChunker(ZoneId zone) { return new ApplicationChunker(zone); }

@@ -20,4 +20,12 @@ public final class PromptIds {
     public static final String CHAT_APPLICATION = "chat.application";
     public static final String CHAT_HISTORY = "chat.history";
     public static final String CONNECTION_TEST = "connection.test";
+    // Advanced RAG (Phase 2)
+    public static final String RAG_RERANK = "rag.rerank";
+    public static final String RAG_MULTI_QUERY = "rag.multi-query";
+    // RAG evaluation (RAGAS-style LLM judges)
+    public static final String EVAL_FAITHFULNESS = "eval.faithfulness";
+    public static final String EVAL_ANSWER_QUESTIONS = "eval.answer-questions";
+    public static final String EVAL_CONTEXT_RELEVANCE = "eval.context-relevance";
+    public static final String EVAL_CONTEXT_RECALL = "eval.context-recall";
 }
