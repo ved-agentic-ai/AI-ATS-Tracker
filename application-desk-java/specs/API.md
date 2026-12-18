@@ -1,0 +1,36 @@
+# REST API
+
+Base path `/api`. JSON in and out. Errors: RFC 9457 problem details (see JAVA_ARCHITECTURE §7). Live docs: `/swagger-ui.html`.
+
+| Method | Path | Requirement | What it does |
+|---|---|---|---|
+| GET | `/ai/status` | F-AI-01 | Which model is connected |
+| GET | `/ai/detect` | F-AI-01 | Is Claude Code installed / are keys in the environment (booleans only) |
+| POST | `/ai/connect` | F-AI-01 | `{provider: ANTHROPIC \| OPENAI_COMPATIBLE \| CLAUDE_CODE \| DEMO, apiKey?, model?, baseUrl?}` |
+| POST | `/ai/disconnect`, `/ai/test` | F-AI-01 | Disconnect; round-trip test |
+| GET | `/ai/traces?limit=` | F-AI-02 | Recent model calls with prompt id@version and contract issues |
+| GET / PUT | `/profile` | F-MASTER-01/03 | Master CV, master letter, notes, example letter |
+| POST | `/profile/cv-import` | F-MASTER-02 | Raw CV text → CV JSON (review before saving) |
+| GET / POST | `/projects` | F-WORK-01 | List / import project notes (JSON object, array, `{projects:[…]}`, or text) |
+| PATCH / DELETE | `/projects/{id}` | F-WORK-01 | Switch retrieval on/off; delete |
+| GET | `/knowledge/search?q=&k=` | F-GEN-02 | What retrieval returns |
+| POST | `/applications` | F-GEN-01 | `{posting, url?}` → generated application (201) |
+| GET | `/applications` | F-ORG-02 | Summaries, newest first |
+| GET / PATCH / DELETE | `/applications/{id}` | F-ORG-02 | Read, update details, delete |
+| PUT | `/applications/{id}/status` | F-ORG-02 | `saved \| applied \| interview \| offer \| rejected` |
+| PUT | `/applications/{id}/cv`, `/letter` | F-EDIT-01 | Save manual edits |
+| POST | `/applications/{id}/{cv\|letter}/undo` | F-EDIT-02 | Undo the last AI revision |
+| GET | `/applications/{id}/{cv\|letter}/ats` | F-ATS-01/02 | Full ATS analysis |
+| GET | `/applications/{id}/truth-check` | F-ATS-04 | Unsupported terms and numbers |
+| POST | `/applications/{id}/{kind}/suggestions` | F-ATS-03 | Evidence-backed suggestions |
+| POST | `/applications/{id}/{kind}/improve` | F-ATS-03 | Automatic improvement → `{kind, before, after, label}` |
+| POST | `/applications/{id}/{kind}/revise` | F-EDIT-02 | `{instruction}` → before/after |
+| POST | `/applications/{id}/fit` | F-FIT-01 | Re-run the fit check (keeps gap answers) |
+| POST | `/applications/{id}/fit/gaps/{i}/suggestion` | F-FIT-02 | Suggest a gap answer |
+| PUT | `/applications/{id}/fit/gaps/{i}` | F-FIT-02 | Save a gap answer |
+| POST | `/applications/{id}/messages/incoming`, `/suggestion`, `/sent` | F-REP-01 | Recruiter conversation |
+| POST | `/applications/{id}/chat` | F-CHAT-01 | Ask about one application |
+| GET / POST / DELETE | `/history/chat` | F-CHAT-02 | Ask your history (RAG over everything) |
+| GET | `/applications/{id}/{kind}/export?format=txt` | F-EXP-03 | Plain-text download (PDF/DOCX in Phase 3) |
+
+Enum values in responses are upper case Java names (`GOOD`, `MUST`, `ME`); statuses use the lower-case wire values above.

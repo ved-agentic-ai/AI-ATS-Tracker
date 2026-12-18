@@ -3,9 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths: ["ApplicationDesk/**", ".github/**"]
+    paths: ["ApplicationDesk/**", "application-desk-java/**", ".github/**"]
   pull_request:
-    paths: ["ApplicationDesk/**", ".github/**"]
+    paths: ["ApplicationDesk/**", "application-desk-java/**", ".github/**"]
   workflow_dispatch:
 
 defaults:
@@ -43,6 +43,25 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run e2e suite
         run: python -m pytest tests/e2e -q
+
+  java:
+    name: Java service (mvn verify)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: application-desk-java
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Unit, parity, architecture, adapter and API tests
+        run: mvn -B verify
+      - name: Container image builds
+        working-directory: .
+        run: docker build -f application-desk-java/Dockerfile -t application-desk:ci .
 
   live-eval:
     name: Live evaluation (manual, needs a key)
