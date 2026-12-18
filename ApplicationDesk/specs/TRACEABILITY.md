@@ -30,6 +30,7 @@ Requirement → where it is implemented → how it is verified. Update this tabl
 | F-DATA-02 Backup / restore | `ui/views/settings.js` | e2e backup download; schema `backup.schema.json` |
 | F-DATA-03 Download the app | `platform/app-source.js`, `ui/views/settings.js` | manual |
 | F-AI-01 Bring your own key | `ai/providers.js`, `ui/views/settings.js` (`connectPanel`) | e2e `test_self_hosted_openai_key_mode` |
+| F-EXP-UNICODE Every character in PDFs | `export/desk-pdf.js` (`needsUnicode`, `withFont`), `export/files-and-preview.js` (`loadPdfFonts`, `pdfOpts`), `fonts/`; Java `TrueTypeFont`, `UnicodeFonts`, `PdfDocument` (CID TrueType, ToUnicode), `DeskPdfRenderer#twoPass` | unit `pdf-text.test.mjs`; e2e `test_pdf_prints_every_character`; Java `DocumentExporterTest.pdfUnicode`, `WinAnsiTest` |
 | F-REPLY-TONE Reply tone | `features/replies.js` (`REPLY_TONES`, live button state), `prompts/reply.draft.md` v2 (`{{#tone}}`) | e2e `test_reply_tone_and_refine_my_own_draft` |
 | F-ATS-MULTI Apply several suggestions | `features/improve.js` (`suggestionsBlock`, `applySuggestions`, `markApplied`, `undoDoc`) | e2e `test_apply_several_suggestions_at_once` |
 | F-CV-LAYOUT CV page layout | `export/desk-pdf.js` (`cv.layout`: flow, compact; `cvPages`), `features/cv-layout.js`, `export/files-and-preview.js` (page count) | e2e `test_layout_panel_fits_pages`, `test_chat_changes_the_cv_and_its_layout` |

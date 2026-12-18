@@ -14,5 +14,5 @@ Write a minimal PDF 1.4 writer (`PdfDocument`: the 14 standard fonts only, WinAn
 ## Consequences
 
 - Same wrapping and page breaks as the browser export; no dependency to patch; output checked with `qpdf --check`, `pdftotext` and LibreOffice while building.
-- Only WinAnsi characters (Western European languages, including Swedish, Norwegian, Danish, Finnish, German). Other scripts would need an embedded TrueType font, which is the point at which a library becomes worth it.
+- Standard fonts cover WinAnsi (Western European languages). Since 2.3.0, text with other characters (Polish, Czech, Greek, Cyrillic…) is rendered again with Liberation Sans embedded as a CID TrueType font (`TrueTypeFont` reads cmap and widths; the font file is embedded unchanged), still without a PDF library. Liberation Sans has Helvetica's widths, so layout is identical. The full font files are embedded (about 600 kB per PDF that needs them); subsetting would shrink that and is a possible later step.
 - No images in the documents (the design has none today).

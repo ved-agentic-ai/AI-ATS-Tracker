@@ -12,6 +12,8 @@
 
 - Storage is always visible and switchable (F-STORE-02): header chip on every screen (amber when data would be lost); Settings → Storage chooses a permanent H2 file in `~/.application-desk` (new default) or temporary memory; `/api/storage`; the service restarts itself to apply the choice. Tests are pinned to an in-memory database.
 
+- PDF exports print every character: when text needs it, `PdfDocument` embeds Liberation Sans as CID TrueType (Identity-H, ToUnicode) via `TrueTypeFont` / `UnicodeFonts`; fonts come from `ApplicationDesk/fonts` (classpath `fonts/`, also served at `/fonts/` for the browser app).
+
 ### Fixed
 - Claude Code was not detected on Windows: Java's ProcessBuilder only finds `.exe` on PATH, but npm installs `claude.cmd` and the native installer uses `%USERPROFILE%\.local\bin`. `ClaudeCodeLocator` now searches like a terminal (PATH + PATHEXT + usual install folders) and starts `.cmd` through `cmd.exe /c`; `/api/ai/detect` reports where it was found.
 - A failed model call now says why: problem details carry a short `reason` (e.g. what Claude Code printed), shown in Settings next to **Test connection** and in **AI activity**. Claude Code output with a warning line before the JSON is parsed; "please run /login" errors are reported as a login problem, with the CLI's own sentence and the path of the CLI that ran. The service's API keys (`ANTHROPIC_API_KEY`, `AI_API_KEY`) are no longer passed to the Claude Code process, so it always uses its own login.

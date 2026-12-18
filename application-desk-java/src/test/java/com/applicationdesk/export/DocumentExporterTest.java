@@ -66,6 +66,21 @@ class DocumentExporterTest {
     }
 
     @Test
+    @DisplayName("PDF with Polish, Czech, Greek or Cyrillic text embeds Liberation Sans; plain text keeps the standard fonts")
+    void pdfUnicode() throws Exception {
+        String plain = new String(exporter.export(DocumentKind.CV, ExportFormat.PDF, cv(), null, "").bytes(), StandardCharsets.ISO_8859_1);
+        assertTrue(!plain.contains("/FontFile2") && !plain.contains("/Type0"), "Western European text needs no embedded font");
+
+        var special = cv().withExperience(List.of(new Experience("Lead Developer", "Żabka Tech", "2020", "Łódź", "",
+                List.of("Worked with Agnieszka Sławińska, Ελένη and Иван on Dvořák Labs payments."))));
+        byte[] pdf = exporter.export(DocumentKind.CV, ExportFormat.PDF, special, null, "").bytes();
+        String s = new String(pdf, StandardCharsets.ISO_8859_1);
+        assertTrue(s.contains("/Subtype /Type0") && s.contains("/Encoding /Identity-H") && s.contains("/FontFile2") && s.contains("/ToUnicode"), "Unicode font embedded");
+        assertTrue(s.contains("/BaseFont /LiberationSans-Bold") && s.contains("/BaseFont /LiberationSans-Italic"));
+        assertTrue(s.contains("/Count 1") && s.trim().endsWith("%%EOF"));
+    }
+
+    @Test
     @DisplayName("Word and OpenDocument packages contain the required parts")
     void packages() throws Exception {
         Set<String> docx = entries(exporter.export(DocumentKind.LETTER, ExportFormat.DOCX, cv(), letter(), "Acme").bytes());
