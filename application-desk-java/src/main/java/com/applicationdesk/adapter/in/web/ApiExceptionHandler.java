@@ -30,6 +30,12 @@ public class ApiExceptionHandler {
         HttpStatus status = s == 499 ? HttpStatus.BAD_REQUEST : HttpStatus.valueOf(s); // 499 "cancelled" is not a standard status
         ProblemDetail p = problem(status, e.code().userMessage(), "ai-" + e.code().name().toLowerCase(java.util.Locale.ROOT));
         p.setProperty("code", e.code().name());
+        // The technical reason (e.g. what Claude Code printed), shortened. Shown in the app's AI activity so the user
+        // can see *why* a call failed. Messages are built by our adapters: they never contain keys or prompt text.
+        if (e.getMessage() != null && !e.getMessage().isBlank()) {
+            String r = e.getMessage().strip();
+            p.setProperty("reason", r.length() > 500 ? r.substring(0, 500) + "…" : r);
+        }
         return ResponseEntity.status(p.getStatus()).body(p);
     }
 

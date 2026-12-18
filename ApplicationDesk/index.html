@@ -697,6 +697,7 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 .store-opt strong { display: block; margin-bottom: 2px; }
 .store-opt .muted { font-size: 12.5px; }
 .store-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: color-mix(in srgb, var(--teal) 15%, transparent); color: var(--teal); vertical-align: 1px; }
+.trace .trace-reason { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); white-space: pre-wrap; word-break: break-word; max-width: 420px; }
 </style>
 </head>
 <body>
@@ -1208,7 +1209,7 @@ if (typeof module !== "undefined") module.exports = DESK;
     // AI failures carry the same codes the app already understands (no_ai, bad_key, rate_limited, …); the app writes
     // its own message for those, so the service's text is passed on only for other errors.
     if (res.status === 401) { location.href = "/oauth2/authorization/cognito"; throw { code: "permission_denied" }; }
-    if (!res.ok) throw body && body.code ? { code: String(body.code).toLowerCase() } : { code: errCode(res.status), message: body && body.detail };
+    if (!res.ok) throw body && body.code ? { code: String(body.code).toLowerCase(), reason: body.reason } : { code: errCode(res.status), message: body && body.detail };
     return body;
   }
   const db = {
@@ -1544,7 +1545,7 @@ const AIService = {
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: true, issues: errs.slice(0, 8) });
       return out;
     } catch (e) {
-      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: false, error: (e && e.code) || "error" });
+      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: false, error: (e && e.code) || "error", reason: (e && (e.reason || e.message)) || "" });
       throw e;
     }
   },
@@ -1556,7 +1557,7 @@ const AIService = {
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: true, issues: [] });
       return out;
     } catch (e) {
-      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: false, error: (e && e.code) || "error" });
+      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: false, error: (e && e.code) || "error", reason: (e && (e.reason || e.message)) || "" });
       throw e;
     }
   }
@@ -1967,9 +1968,15 @@ async function renderPreview() {
 
 // ---------- Claude ----------
 function claudeErr(e) {
+  const msg = claudeErrText(e);
+  // The Application Desk service adds the technical reason (e.g. what Claude Code printed); show it with the message.
+  return msg && e && e.reason ? msg + " Details: " + e.reason : msg;
+}
+function claudeErrText(e) {
   const c = e && e.code;
   if (c === "not_granted") { AI.sample = null; return "Claude wasn’t allowed for this page, so Claude features are off. Reload the page to be asked again."; }
   if (c === "no_ai") return "No AI model is connected. Open Settings and add your API key.";
+  if (c === "bad_key" && e.reason && /claude code/i.test(e.reason)) return "Claude Code is not logged in (or its login expired). Run `claude` once in a terminal and log in, then try again.";
   if (c === "bad_key") return "The API key was refused" + (e.message ? ": " + e.message : "") + ". Check it in Settings.";
   if (c === "bad_model") return "That model name wasn’t found" + (e.message ? ": " + e.message : "") + ". Check it in Settings.";
   if (c === "network") return "Couldn’t reach Claude. Check your connection and try again.";
@@ -3018,9 +3025,16 @@ function connectPanel() {
     append(box, [
       h("p", { class: "muted small", style: "margin:0", text: "This page is served by the Application Desk service. Your documents are saved in the service’s database, and AI requests go through the model connected there (for example your Claude Code login, or an API key kept on the server)." }),
       h("div", { class: "actions" },
-        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => { toast("Testing…"); try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); toast("Connected: " + t.trim().slice(0, 30)); } catch (e) { toast(claudeErr(e) || "Cancelled"); } } }, "Test connection"),
+        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => {
+          S.ui.testMsg = { tone: "busy", text: "Testing…" }; render();
+          try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); S.ui.testMsg = { tone: "ok", text: "Connected: " + t.trim().slice(0, 60) }; toast("Connected: " + t.trim().slice(0, 30)); }
+          catch (e) { S.ui.testMsg = { tone: "err", text: claudeErr(e) || "Cancelled" }; }
+          render(); } }, "Test connection"),
         h("a", { class: "btn", href: "/console.html", target: "_blank", rel: "noopener" }, "Open the service console"),
         h("span", { class: "muted small", text: "Connect Claude Code or a server-side API key, see AI traces and the RAG evaluation there." }))]);
+    if (S.ui.testMsg) box.append(h("p", { class: "small test-result", role: "status", style: "margin:0;white-space:pre-wrap" },
+      h("span", { class: "dot " + (S.ui.testMsg.tone === "err" ? "err" : S.ui.testMsg.tone === "busy" ? "busy" : ""), style: "display:inline-block;margin-right:8px" }),
+      h("span", { text: S.ui.testMsg.text })));
     if (AI.sample) return box; // the service's model is in use; the fields below are for a key kept in this browser instead
     box.append(claudeCodeConnect());
   }
@@ -3163,7 +3177,8 @@ function aiActivityPanel() {
         h("td", { text: new Date(r.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }),
         h("td", { text: (r.ms / 1000).toFixed(1) + " s" }),
         h("td", { text: r.chars.toLocaleString("en-GB") + " chars" }),
-        h("td", { class: r.ok ? (r.issues.length ? "warn" : "ok") : "err", title: (r.issues || []).join("\n"), text: r.ok ? (r.issues.length ? r.issues.length + " contract issue(s)" : "OK") : r.error }))))) :
+        r.ok ? h("td", { class: r.issues.length ? "warn" : "ok", title: (r.issues || []).join("\n"), text: r.issues.length ? r.issues.length + " contract issue(s)" : "OK" })
+          : h("td", { class: "err", title: r.reason || r.error }, h("div", { text: r.error }), r.reason ? h("div", { class: "trace-reason", text: r.reason }) : null))))) :
       h("p", { class: "muted small", style: "margin:0", text: "No calls yet. Each CV, letter, fit check, reply and chat answer is listed here with its prompt version." }),
     h("p", { class: "muted small", style: "margin:0", text: "Kept only in this browser tab. Prompt texts live in prompts/*.md; output contracts in specs/schemas/ai." }));
 }

@@ -68,4 +68,14 @@ class ClaudeCodeCliModelTest {
         Files.setPosixFilePermissions(f, PosixFilePermissions.fromString("rwx------"));
         return f;
     }
+
+    @Test
+    @DisplayName("a warning line before the JSON result is skipped; login errors are reported as BAD_KEY")
+    void noisyOutputAndLogin() {
+        var model = new ClaudeCodeCliModel("claude", "", Duration.ofSeconds(5), new ObjectMapper());
+        assertEquals("OK", model.parse("npm notice: a new version is available\n{\"type\":\"result\",\"is_error\":false,\"result\":\"OK\"}\n"));
+        var e = org.junit.jupiter.api.Assertions.assertThrows(com.applicationdesk.application.ai.AiException.class,
+                () -> model.parse("{\"is_error\":true,\"result\":\"Invalid API key · Please run /login\"}"));
+        assertEquals(com.applicationdesk.application.ai.AiErrorCode.BAD_KEY, e.code());
+    }
 }

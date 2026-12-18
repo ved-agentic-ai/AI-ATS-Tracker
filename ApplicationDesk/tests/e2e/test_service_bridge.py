@@ -42,6 +42,9 @@ def service_fake(calls, docs, state):
         elif path == "/api/ai/connect":
             state["connected"] = True
             reply(route, {"connected": True, "provider": "CLAUDE_CODE", "model": "", "description": "Claude Code · your login"})
+        elif path == "/api/ai/complete" and state.get("fail"):
+            reply(route, {"type": "about:blank", "status": 502, "detail": "The AI provider returned an error.", "code": "PROVIDER_ERROR",
+                          "reason": state["fail"]}, 502)
         elif path == "/api/ai/complete":
             body = json.loads(req.post_data)
             reply(route, {"text": "OK from the service", "json": {"ok": True} if body["json"] else None,
@@ -148,6 +151,21 @@ def test_settings_connects_claude_code_and_explains_when_missing(make_app):
     page.get_by_role("button", name="Connect Claude Code (your Claude login)").click()
     page.wait_for_selector("text=Now using: Application Desk service", timeout=10000)
     assert [c for c in calls if c[1] == "/api/ai/connect"][-1][2] == '{"provider":"CLAUDE_CODE"}'
+    assert not app.errors, app.errors
+
+
+def test_failed_call_shows_the_reason(make_app):
+    calls, docs, state = [], {}, {"connected": True, "fail": "Claude Code exited with 1: Error: unknown option --output-format",
+                                  "storage": {"active": "file", "selected": "file", "changeable": True, "location": "C:/x", "restartRequired": False}}
+    app = make_app(framed=False, route_extra=service_fake(calls, docs, state))
+    page = app.page
+    page.goto(BASE + "#settings")
+    page.get_by_role("button", name="Test connection").first.wait_for(timeout=8000)
+    page.wait_for_function("!document.querySelector('#connect button.btn').disabled", timeout=5000)
+    page.get_by_role("button", name="Test connection").first.click()
+    page.wait_for_selector(".test-result >> text=unknown option --output-format", timeout=5000)
+    page.click("text=AI activity in this session")
+    page.wait_for_selector(".trace .trace-reason >> text=unknown option", timeout=5000)
     assert not app.errors, app.errors
 
 
