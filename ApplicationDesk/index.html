@@ -673,6 +673,30 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 .ai-activity .trace td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .ai-activity .trace td:first-child { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 .ai-activity .trace td.ok { color: var(--moss); } .ai-activity .trace td.warn { color: var(--amber); } .ai-activity .trace td.err { color: var(--lingon); }
+
+/* ---------- storage chip in the header (F-STORE-02): where the work is kept, on every screen ---------- */
+.tb-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tb-store { display: inline-flex; align-items: center; gap: 6px; max-width: 300px; padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,30,40,.05); }
+.tb-store-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-store .ico { flex: none; color: var(--teal); }
+.tb-store.ok { border-color: color-mix(in srgb, #2f9e6b 45%, var(--line)); }
+.tb-store.ok .ico { color: #2f9e6b; }
+.tb-store.warn { background: color-mix(in srgb, #e8a33d 16%, var(--surface)); border-color: #e8a33d; color: color-mix(in srgb, #8a5300 80%, var(--ink)); }
+.tb-store.warn .ico { color: #c47f12; }
+.tb-store.busy { opacity: .75; }
+.tb-store:hover { box-shadow: 0 2px 8px rgba(15,30,40,.12); }
+.tb-store:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 860px) { .tb-right { flex-wrap: wrap; justify-content: center; } }
+@media (max-width: 560px) { .tb-store { max-width: 190px; } }
+/* storage options in Settings */
+.store-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+.store-opt { text-align: left; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.store-opt[aria-checked="true"] { border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent); }
+.store-opt:disabled { opacity: .55; cursor: not-allowed; }
+.store-opt strong { display: block; margin-bottom: 2px; }
+.store-opt .muted { font-size: 12.5px; }
+.store-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: color-mix(in srgb, var(--teal) 15%, transparent); color: var(--teal); vertical-align: 1px; }
 </style>
 </head>
 <body>
@@ -1241,9 +1265,26 @@ if (typeof module !== "undefined") module.exports = DESK;
     } catch (e) { /* service unreachable: the app shows "not connected" */ }
     return null;
   })();
+  // Where the service keeps the data (F-STORE-02). Loaded before the app's storage starts, so the header can show
+  // it from the first paint; refreshed after a switch.
+  const loadStorage = () => api("/api/storage").then(s => (window.__appdeskStorage = s)).catch(() => (window.__appdeskStorage = null));
+  const storageReady = loadStorage();
+  window.__appdeskService = Object.freeze({
+    refreshStorage: loadStorage,
+    setStorage: (mode, restart) => api("/api/storage", { method: "PUT", body: JSON.stringify({ mode, restart: !!restart }) })
+      .then(s => (window.__appdeskStorage = s)),
+    // After a restart the service is briefly away; resolves when it answers again (or rejects after ~60 s).
+    waitUntilBack: async () => {
+      await new Promise(r => setTimeout(r, 1500));
+      for (let i = 0; i < 60; i++) {
+        try { await api("/api/storage"); return; } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+      }
+      throw { code: "unavailable" };
+    }
+  });
   window.__appdeskServer = true;
   window.claude = Object.freeze({
-    use: name => name === "db" ? Promise.resolve(db) : name === "user" ? Promise.resolve(user) : name === "sample" ? samplePromise : Promise.resolve(null)
+    use: name => name === "db" ? storageReady.then(() => db) : name === "user" ? Promise.resolve(user) : name === "sample" ? samplePromise : Promise.resolve(null)
   });
 })();
 // ---------- Application Desk ----------
@@ -2238,13 +2279,38 @@ function renderRail() {
   const nt = rail.querySelector(".folders"); if (nt) nt.scrollTop = scroll;
   updateSaveState();
 }
+// Where the work is being kept, in words the user understands (F-STORE-02). Shown in the header on every screen.
+// tone: "ok" (permanent), "warn" (temporary: lost on restart / not saved), "busy" (still loading)
+function storageInfo() {
+  const st = typeof window !== "undefined" ? window.__appdeskStorage : null;
+  if (typeof window !== "undefined" && window.__appdeskServer) {
+    if (!st) return { tone: "busy", text: "Service storage", title: "Checking where the service stores your data…" };
+    // A pending switch is marked with ↻ (the full sentence is in the tooltip and in Settings).
+    const mark = st.restartRequired ? " ↻" : "";
+    const next = st.restartRequired ? " After a restart it switches to " + (st.selected === "file" ? "permanent storage on this computer." : "temporary storage.") : "";
+    if (st.active === "file") return { tone: "ok", text: "Saved on this computer" + mark, title: "Permanent: saved in a database file in " + st.location + "." + next, detail: "Permanent: kept when the service restarts." + next };
+    if (st.active === "memory") return { tone: "warn", text: "Temporary · cleared on restart" + mark, title: "The service keeps your data in memory only; it is gone when the service stops." + (next || " Switch to permanent storage in Settings → Storage."), detail: "Everything is gone when the service stops." + (next || " Choose “On this computer” below to keep your work.") };
+    return { tone: "ok", text: "Saved in the server database", title: st.location || "Server database" };
+  }
+  if (Store.mode === "cloud") return { tone: "ok", text: "Saved to your Claude account", title: "Permanent: saved to your Claude account (and a copy in this browser)" };
+  if (Store.mode === "local") return { tone: "ok", text: "Saved in this browser", title: "Saved in this browser’s storage on this device. Use Settings → Backup to keep a copy." };
+  if (Store.mode === "loading") return { tone: "busy", text: "Loading…", title: "" };
+  return { tone: "warn", text: "Not saved", title: "This browser does not allow saving here. Download a backup in Settings." };
+}
+function storageChip() {
+  const i = storageInfo();
+  return h("button", { class: "tb-store " + i.tone, id: "tb-store", title: i.title, "aria-label": "Storage: " + i.text + ". " + i.title,
+    onclick: () => { S.view = "settings"; render(); setTimeout(() => { const el = $("#storage-card"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50); } },
+    icon("database", 15), h("span", { class: "tb-store-t", text: i.text }));
+}
+
 function updateSaveState() {
   const el = $("#save-state"); if (!el) return;
   el.textContent = "";
   let cls = "", txt;
   if (S.save.error) { cls = "err"; txt = S.save.error; }
   else if (!S.loaded) { cls = "busy"; txt = "Loading…"; }
-  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : "Saved to your account"; }
+  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : window.__appdeskServer ? (window.__appdeskStorage && window.__appdeskStorage.active === "memory" ? "Saved (temporary)" : "Saved to the service") : "Saved to your account"; }
   else if (Store.mode === "local") txt = "Saved in this browser";
   else { cls = "err"; txt = Store.mode === "unreachable" ? "Saved data unreachable" : "Changes aren’t saved here"; }
   if (Store.fromMirror && !S.save.error) { cls = "busy"; txt = "Showing your local copy"; }
@@ -2995,10 +3061,12 @@ function viewSettings(main) {
   main.append(themePanel());
   main.append(connectPanel());
   main.append(aiActivityPanel());
-  const storeTxt = Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
-  main.append(h("div", { class: "panel stack" },
-    h("h2", { class: "h-ic", style: "margin:0" }, icon("shield", 20), "Your data"),
-    h("p", { style: "margin:0", text: storeTxt }),
+  const si = storageInfo();
+  const storeTxt = window.__appdeskServer ? (si.detail || si.title) : Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
+  main.append(h("div", { class: "panel stack", id: "storage-card" },
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("database", 20), "Storage: where your data lives"),
+    h("p", { style: "margin:0" }, h("span", { class: "tb-store " + si.tone, style: "cursor:default;margin-right:8px;max-width:none;white-space:nowrap" }, icon("database", 14), h("span", { text: si.text })), h("span", { text: storeTxt })),
+    window.__appdeskServer ? storageChooser() : null,
     h("p", { class: "muted small", style: "margin:0", text: `${S.jobs.length} applications, ${S.projects.length} projects, ${S.jobs.reduce((a, j) => a + (j.replies || []).length, 0)} messages, ${S.jobs.reduce((a, j) => a + (j.chat || []).length, 0) + S.history.messages.length} chat messages.` }),
     h("div", { class: "actions" },
       h("input", { type: "file", id: "restore-file", class: "sr", accept: ".json", onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); } }),
@@ -3010,6 +3078,44 @@ function viewSettings(main) {
     h("p", { style: "margin:0", text: "This app is one HTML file with no server. Put index.html on Vercel, Netlify, GitHub Pages or any web host (or just open it from your computer), add an API key here, and restore your backup. Anyone you give it to uses their own key and keeps their own data in their browser." })));
 }
 
+
+// F-STORE-02: choose where the Application Desk service keeps data (permanent file or temporary memory).
+// The choice applies when the service starts, so "Switch" saves it and restarts the service, then reloads the page.
+function storageChooser() {
+  const st = window.__appdeskStorage;
+  if (!st) return h("p", { class: "muted small", style: "margin:0", text: "The service did not say where it stores data." });
+  if (!st.changeable) {
+    return h("p", { class: "muted small", style: "margin:0", text: st.active === "external"
+      ? "Set by the server configuration (" + st.location + "). Permanent; it can’t be switched from here."
+      : "Set by the server configuration; it can’t be switched from here." });
+  }
+  const opts = [
+    { mode: "file", title: "On this computer (permanent)", note: "A database file in " + st.location + ". Your applications, replies and CVs are kept when the service restarts." },
+    { mode: "memory", title: "Temporary (cleared on restart)", note: "Kept in memory only. Everything is gone when the service stops. For demos and trying things out." }
+  ];
+  const choose = async mode => {
+    if (mode === st.active && !st.restartRequired) return;
+    const leavingMemory = st.active === "memory";
+    const msg = (mode === "file" ? "Switch to permanent storage on this computer?" : "Switch to temporary storage? Data will be cleared whenever the service restarts.") +
+      "\n\nThe service restarts now (about 10–20 seconds) and this page reloads." +
+      (leavingMemory ? "\n\nWhat you have in temporary storage now is not moved. To keep it, press Cancel, use “Download full backup” below, switch, then “Restore from backup”." : "\n\nData saved in the other storage stays there and comes back if you switch back.");
+    if (!confirm(msg)) return;
+    try {
+      const s2 = await window.__appdeskService.setStorage(mode, true);
+      if (!s2.restartRequired) { render(); return; }
+      toast("Restarting the service…");
+      await window.__appdeskService.waitUntilBack();
+      location.reload();
+    } catch (e) { toast("Could not switch storage" + (e && e.message ? ": " + e.message : "")); window.__appdeskService.refreshStorage().then(render); }
+  };
+  return h("div", null,
+    h("div", { class: "store-opts", role: "radiogroup", "aria-label": "Storage" },
+      opts.map(o => h("button", { class: "store-opt", role: "radio", "aria-checked": String(st.selected === o.mode), "data-mode": o.mode, onclick: () => choose(o.mode) },
+        icon(o.mode === "file" ? "database" : "gauge", 20),
+        h("span", null, h("strong", null, o.title, st.active === o.mode ? h("span", { class: "store-tag", text: "in use" }) : null), h("span", { class: "muted", text: o.note }))))),
+    st.restartRequired ? h("p", { class: "muted small", style: "margin:0" }, "Your choice applies after the service restarts. ",
+      h("button", { class: "btn small", onclick: () => choose(st.selected) }, "Restart now")) : null);
+}
 
 // Observability: the last model calls made in this session (prompt id@version, time, size, contract issues)
 function aiActivityPanel() {
@@ -3222,6 +3328,7 @@ const ICONS = {
   upload: '<path class="d" d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15z"/><path class="l" d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/>',
   undo: '<path class="l" d="M9 14 4.5 9.5 9 5M4.5 9.5h9a5.5 5.5 0 0 1 0 11H11"/>',
   palette: '<path class="d" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><path class="l" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><circle class="l f" cx="7.8" cy="11" r="1.1"/><circle class="l f" cx="10.5" cy="7.3" r="1.1"/><circle class="l f" cx="15" cy="7.6" r="1.1"/>',
+  database: '<path class="d" d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11z"/><ellipse class="l" cx="12" cy="6.5" rx="7" ry="3"/><path class="l" d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   wand: '<path class="d" d="m14.5 5.5 4 4L8 20l-4-4z"/><path class="l" d="m14.5 5.5 4 4L8 20l-4-4zM12 8l4 4M19 3v3M17.5 4.5h3M20 13v2M19 14h2"/>'
 };
 const NAV_ICON = { new: "new", apps: "apps", replies: "replies", history: "history", work: "work", master: "master", settings: "settings" };
@@ -3387,10 +3494,11 @@ function topBar() {
       h("span", { class: "tb-ic" }, icon(ic, 16)),
       h("span", { class: "tb-title", text: title }),
       j ? [h("span", { class: "tb-sep", "aria-hidden": "true", text: "/" }), h("span", { class: "tb-sub", text: [j.company, j.role].filter(Boolean).join(" · ") || "Untitled" })] : null),
+    h("div", { class: "tb-right" }, storageChip(),
     h("div", { class: "tb-themes", role: "radiogroup", "aria-label": "Theme" },
       h("span", { class: "tb-tlabel" }, icon("palette", 15), h("span", { class: "tb-tname", text: t.name })),
       h("div", { class: "tb-dots" }, THEMES.map(x => h("button", { class: "tb-tile", role: "radio", "aria-checked": String(cur === x.id), "aria-label": x.name + " theme", "data-name": x.name,
-        onclick: () => { applyTheme(x.id, true); render(); } }, themeIcon(x, 28))))));
+        onclick: () => { applyTheme(x.id, true); render(); } }, themeIcon(x, 28)))))));
 }
 
 // ---------- routing & boot ----------

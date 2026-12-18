@@ -44,6 +44,17 @@ def service_fake(calls, docs, state):
             body = json.loads(req.post_data)
             reply(route, {"text": "OK from the service", "json": {"ok": True} if body["json"] else None,
                           "prompt": body["promptId"] + "@1", "contractIssues": []})
+        elif path == "/api/storage" and req.method == "GET":
+            reply(route, state["storage"])
+        elif path == "/api/storage":
+            body = json.loads(req.post_data)
+            st = dict(state["storage"], selected=body["mode"])
+            st["restartRequired"] = st["selected"] != st["active"]
+            if body.get("restart") and st["restartRequired"]:
+                st["active"], st["restartRequired"] = st["selected"], False   # the "restarted" service
+                state["restarts"] = state.get("restarts", 0) + 1
+            state["storage"] = st
+            reply(route, st)
         elif path == "/api/documents" and req.method == "GET":
             reply(route, [{"id": k, "data": v, "updatedAt": "2026-12-18T10:00:00Z"} for k, v in docs.items()])
         elif path.startswith("/api/documents/"):
@@ -61,7 +72,8 @@ def service_fake(calls, docs, state):
 
 
 def test_app_runs_on_the_service(make_app):
-    calls, docs, state = [], {"prefs": {"theme": "ocean"}}, {"connected": False}
+    calls, docs, state = [], {"prefs": {"theme": "ocean"}}, {"connected": False, "storage": {
+        "active": "file", "selected": "file", "changeable": True, "location": "C:/Users/alex/.application-desk", "restartRequired": False}}
     app = make_app(framed=False, route_extra=service_fake(calls, docs, state))
     page = app.page
     page.goto(BASE)
@@ -92,6 +104,36 @@ def test_app_runs_on_the_service(make_app):
     assert sent["promptId"] == "connection.test" and sent["json"] is False
     assert sent["input"][0]["role"] == "user"
     assert not app.errors, app.errors
+
+
+def test_header_shows_storage_and_settings_switches_it(make_app):
+    calls, docs, state = [], {}, {"connected": True, "storage": {
+        "active": "memory", "selected": "memory", "changeable": True, "location": "C:/Users/alex/.application-desk", "restartRequired": False}}
+    app = make_app(framed=False, route_extra=service_fake(calls, docs, state))
+    page = app.page
+    page.on("dialog", lambda d: d.accept())
+    page.goto(BASE)
+    chip = page.locator("#tb-store")
+    chip.wait_for(timeout=8000)
+    assert "Temporary · cleared on restart" in chip.inner_text()
+    assert "warn" in chip.get_attribute("class")
+
+    chip.click()                                   # the chip opens Settings → Storage
+    page.wait_for_selector("#storage-card .store-opt[data-mode=file]", timeout=5000)
+    page.click("#storage-card .store-opt[data-mode=file]")
+    page.wait_for_function("document.querySelector('#tb-store') && document.querySelector('#tb-store').textContent.includes('Saved on this computer')", timeout=15000)
+    put = [c for c in calls if c[0] == "PUT" and c[1] == "/api/storage"][-1]
+    assert json.loads(put[2]) == {"mode": "file", "restart": True}
+    assert state.get("restarts") == 1
+    assert "ok" in page.locator("#tb-store").get_attribute("class")
+    assert not app.errors, app.errors
+
+
+def test_header_shows_browser_storage_outside_the_service(make_app):
+    app = make_app(framed=False)
+    app.open()
+    app.page.locator("#tb-store").wait_for(timeout=5000)
+    assert "Saved in this browser" in app.page.locator("#tb-store").inner_text()
 
 
 def test_without_the_marker_the_bridge_stays_off(make_app):

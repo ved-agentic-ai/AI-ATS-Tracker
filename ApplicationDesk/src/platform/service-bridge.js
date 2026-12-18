@@ -78,8 +78,25 @@
     } catch (e) { /* service unreachable: the app shows "not connected" */ }
     return null;
   })();
+  // Where the service keeps the data (F-STORE-02). Loaded before the app's storage starts, so the header can show
+  // it from the first paint; refreshed after a switch.
+  const loadStorage = () => api("/api/storage").then(s => (window.__appdeskStorage = s)).catch(() => (window.__appdeskStorage = null));
+  const storageReady = loadStorage();
+  window.__appdeskService = Object.freeze({
+    refreshStorage: loadStorage,
+    setStorage: (mode, restart) => api("/api/storage", { method: "PUT", body: JSON.stringify({ mode, restart: !!restart }) })
+      .then(s => (window.__appdeskStorage = s)),
+    // After a restart the service is briefly away; resolves when it answers again (or rejects after ~60 s).
+    waitUntilBack: async () => {
+      await new Promise(r => setTimeout(r, 1500));
+      for (let i = 0; i < 60; i++) {
+        try { await api("/api/storage"); return; } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+      }
+      throw { code: "unavailable" };
+    }
+  });
   window.__appdeskServer = true;
   window.claude = Object.freeze({
-    use: name => name === "db" ? Promise.resolve(db) : name === "user" ? Promise.resolve(user) : name === "sample" ? samplePromise : Promise.resolve(null)
+    use: name => name === "db" ? storageReady.then(() => db) : name === "user" ? Promise.resolve(user) : name === "sample" ? samplePromise : Promise.resolve(null)
   });
 })();

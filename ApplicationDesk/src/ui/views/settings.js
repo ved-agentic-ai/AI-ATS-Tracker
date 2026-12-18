@@ -72,10 +72,12 @@ function viewSettings(main) {
   main.append(themePanel());
   main.append(connectPanel());
   main.append(aiActivityPanel());
-  const storeTxt = Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
-  main.append(h("div", { class: "panel stack" },
-    h("h2", { class: "h-ic", style: "margin:0" }, icon("shield", 20), "Your data"),
-    h("p", { style: "margin:0", text: storeTxt }),
+  const si = storageInfo();
+  const storeTxt = window.__appdeskServer ? (si.detail || si.title) : Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
+  main.append(h("div", { class: "panel stack", id: "storage-card" },
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("database", 20), "Storage: where your data lives"),
+    h("p", { style: "margin:0" }, h("span", { class: "tb-store " + si.tone, style: "cursor:default;margin-right:8px;max-width:none;white-space:nowrap" }, icon("database", 14), h("span", { text: si.text })), h("span", { text: storeTxt })),
+    window.__appdeskServer ? storageChooser() : null,
     h("p", { class: "muted small", style: "margin:0", text: `${S.jobs.length} applications, ${S.projects.length} projects, ${S.jobs.reduce((a, j) => a + (j.replies || []).length, 0)} messages, ${S.jobs.reduce((a, j) => a + (j.chat || []).length, 0) + S.history.messages.length} chat messages.` }),
     h("div", { class: "actions" },
       h("input", { type: "file", id: "restore-file", class: "sr", accept: ".json", onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); } }),
@@ -87,6 +89,44 @@ function viewSettings(main) {
     h("p", { style: "margin:0", text: "This app is one HTML file with no server. Put index.html on Vercel, Netlify, GitHub Pages or any web host (or just open it from your computer), add an API key here, and restore your backup. Anyone you give it to uses their own key and keeps their own data in their browser." })));
 }
 
+
+// F-STORE-02: choose where the Application Desk service keeps data (permanent file or temporary memory).
+// The choice applies when the service starts, so "Switch" saves it and restarts the service, then reloads the page.
+function storageChooser() {
+  const st = window.__appdeskStorage;
+  if (!st) return h("p", { class: "muted small", style: "margin:0", text: "The service did not say where it stores data." });
+  if (!st.changeable) {
+    return h("p", { class: "muted small", style: "margin:0", text: st.active === "external"
+      ? "Set by the server configuration (" + st.location + "). Permanent; it can’t be switched from here."
+      : "Set by the server configuration; it can’t be switched from here." });
+  }
+  const opts = [
+    { mode: "file", title: "On this computer (permanent)", note: "A database file in " + st.location + ". Your applications, replies and CVs are kept when the service restarts." },
+    { mode: "memory", title: "Temporary (cleared on restart)", note: "Kept in memory only. Everything is gone when the service stops. For demos and trying things out." }
+  ];
+  const choose = async mode => {
+    if (mode === st.active && !st.restartRequired) return;
+    const leavingMemory = st.active === "memory";
+    const msg = (mode === "file" ? "Switch to permanent storage on this computer?" : "Switch to temporary storage? Data will be cleared whenever the service restarts.") +
+      "\n\nThe service restarts now (about 10–20 seconds) and this page reloads." +
+      (leavingMemory ? "\n\nWhat you have in temporary storage now is not moved. To keep it, press Cancel, use “Download full backup” below, switch, then “Restore from backup”." : "\n\nData saved in the other storage stays there and comes back if you switch back.");
+    if (!confirm(msg)) return;
+    try {
+      const s2 = await window.__appdeskService.setStorage(mode, true);
+      if (!s2.restartRequired) { render(); return; }
+      toast("Restarting the service…");
+      await window.__appdeskService.waitUntilBack();
+      location.reload();
+    } catch (e) { toast("Could not switch storage" + (e && e.message ? ": " + e.message : "")); window.__appdeskService.refreshStorage().then(render); }
+  };
+  return h("div", null,
+    h("div", { class: "store-opts", role: "radiogroup", "aria-label": "Storage" },
+      opts.map(o => h("button", { class: "store-opt", role: "radio", "aria-checked": String(st.selected === o.mode), "data-mode": o.mode, onclick: () => choose(o.mode) },
+        icon(o.mode === "file" ? "database" : "gauge", 20),
+        h("span", null, h("strong", null, o.title, st.active === o.mode ? h("span", { class: "store-tag", text: "in use" }) : null), h("span", { class: "muted", text: o.note }))))),
+    st.restartRequired ? h("p", { class: "muted small", style: "margin:0" }, "Your choice applies after the service restarts. ",
+      h("button", { class: "btn small", onclick: () => choose(st.selected) }, "Restart now")) : null);
+}
 
 // Observability: the last model calls made in this session (prompt id@version, time, size, contract issues)
 function aiActivityPanel() {
