@@ -1270,6 +1270,8 @@ if (typeof module !== "undefined") module.exports = DESK;
   const loadStorage = () => api("/api/storage").then(s => (window.__appdeskStorage = s)).catch(() => (window.__appdeskStorage = null));
   const storageReady = loadStorage();
   window.__appdeskService = Object.freeze({
+    detect: () => api("/api/ai/detect"),
+    connect: provider => api("/api/ai/connect", { method: "POST", body: JSON.stringify({ provider }) }),
     refreshStorage: loadStorage,
     setStorage: (mode, restart) => api("/api/storage", { method: "PUT", body: JSON.stringify({ mode, restart: !!restart }) })
       .then(s => (window.__appdeskStorage = s)),
@@ -3020,6 +3022,7 @@ function connectPanel() {
         h("a", { class: "btn", href: "/console.html", target: "_blank", rel: "noopener" }, "Open the service console"),
         h("span", { class: "muted small", text: "Connect Claude Code or a server-side API key, see AI traces and the RAG evaluation there." }))]);
     if (AI.sample) return box; // the service's model is in use; the fields below are for a key kept in this browser instead
+    box.append(claudeCodeConnect());
   }
   if (AI.framed) {
     append(box, [
@@ -3078,6 +3081,37 @@ function viewSettings(main) {
     h("p", { style: "margin:0", text: "This app is one HTML file with no server. Put index.html on Vercel, Netlify, GitHub Pages or any web host (or just open it from your computer), add an API key here, and restore your backup. Anyone you give it to uses their own key and keeps their own data in their browser." })));
 }
 
+
+// F-AI-03: connect the Claude Code login of the computer running the service (no API key). Shows what was found,
+// so "not connected" always comes with a reason and a next step.
+function claudeCodeConnect() {
+  const msg = S.ui.ccMsg;
+  const run = async () => {
+    S.ui.ccMsg = { tone: "busy", text: "Looking for Claude Code on this computer…" }; render();
+    try {
+      const d = await window.__appdeskService.detect();
+      if (!d.claudeCodeInstalled) {
+        S.ui.ccMsg = { tone: "err", text: d.claudeCodePath
+          ? "Found " + d.claudeCodePath + " but it did not answer `claude --version`. Open a terminal, run `claude` once and log in, then try again."
+          : "Claude Code was not found. Install it (claude.ai/code), run `claude` once in a terminal to log in, then restart the service. If it is installed somewhere unusual, start the service with CLAUDE_CODE_PATH set to the full path of claude.exe or claude.cmd." };
+        render(); return;
+      }
+      S.ui.ccMsg = { tone: "busy", text: "Found Claude Code " + (d.claudeCodeVersion || "") + (d.claudeCodePath ? " at " + d.claudeCodePath : "") + ". Connecting…" }; render();
+      await window.__appdeskService.connect("CLAUDE_CODE");
+      try { sessionStorage.removeItem("appdesk-cc-dismissed"); } catch (e) {}
+      toast("Connected to Claude Code");
+      location.reload(); // the page picks up the service's model on load
+    } catch (e) {
+      S.ui.ccMsg = { tone: "err", text: "Could not connect: " + (e && (e.message || e.code) || "unknown error") + ". If you are not logged in, run `claude` once in a terminal." };
+      render();
+    }
+  };
+  return h("div", { class: "cc-connect stack", style: "gap:8px" },
+    h("div", { class: "actions" },
+      h("button", { class: "btn primary", onclick: run, disabled: msg && msg.tone === "busy" }, ibtn("sparkle", "Connect Claude Code (your Claude login)")),
+      h("span", { class: "muted small", text: "Uses the Claude account you are logged in with in the Claude Code CLI on this computer. No API key needed." })),
+    msg ? h("p", { class: "small", role: "status", style: "margin:0" }, h("span", { class: "dot " + (msg.tone === "err" ? "err" : msg.tone === "busy" ? "busy" : ""), style: "display:inline-block;margin-right:8px" }), h("span", { text: msg.text })) : null);
+}
 
 // F-STORE-02: choose where the Application Desk service keeps data (permanent file or temporary memory).
 // The choice applies when the service starts, so "Switch" saves it and restarts the service, then reloads the page.

@@ -83,6 +83,8 @@
   const loadStorage = () => api("/api/storage").then(s => (window.__appdeskStorage = s)).catch(() => (window.__appdeskStorage = null));
   const storageReady = loadStorage();
   window.__appdeskService = Object.freeze({
+    detect: () => api("/api/ai/detect"),
+    connect: provider => api("/api/ai/connect", { method: "POST", body: JSON.stringify({ provider }) }),
     refreshStorage: loadStorage,
     setStorage: (mode, restart) => api("/api/storage", { method: "PUT", body: JSON.stringify({ mode, restart: !!restart }) })
       .then(s => (window.__appdeskStorage = s)),

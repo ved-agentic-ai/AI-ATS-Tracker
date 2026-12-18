@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -35,8 +36,9 @@ public class ModelConnectionService {
 
     private static final Logger log = LoggerFactory.getLogger(ModelConnectionService.class);
 
+    /** {@code claudeCodePath}: where the CLI was found (shown in Settings so a wrong install is easy to spot). */
     public record Detection(boolean claudeCodeInstalled, String claudeCodeVersion, boolean anthropicKeyInEnv, boolean openAiKeyInEnv,
-                            String autoConnect) {
+                            String autoConnect, String claudeCodePath) {
     }
 
     public record Status(boolean connected, String provider, String model, String description) {
@@ -78,8 +80,9 @@ public class ModelConnectionService {
     /** What is available on this machine (no secrets are returned, only whether they exist). */
     public Detection detect() {
         String version = claudeCodeVersion().orElse(null);
+        String where = ClaudeCodeLocator.find(props.ai().claudeCode().executable()).map(Object::toString).orElse(null);
         return new Detection(version != null, version, env("ANTHROPIC_API_KEY").isPresent(), env("OPENAI_API_KEY").isPresent(),
-                props.ai().claudeCode().autoConnect());
+                props.ai().claudeCode().autoConnect(), where);
     }
 
     public Status status() {
@@ -108,7 +111,8 @@ public class ModelConnectionService {
             }
             case CLAUDE_CODE -> {
                 if (claudeCodeVersion().isEmpty()) {
-                    throw new AiException(AiErrorCode.NO_AI, "Claude Code was not found. Install it and run `claude` once to log in.");
+                    throw new AiException(AiErrorCode.NO_AI, "Claude Code was not found. Install it, run `claude` once to log in, "
+                            + "or set CLAUDE_CODE_PATH to the full path of claude (.exe or .cmd).");
                 }
                 yield new ClaudeCodeCliModel(props.ai().claudeCode().executable(), firstNonBlank(r.model(), props.ai().claudeCode().model()), timeout, mapper);
             }
@@ -134,8 +138,10 @@ public class ModelConnectionService {
     /** {@code claude --version}, if the CLI is installed. Short timeout: this runs when Settings opens. */
     Optional<String> claudeCodeVersion() {
         try {
-            Process p = new ProcessBuilder(props.ai().claudeCode().executable(), "--version").redirectErrorStream(true).start();
-            if (!p.waitFor(5, TimeUnit.SECONDS)) {
+            List<String> cmd = new java.util.ArrayList<>(ClaudeCodeLocator.command(props.ai().claudeCode().executable()));
+            cmd.add("--version");
+            Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            if (!p.waitFor(15, TimeUnit.SECONDS)) { // first start of the CLI (and cmd.exe) can be slow on Windows
                 p.destroyForcibly();
                 return Optional.empty();
             }

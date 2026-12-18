@@ -48,7 +48,9 @@ public class ClaudeCodeCliModel implements LanguageModel {
 
     @Override
     public String complete(Request request) {
-        List<String> cmd = new ArrayList<>(List.of(executable, "-p", "--output-format", "json"));
+        // Resolved like a terminal would (claude.cmd / ~/.local/bin on Windows): see ClaudeCodeLocator.
+        List<String> cmd = new ArrayList<>(ClaudeCodeLocator.command(executable));
+        cmd.addAll(List.of("-p", "--output-format", "json"));
         if (model != null && !model.isBlank()) {
             cmd.addAll(List.of("--model", model));
         }
