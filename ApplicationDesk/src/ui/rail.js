@@ -213,10 +213,57 @@ function updateSaveState() {
 }
 function statusSelect(j) {
   const sel = h("select", { class: "status st-" + (j.status || "saved"), "aria-label": "Application status", onclick: e => e.stopPropagation(),
-    onchange: e => { j.status = e.target.value; if (j.status === "applied" && !j.appliedAt) j.appliedAt = Date.now(); saveJob(j); render(); } },
+    onchange: e => { setStatus(j, e.target.value); } },
     STATUSES.map(([v, l]) => h("option", { value: v, text: l })));
   sel.value = j.status || "saved";
   return sel;
+}
+// F-STATUS-NOTE: every status change is logged (j.statusLog) and offers an optional note: why it was closed, who
+// called, the interview date… Skipping keeps the change without a note.
+function setStatus(j, status) {
+  const from = j.status || "saved";
+  if (status === from) return;
+  j.status = status;
+  if (status === "applied" && !j.appliedAt) j.appliedAt = Date.now();
+  (j.statusLog || (j.statusLog = [])).push({ from, to: status, at: Date.now(), note: "" });
+  saveJob(j);
+  S.ui.statusNote = { jobId: j.id, i: j.statusLog.length - 1 };
+  render();
+  setTimeout(() => { const t = $("#status-note"); if (t) t.focus(); }, 0);
+}
+const statusLabel = v => (STATUSES.find(s => s[0] === v) || [, v])[1];
+function statusNoteModal() {
+  const x = S.ui.statusNote; if (!x) return null;
+  const j = S.jobs.find(k => k.id === x.jobId), e = j && j.statusLog && j.statusLog[x.i];
+  if (!e) { S.ui.statusNote = null; return null; }
+  const close = save => {
+    if (save) { e.note = ($("#status-note") || { value: "" }).value.trim(); saveJob(j); if (e.note) toast("Note saved."); }
+    S.ui.statusNote = null; render();
+  };
+  const hints = { rejected: "Why was it closed? (e.g. rejected after the interview, position filled, I withdrew)", interview: "Interview date, who you meet, what to prepare…", offer: "Salary, start date, deadline to answer…", applied: "Where or how you applied, reference number…", saved: "Anything to remember…" };
+  return h("div", { class: "modal-bg", onclick: ev => { if (ev.target === ev.currentTarget) close(false); } },
+    h("div", { class: "modal small-modal", role: "dialog", "aria-modal": "true", "aria-label": "Add a note to the status change" },
+      h("div", { class: "modal-head" }, h("h2", { text: "Marked as " + statusLabel(e.to) }), h("button", { class: "icon-btn", "aria-label": "Close", onclick: () => close(false) }, "×")),
+      h("div", { class: "modal-body stack", style: "display:flex;flex-direction:column;gap:10px" },
+        h("p", { class: "muted small", style: "margin:0", text: (j.role || "Application") + (j.company ? " at " + j.company : "") + " · " + statusLabel(e.from) + " → " + statusLabel(e.to) + ". A note is optional." }),
+        h("label", { class: "field" }, "Note (optional)", h("textarea", { id: "status-note", rows: "3", placeholder: hints[e.to] || hints.saved, value: e.note || "",
+          onkeydown: ev => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) close(true); if (ev.key === "Escape") close(false); } })),
+        h("div", { class: "actions" }, h("button", { class: "btn primary", onclick: () => close(true) }, "Save note"), h("button", { class: "btn", onclick: () => close(false) }, "Skip")))));
+}
+// Status history with notes, newest first (application page).
+function statusHistory(j) {
+  const L = (j.statusLog || []).slice().reverse();
+  if (!L.length) return null;
+  const last = L[0];
+  return h("details", { class: "status-hist" },
+    h("summary", null, h("span", { class: "sdot st-" + last.to }), h("span", { text: " " + statusLabel(last.to) + " · " + new Date(last.at).toLocaleDateString([], { day: "numeric", month: "short" }) }),
+      last.note ? h("span", { class: "muted", text: " — " + (last.note.length > 80 ? last.note.slice(0, 80) + "…" : last.note) }) : null,
+      h("span", { class: "muted small", text: L.length > 1 ? "  ·  history (" + L.length + ")" : "" })),
+    h("ol", null, L.map(e => h("li", null,
+      h("strong", { text: statusLabel(e.from) + " → " + statusLabel(e.to) }),
+      h("span", { class: "muted small", text: " · " + new Date(e.at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) }),
+      e.note ? h("div", { class: "small", text: e.note }) : null,
+      h("button", { class: "btn small ghost", onclick: () => { S.ui.statusNote = { jobId: j.id, i: j.statusLog.indexOf(e) }; render(); } }, e.note ? "Edit note" : "Add note")))));
 }
 function renderView() {
   const main = $("#main"); main.textContent = "";
@@ -227,6 +274,7 @@ function renderView() {
   if (!AI.ready() && S.view !== "settings" && S.view !== "master" && S.view !== "work") main.prepend(h("div", { class: "notice warn" }, AI.framed ? "Claude isn’t available right now, so generating is off. Reload the page to allow it. " : "No AI model is connected yet. Add your API key (Claude, OpenAI, Gemini, OpenRouter or a local model) to start. ", h("a", { href: "#settings" }, AI.framed ? "Settings" : "Add your key")));
   main.prepend(topBar());
   const mod = exportModal(); if (mod) main.append(mod);
+  const sn = statusNoteModal(); if (sn) main.append(sn);
   if ($("#preview")) schedulePreview(0);
 }
 

@@ -283,3 +283,99 @@ def test_document_can_be_marked_as_the_posting(app, tmp_path):
     app.page.wait_for_timeout(200)
     assert app.page.input_value("#posting") == "Short note I pasted"
     assert app.errors == []
+
+
+def _job(app):
+    return next(v for k, v in app.store().items() if "/job-" in k)
+
+
+def test_apply_several_suggestions_at_once(app):
+    """F-ATS-MULTI: pick suggestions with checkboxes, apply them in one revision, see them marked; Undo un-marks."""
+    app.generate(JD)
+    app.page.click("text=Improve score")
+    app.page.click("text=Get suggestions")
+    app.page.wait_for_selector(".sugg-check", timeout=5000)
+    assert app.page.locator(".sugg-box[open]").count() == 1
+    app.page.get_by_label("Select suggestion 1: Add SQL to summary").check()
+    app.page.get_by_label("Select suggestion 3: Name AWS services").check()
+    app.page.click("text=Apply selected (2)")
+    app.page.wait_for_selector(".sugg.applied", timeout=10000)
+    last = [p for p in app.prompts() if "tailor a candidate" in p][-1]
+    assert "Make all of these changes together" in last and "Add SQL to summary" in last and "Name AWS services" in last
+    assert "Lead with Kafka" not in last
+    assert app.page.locator(".sugg.applied").count() == 2
+    assert "2 applied" in text(app, ".sugg-box > summary")
+    app.page.wait_for_function("Object.values(window.__store).some(v => v && v.kind === 'job' && v.improve && v.improve.suggestions.filter(s => s.applied).length === 2)", timeout=5000)
+    applied = [s for s in _job(app)["improve"]["suggestions"] if s.get("applied")]
+    assert [s["title"] for s in applied] == ["Add SQL to summary", "Name AWS services"]
+    app.page.click(".sugg-box > summary")                      # collapsible
+    assert app.page.locator(".sugg-box[open]").count() == 0
+    app.page.click("text=Undo last change")
+    app.page.wait_for_timeout(300)
+    assert app.page.locator(".sugg.applied").count() == 0
+    assert app.errors == []
+
+
+def test_status_change_offers_an_optional_note(app):
+    """F-STATUS-NOTE: changing the status asks for an optional note, keeps a history, and Skip changes nothing else."""
+    app.generate(JD)
+    app.page.select_option("#main .page-head select.status", "applied")
+    app.page.wait_for_selector("#status-note", timeout=3000)
+    app.page.click("role=dialog >> text=Skip")
+    app.page.select_option("#main .page-head select.status", "rejected")
+    app.page.fill("#status-note", "Position filled internally.")
+    app.page.click("text=Save note")
+    app.page.wait_for_function("Object.values(window.__store).some(v => v && (v.statusLog||[]).some(e => e.note === 'Position filled internally.'))", timeout=5000)
+    log = _job(app)["statusLog"]
+    assert [(e["from"], e["to"]) for e in log] == [("saved", "applied"), ("applied", "rejected")]
+    assert log[0]["note"] == ""
+    assert "Position filled internally." in text(app, ".status-hist")
+    app.nav("Applications")
+    app.page.wait_for_timeout(200)
+    assert "Closed: Position filled internally." in text(app, "#main")
+    assert app.errors == []
+
+
+def test_chat_changes_the_cv_and_its_layout(app):
+    """F-CHAT-EDIT + F-CV-LAYOUT: chat messages that ask for changes are carried out (layout or content), questions
+    are only answered."""
+    app.generate(JD)
+    app.page.click('role=tab[name="Chat"]')
+    app.page.fill("#chat-in", "Page 2 has a big empty gap at the bottom, fix it")
+    app.page.keyboard.press("Enter")
+    app.page.wait_for_selector("text=Changed the CV layout", timeout=10000)
+    app.page.wait_for_function("Object.values(window.__store).some(v => v && v.kind === 'job' && v.cv.layout && v.cv.layout.flow)", timeout=5000)
+    assert _job(app)["cv"].get("layout") == {"flow": True}
+    assert "sections now continue on the next page" in text(app, "#chat-log")
+
+    app.page.fill("#chat-in", "Make the summary shorter")
+    app.page.keyboard.press("Enter")
+    app.page.wait_for_selector("text=Changed the CV >> nth=1", timeout=10000)
+    assert "Make the summary shorter." in [p for p in app.prompts() if "tailor a candidate" in p][-1]
+    app.page.wait_for_timeout(600)
+    assert _job(app)["cv"].get("layout") == {"flow": True}           # content edits keep the layout
+    app.page.locator("#chat-log").get_by_role("button", name="Undo").click()
+    app.page.wait_for_selector("text=Undone.", timeout=3000)
+
+    n = len(app.prompts())
+    app.page.fill("#chat-in", "What will they ask me in the interview?")
+    app.page.keyboard.press("Enter")
+    app.page.wait_for_timeout(800)
+    assert not any("You route one chat message" in p for p in app.prompts()[n:])
+    assert app.errors == []
+
+
+def test_layout_panel_fits_pages(app):
+    """F-CV-LAYOUT: the layout options change page breaks without changing words; Fit to N pages picks the smallest
+    change that fits."""
+    app.generate(JD)
+    app.page.click("text=Page layout")
+    app.page.get_by_label("Let sections continue on the next page (removes big empty gaps at the bottom of a page)").check()
+    app.page.wait_for_function("Object.values(window.__store).some(v => v && v.kind === 'job' && v.cv.layout && v.cv.layout.flow)", timeout=5000)
+    assert "no gaps" in text(app, ".layout-panel > summary")
+    app.page.wait_for_selector("#cv-pages:has-text('page')", timeout=10000)
+    app.page.click(".layout-panel >> text=Undo")
+    app.page.wait_for_function("Object.values(window.__store).some(v => v && v.kind === 'job' && !v.cv.layout)", timeout=5000)
+    app.page.click(".layout-panel >> text=Fit")
+    app.page.wait_for_timeout(1500)
+    assert app.errors == []

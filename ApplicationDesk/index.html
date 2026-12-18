@@ -713,6 +713,32 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 label.btn.disabled { opacity: .5; pointer-events: none; }
 .store-tag.ref { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
 .edoc.is-posting { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 14%, transparent); }
+
+/* ---------- ATS suggestions: multi-select, applied marks (F-ATS-MULTI) ---------- */
+.sugg-box > summary { cursor: pointer; padding: 4px 0; }
+.sugg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.sugg-bar .check, .sugg .sugg-check { cursor: pointer; }
+.sugg { align-items: flex-start; }
+.sugg .sugg-check { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--teal); }
+.sugg.selected { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 15%, transparent); }
+.sugg.applied { opacity: .72; background: color-mix(in srgb, #2f9e6b 7%, var(--surface)); border-color: color-mix(in srgb, #2f9e6b 40%, var(--line)); }
+.sugg.applied strong { text-decoration: line-through; text-decoration-color: color-mix(in srgb, #2f9e6b 60%, transparent); }
+.sugg-done { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: #2f9e6b; color: #fff; font-size: 13px; font-weight: 700; flex: none; margin-top: 1px; }
+.applied-note { color: #2f9e6b; margin-top: 3px; }
+/* ---------- page layout panel (F-CV-LAYOUT) ---------- */
+.layout-panel > summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.layout-panel .check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.layout-panel select { width: auto; flex: none; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+/* ---------- chat edits (F-CHAT-EDIT) ---------- */
+.msg-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+/* ---------- status notes (F-STATUS-NOTE) ---------- */
+.small-modal { max-width: 520px; width: calc(100% - 32px); }
+.status-hist { margin-top: 6px; font-size: 13px; }
+.status-hist > summary { cursor: pointer; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.status-hist ol { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.status-hist li .btn { margin-top: 4px; }
+.job-note { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 2px; }
+.layout-panel .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 </style>
 </head>
 <body>
@@ -887,7 +913,12 @@ if (typeof module !== "undefined") module.exports = { analyzeATS, extractJobKeyw
 // ---------- Application Desk PDF renderer: reproduces the original CV / cover-letter design ----------
 var DESK = (function () {
   const NAVY = [46, 58, 79], TEAL = [74, 155, 156], INK = [31, 31, 31], GRAY = [122, 122, 122], LIGHT = [207, 220, 221];
-  const PW = 595.28, PH = 841.89, L = 51, R = 555.3, TOP = 42, BOTTOM = 790;
+  const PW = 595.28, PH = 841.89, L = 51, R = 555.3;
+  // Page area and page-break rules. Defaults are the Application Desk design (and what the Java port renders); a CV
+  // can carry layout options (cv.layout, F-CV-LAYOUT) that renderCV applies for one render:
+  //   flow:    let sections and entries continue on the next page instead of moving whole blocks (no big gaps)
+  //   compact: smaller top/bottom page margins on continuation pages (about one more line block per page)
+  let TOP = 42, BOTTOM = 790, KEEP = true;
   const WIN = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
   const MAP = { "→": "->", "←": "<-", "≈": "~", "−": "-", "‑": "-", "‐": "-", "≥": ">=", "≤": "<=", "×": "x", "✓": "", "★": "*", "\u00A0": " ", "\u202F": " ", "\u2009": " " };
   function clean(s) {
@@ -981,7 +1012,7 @@ var DESK = (function () {
     return Math.max(82.6, t - 13 + 8.8);
   }
   function section(D, title, minAfter) {
-    D.need(45 + (minAfter || 30));
+    D.need(45 + (KEEP ? (minAfter || 30) : 30));
     if (D.y > TOP + 1) D.y += 18.5; else D.y = 52.7;
     D.text(String(title).toUpperCase(), L, D.y, 13, "bold", NAVY);
     const ly = D.y + 15.3;
@@ -1012,6 +1043,12 @@ var DESK = (function () {
   }
 
   function renderCV(jsPDF, cv) {
+    const lay = (cv && cv.layout) || {};
+    TOP = lay.compact ? 30 : 42; BOTTOM = lay.compact ? 802 : 790; KEEP = !lay.flow;
+    try { return renderCVBody(jsPDF, cv); } finally { TOP = 42; BOTTOM = 790; KEEP = true; }
+  }
+  function cvPages(jsPDF, cv) { return renderCV(jsPDF, cv).getNumberOfPages(); }
+  function renderCVBody(jsPDF, cv) {
     const D = makeDoc(jsPDF);
     const hb = header(D, cv);
     D.y = hb + 23.1;
@@ -1026,11 +1063,11 @@ var DESK = (function () {
       exp.forEach((e, i) => {
         if (i) {
           D.y += 7.8;
-          if (D.y + 80 > BOTTOM) D.newPage();
+          if (D.y + (KEEP ? 80 : 50) > BOTTOM) D.newPage();
           D.line(L, D.y, R, LIGHT, 0.8);
           D.doc.setFillColor(TEAL[0], TEAL[1], TEAL[2]); D.doc.circle((L + R) / 2, D.y, 1.8, "F");
           D.y += 12.9;
-        } else if (D.y + 80 > BOTTOM) D.newPage();
+        } else if (D.y + (KEEP ? 80 : 50) > BOTTOM) D.newPage();
         D.rect(0, D.y - 0.9, 14, 27, TEAL);
         D.text(e.role || "", L, D.y, 11.5, "bold", NAVY); D.y += 14.8;
         if (e.company) { D.text(e.company, L, D.y, 10.5, "normal", INK); D.y += 13.5; }
@@ -1068,7 +1105,7 @@ var DESK = (function () {
       section(D, cv.projectsTitle || "Selected projects");
       pr.forEach((p, i) => {
         if (i) D.y += 10.1;
-        if (D.y + 70 > BOTTOM) D.newPage();
+        if (D.y + (KEEP ? 70 : 45) > BOTTOM) D.newPage();
         D.rect(0, D.y - 0.3, 14, 22, TEAL);
         const nl = D.wrap(p.name, 11, "bold", R - L);
         nl.forEach((ln, k) => { if (k) D.y += 13; D.text(ln, L, D.y, 11, "bold", NAVY); });
@@ -1193,7 +1230,7 @@ var DESK = (function () {
     return t;
   }
 
-  return { renderCV, renderLetter, cvToText, clean };
+  return { renderCV, renderLetter, cvPages, cvToText, clean };
 })();
 if (typeof module !== "undefined") module.exports = DESK;
 
@@ -1501,9 +1538,9 @@ function parseLooseJSON(t) {
 }
 
 // generated from prompts/*.md by scripts/build.mjs: do not edit here
-const PROMPTS = Object.freeze({"chat.application":{"version":1,"output":"text","schema":null,"body":"You are the candidate’s job-search assistant for one application. Be specific and practical; use the material below; {{truth}} If asked to write CV or letter text, keep it truthful.\n\nCandidate notes: {{notes}}\n\nApplication: {{role}} at {{company}}, {{location}}. Status: {{status}}.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nTailored CV:\n\"\"\"\n{{cv}}\n\"\"\"\n\nCover letter:\n\"\"\"\n{{letter}}\n\"\"\"{{#has_fit}}\n\nFit check: {{fit_summary}} Gaps: {{fit_gaps}}{{/has_fit}}{{#replies}}\n\nMessages with the recruiter:\n{{replies}}{{/replies}}"},"chat.history":{"version":1,"output":"text","schema":null,"body":"You answer the candidate’s questions about their own job-search history. Use only the records below; say plainly when something isn’t in them; cite the application (role and company) and date for facts. Today is {{today}}.\n\nAll applications:\n{{index}}\n\nRelevant records found for this question:\n\"\"\"\n{{records}}\n\"\"\""},"connection.test":{"version":1,"output":"text","schema":null,"body":"Reply with the single word OK."},"cv.import":{"version":1,"output":"json","schema":"cv","body":"Convert this CV text into JSON of exactly this shape:\n{{shape}}\n\nRules: copy the text faithfully; only fix broken line wraps. Use only what is in the text; leave fields empty or arrays empty when missing; set liveProjects to null if there is no such section. If a bullet starts with a short label followed by a colon, wrap the label and colon in ** like \"**Label:** text\". Reply with only the JSON.\n\nCV text:\n\"\"\"\n{{text}}\n\"\"\""},"cv.tailor":{"version":1,"output":"json","schema":"cv-tailor","body":"You tailor a candidate’s CV to one job posting. {{truth}}\n\nStyle to keep: CV bullets start with a short bold label and colon, like \"**AI Workflows:** Collaborated ...\" (roles) or plain sentences (projects); mark key technologies and real numbers in **double asterisks** for bold, as the master does. Summary: one paragraph of 110–150 words, no \"I\", with a few **bold** key terms most relevant to the posting. Keep each role’s bullet count the same or one fewer (never fewer than 2) and put the most relevant bullets first. Keep bullets under 50 words.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"title\":\"CV headline; keep the master title unless a closer truthful variant fits the posting\",\"summary\":\"...\",\"experience\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projects\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projectOrder\":[0,1,2],\"skillsOrder\":[\"category names, most relevant first\"]}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nMaster CV:\n{{master_cv}}"},"eval.answer-questions":{"version":1,"output":"json","schema":"eval-answer-questions","body":"Read the answer and write {{n}} different questions that this answer would be a good, direct response to. Also say whether the answer is noncommittal (evasive or vague, like \"I don't know\" or \"it depends\" without substance).\n\nReply with only JSON:\n{\"questions\":[\"...\"],\"noncommittal\":false}\n\nAnswer:\n\"\"\"\n{{answer}}\n\"\"\""},"eval.context-recall":{"version":1,"output":"json","schema":"eval-context-recall","body":"Split the reference answer into short factual statements. For each statement, decide whether it can be attributed to the context below (the context states it or it follows directly from it).\n\nReply with only JSON:\n{\"statements\":[{\"statement\":\"...\",\"attributed\":true}]}\n\nReference answer:\n\"\"\"\n{{reference}}\n\"\"\"\n\nContext:\n{{context}}"},"eval.context-relevance":{"version":1,"output":"json","schema":"eval-context-relevance","body":"You are a judge for a retrieval system. For each numbered passage, decide whether it was useful for arriving at the reference answer to the question (true) or not (false).\n\nReply with only JSON:\n{\"verdicts\":[{\"i\":1,\"relevant\":true,\"reason\":\"short reason\"}]}\nInclude every passage number exactly once.\n\nQuestion:\n\"\"\"\n{{question}}\n\"\"\"\n\nReference answer:\n\"\"\"\n{{reference}}\n\"\"\"\n\nPassages:\n{{passages}}"},"eval.faithfulness":{"version":1,"output":"json","schema":"eval-faithfulness","body":"You are a strict fact-checking judge. Split the answer into short, self-contained factual claims (ignore greetings, opinions and questions). For each claim, decide whether the context below supports it. A claim is supported only if the context states it or it follows directly from the context; general knowledge does not count.\n\nReply with only JSON:\n{\"claims\":[{\"claim\":\"...\",\"supported\":true,\"evidence\":\"[n] short quote, or empty\"}]}\n\nAnswer:\n\"\"\"\n{{answer}}\n\"\"\"\n\nContext:\n{{context}}"},"fit.assess":{"version":1,"output":"json","schema":"fit-assess","body":"Assess honestly whether this candidate fits this job. {{truth}}{{language_note}} First list EVERY requirement and qualification the posting states (skills, years, education, languages, location, certifications, responsibilities the candidate must be able to do), marking each must-have or nice-to-have, and check each one against the CV and project notes.\n\nReply with only JSON:\n{\"requirements\":[{\"requirement\":\"short English wording\",\"type\":\"must|nice\",\"status\":\"met|partial|missing\",\"evidence\":\"proof from the CV or notes, or what is missing\"}],\"verdict\":\"strong|good|partial|weak\",\"score\":0-100,\"summary\":\"2-3 sentences, direct\",\"fits\":[{\"point\":\"requirement or aspect that fits\",\"evidence\":\"concrete proof from the CV or project notes\"}],\"gaps\":[{\"point\":\"requirement that is missing or weak\",\"severity\":\"high|medium|low\",\"suggestion\":\"how the candidate can honestly address it (in an interview, cover letter or by learning)\"}],\"questions\":[\"questions worth asking the recruiter\"],\"dealbreakers\":[\"location, language, seniority, visa or other hard requirements that may block the application; empty if none\"]}\n\nCandidate notes: {{notes}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"fit.gap-answer":{"version":1,"output":"text","schema":null,"body":"A recruiter may ask about this gap between a job’s requirements and the candidate. Write the candidate’s honest answer in first person, 60–110 words, plain text: acknowledge it, point to the closest real experience, and say how they would close it. {{truth}}\n\nGap: {{gap}}\nCurrent draft or notes from the candidate: {{draft}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"improve.suggest":{"version":1,"output":"json","schema":"improve-suggest","body":"Review this {{kind_name}} against the job posting like an ATS expert and a recruiter. {{truth}}{{#is_letter}} A cover letter should use the posting’s key terms naturally in sentences, never as a list.{{/is_letter}}\n\nKeywords the ATS scanner reports as missing: {{missing}}.\n\nReply with only JSON:\n{\"suggestions\":[{\"title\":\"short change\",\"detail\":\"exactly what to change and where\",\"evidence\":\"which CV line or project note proves it, or empty\"}],\"canAdd\":[\"missing keywords the candidate can honestly add because the evidence exists\"],\"cannotAdd\":[\"missing keywords with no evidence — do not add\"]}\nGive 3–7 suggestions, the ones that raise the score most first.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\n{{doc_label}}:\n\"\"\"\n{{doc}}\n\"\"\"{{#is_letter}}\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\"{{/is_letter}}"},"kb.evidence":{"version":1,"output":"text","schema":null,"body":"\n\nCandidate’s project knowledge base (the candidate’s own notes about real projects; you may use these facts as evidence, but never claim anything marked as unconfirmed, and never invent beyond them):\n\"\"\"\n{{chunks}}\n\"\"\""},"letter.write":{"version":1,"output":"json","schema":"letter-write","body":"Write a cover letter for this job, in the same structure and voice as the example letter. {{truth}} Facts not in the CV may come only from the candidate notes.\n\nStructure: an opening paragraph without a label that connects the posting’s main need to the candidate’s current role; then two or three paragraphs that each start with a short bold label ending in a full stop, like \"**GenAI in practice.**\", chosen to match what this posting asks for, using concrete facts from the CV with key numbers in **bold**; then a final \"**Next steps.**\" paragraph using the candidate notes. 300–400 words in total. Plain, direct Nordic tone, first person, no clichés, no bracketed placeholders.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"company\":\"hiring company\",\"role\":\"job title from the posting\",\"location\":\"job location or empty\",\"hiringManager\":\"named contact person or empty\",\"toLabel\":\"Hiring Team\",\"toLine\":\"<contact name>, <company> — or just <company>\",\"re\":\"Re: Application for <job title>\",\"salutation\":\"Dear <contact name>, — or Dear Hiring Team,\",\"paragraphs\":[\"...\"],\"closing\":\"Sincerely,\"}\n\nCandidate notes: {{notes}}\n\nExample letter (style only, do not copy its facts blindly):\n\"\"\"\n{{example}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"posting.translate":{"version":1,"output":"json","schema":"posting-translate","body":"Identify the language of this job posting and translate it faithfully into English. Keep the structure, headings, bullet points, company and product names, and every requirement; translate nothing away and add nothing.\n\nReply with only JSON:\n{\"language\":\"name of the posting’s language in English, e.g. Swedish\",\"english\":\"the full English translation (or the original text if it is already English)\"}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\""},"rag.multi-query":{"version":1,"output":"json","schema":"rag-multi-query","body":"You help a search engine find a job seeker's own notes (projects, applications, recruiter messages). Write {{n}} alternative search queries for the query below: use synonyms and the technical terms a candidate would write in project notes, expand abbreviations, and translate any non-English words to English. Keep each query short (under 15 words). Do not answer the query.\n\nReply with only JSON:\n{\"queries\":[\"...\"]}\n\nQuery:\n\"\"\"\n{{query}}\n\"\"\""},"rag.rerank":{"version":1,"output":"json","schema":"rag-rerank","body":"You rank evidence for a retrieval system. For each numbered passage, judge how useful it is for answering or acting on the query, using only what the passage says.\n\nScores: 3 = directly answers or strongly supports the query; 2 = clearly related and useful; 1 = loosely related; 0 = not relevant.\n\nReply with only JSON:\n{\"scores\":[{\"i\":1,\"score\":3}]}\nInclude every passage number exactly once.\n\nQuery:\n\"\"\"\n{{query}}\n\"\"\"\n\nPassages:\n{{passages}}"},"reply.draft":{"version":1,"output":"text","schema":null,"body":"You help a job seeker reply to a recruiter or employer. Write the candidate’s next message in first person. {{truth}} Polite, professional, warm and direct; match the length and channel of their message (LinkedIn messages short, emails a bit longer); answer every question they asked; no placeholders in brackets unless a fact is truly unknown. Reply with only the message text, ready to paste.\n\n{{#draft}}Refine this draft from the candidate, keeping its intent:\n\"\"\"\n{{draft}}\n\"\"\"\n\n{{/draft}}{{#instruction}}Instruction from the candidate: {{instruction}}\n\n{{/instruction}}Candidate notes: {{notes}}\nCandidate’s preferences and answers on gaps: {{gap_answers}}\n\nApplication: {{role}} at {{company}}. Status: {{status}}.\n\nConversation so far:\n\"\"\"\n{{thread}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"rules.language-note":{"version":1,"output":"text","schema":null,"body":" The job posting may be written in any language (Swedish, Norwegian, Finnish, German, …): read it fully in its own language, but write your answer in English."},"rules.language-short":{"version":1,"output":"text","schema":null,"body":" The job posting may be in any language; read it in full, and write in English unless told otherwise."},"rules.truth":{"version":1,"output":"text","schema":null,"body":"Hard rules: every statement must be true to the master CV or the candidate’s project knowledge base. Never invent employers, titles, dates, numbers, percentages, tools, certifications, clients or achievements. You may reword, reorder and re-emphasise what is there, and use the posting’s terminology only where the CV already supports it."}});
+const PROMPTS = Object.freeze({"chat.application":{"version":1,"output":"text","schema":null,"body":"You are the candidate’s job-search assistant for one application. Be specific and practical; use the material below; {{truth}} If asked to write CV or letter text, keep it truthful.\n\nCandidate notes: {{notes}}\n\nApplication: {{role}} at {{company}}, {{location}}. Status: {{status}}.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nTailored CV:\n\"\"\"\n{{cv}}\n\"\"\"\n\nCover letter:\n\"\"\"\n{{letter}}\n\"\"\"{{#has_fit}}\n\nFit check: {{fit_summary}} Gaps: {{fit_gaps}}{{/has_fit}}{{#replies}}\n\nMessages with the recruiter:\n{{replies}}{{/replies}}"},"chat.history":{"version":1,"output":"text","schema":null,"body":"You answer the candidate’s questions about their own job-search history. Use only the records below; say plainly when something isn’t in them; cite the application (role and company) and date for facts. Today is {{today}}.\n\nAll applications:\n{{index}}\n\nRelevant records found for this question:\n\"\"\"\n{{records}}\n\"\"\""},"chat.route":{"version":1,"output":"json","schema":"chat-route","body":"You route one chat message in a job-application assistant. The user is looking at their tailored CV and cover letter for {{role}} at {{company}}. The CV is currently {{pages}} page(s) long. Page layout options now: sections continue across pages = {{flow}}, tighter page margins = {{compact}}.\n\nDecide what the message asks for:\n- \"edit_cv\": change the CV's content (wording, bullets, summary, order, add or remove items, make it shorter or longer).\n- \"edit_letter\": change the cover letter's content.\n- \"layout\": change how the CV is laid out on pages without changing its words: remove big empty gaps at the bottom of a page, let a section continue on the next page, use tighter margins, or fit it on a number of pages. If fitting on fewer pages needs shorter content too, still choose \"layout\" and set \"pages\"; the app shortens the text only if the layout alone is not enough.\n- \"answer\": anything else (a question, advice, interview prep). Nothing is changed.\n\nFor edit_cv and edit_letter, write \"instruction\": one clear instruction to the writer, in English, that keeps every fact truthful (never invent experience). For layout, fill \"layout\" with only the options the user asked for: \"flow\" (true = sections may continue on the next page, which removes big gaps), \"compact\" (true = tighter top and bottom margins), \"pages\" (the number of pages the CV must fit on). \"reply\" is one short sentence to the user saying what you will do (or, for answer, leave it empty).\n\nReply with only JSON:\n{\"action\":\"answer|edit_cv|edit_letter|layout\",\"instruction\":\"\",\"layout\":{\"flow\":true,\"compact\":false,\"pages\":2},\"reply\":\"\"}\n\nMessage:\n\"\"\"\n{{message}}\n\"\"\""},"connection.test":{"version":1,"output":"text","schema":null,"body":"Reply with the single word OK."},"cv.import":{"version":1,"output":"json","schema":"cv","body":"Convert this CV text into JSON of exactly this shape:\n{{shape}}\n\nRules: copy the text faithfully; only fix broken line wraps. Use only what is in the text; leave fields empty or arrays empty when missing; set liveProjects to null if there is no such section. If a bullet starts with a short label followed by a colon, wrap the label and colon in ** like \"**Label:** text\". Reply with only the JSON.\n\nCV text:\n\"\"\"\n{{text}}\n\"\"\""},"cv.tailor":{"version":1,"output":"json","schema":"cv-tailor","body":"You tailor a candidate’s CV to one job posting. {{truth}}\n\nStyle to keep: CV bullets start with a short bold label and colon, like \"**AI Workflows:** Collaborated ...\" (roles) or plain sentences (projects); mark key technologies and real numbers in **double asterisks** for bold, as the master does. Summary: one paragraph of 110–150 words, no \"I\", with a few **bold** key terms most relevant to the posting. Keep each role’s bullet count the same or one fewer (never fewer than 2) and put the most relevant bullets first. Keep bullets under 50 words.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"title\":\"CV headline; keep the master title unless a closer truthful variant fits the posting\",\"summary\":\"...\",\"experience\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projects\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projectOrder\":[0,1,2],\"skillsOrder\":[\"category names, most relevant first\"]}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nMaster CV:\n{{master_cv}}"},"eval.answer-questions":{"version":1,"output":"json","schema":"eval-answer-questions","body":"Read the answer and write {{n}} different questions that this answer would be a good, direct response to. Also say whether the answer is noncommittal (evasive or vague, like \"I don't know\" or \"it depends\" without substance).\n\nReply with only JSON:\n{\"questions\":[\"...\"],\"noncommittal\":false}\n\nAnswer:\n\"\"\"\n{{answer}}\n\"\"\""},"eval.context-recall":{"version":1,"output":"json","schema":"eval-context-recall","body":"Split the reference answer into short factual statements. For each statement, decide whether it can be attributed to the context below (the context states it or it follows directly from it).\n\nReply with only JSON:\n{\"statements\":[{\"statement\":\"...\",\"attributed\":true}]}\n\nReference answer:\n\"\"\"\n{{reference}}\n\"\"\"\n\nContext:\n{{context}}"},"eval.context-relevance":{"version":1,"output":"json","schema":"eval-context-relevance","body":"You are a judge for a retrieval system. For each numbered passage, decide whether it was useful for arriving at the reference answer to the question (true) or not (false).\n\nReply with only JSON:\n{\"verdicts\":[{\"i\":1,\"relevant\":true,\"reason\":\"short reason\"}]}\nInclude every passage number exactly once.\n\nQuestion:\n\"\"\"\n{{question}}\n\"\"\"\n\nReference answer:\n\"\"\"\n{{reference}}\n\"\"\"\n\nPassages:\n{{passages}}"},"eval.faithfulness":{"version":1,"output":"json","schema":"eval-faithfulness","body":"You are a strict fact-checking judge. Split the answer into short, self-contained factual claims (ignore greetings, opinions and questions). For each claim, decide whether the context below supports it. A claim is supported only if the context states it or it follows directly from the context; general knowledge does not count.\n\nReply with only JSON:\n{\"claims\":[{\"claim\":\"...\",\"supported\":true,\"evidence\":\"[n] short quote, or empty\"}]}\n\nAnswer:\n\"\"\"\n{{answer}}\n\"\"\"\n\nContext:\n{{context}}"},"fit.assess":{"version":1,"output":"json","schema":"fit-assess","body":"Assess honestly whether this candidate fits this job. {{truth}}{{language_note}} First list EVERY requirement and qualification the posting states (skills, years, education, languages, location, certifications, responsibilities the candidate must be able to do), marking each must-have or nice-to-have, and check each one against the CV and project notes.\n\nReply with only JSON:\n{\"requirements\":[{\"requirement\":\"short English wording\",\"type\":\"must|nice\",\"status\":\"met|partial|missing\",\"evidence\":\"proof from the CV or notes, or what is missing\"}],\"verdict\":\"strong|good|partial|weak\",\"score\":0-100,\"summary\":\"2-3 sentences, direct\",\"fits\":[{\"point\":\"requirement or aspect that fits\",\"evidence\":\"concrete proof from the CV or project notes\"}],\"gaps\":[{\"point\":\"requirement that is missing or weak\",\"severity\":\"high|medium|low\",\"suggestion\":\"how the candidate can honestly address it (in an interview, cover letter or by learning)\"}],\"questions\":[\"questions worth asking the recruiter\"],\"dealbreakers\":[\"location, language, seniority, visa or other hard requirements that may block the application; empty if none\"]}\n\nCandidate notes: {{notes}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"fit.gap-answer":{"version":1,"output":"text","schema":null,"body":"A recruiter may ask about this gap between a job’s requirements and the candidate. Write the candidate’s honest answer in first person, 60–110 words, plain text: acknowledge it, point to the closest real experience, and say how they would close it. {{truth}}\n\nGap: {{gap}}\nCurrent draft or notes from the candidate: {{draft}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"improve.suggest":{"version":1,"output":"json","schema":"improve-suggest","body":"Review this {{kind_name}} against the job posting like an ATS expert and a recruiter. {{truth}}{{#is_letter}} A cover letter should use the posting’s key terms naturally in sentences, never as a list.{{/is_letter}}\n\nKeywords the ATS scanner reports as missing: {{missing}}.\n\nReply with only JSON:\n{\"suggestions\":[{\"title\":\"short change\",\"detail\":\"exactly what to change and where\",\"evidence\":\"which CV line or project note proves it, or empty\"}],\"canAdd\":[\"missing keywords the candidate can honestly add because the evidence exists\"],\"cannotAdd\":[\"missing keywords with no evidence — do not add\"]}\nGive 3–7 suggestions, the ones that raise the score most first.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\n{{doc_label}}:\n\"\"\"\n{{doc}}\n\"\"\"{{#is_letter}}\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\"{{/is_letter}}"},"kb.evidence":{"version":1,"output":"text","schema":null,"body":"\n\nCandidate’s project knowledge base (the candidate’s own notes about real projects; you may use these facts as evidence, but never claim anything marked as unconfirmed, and never invent beyond them):\n\"\"\"\n{{chunks}}\n\"\"\""},"letter.write":{"version":1,"output":"json","schema":"letter-write","body":"Write a cover letter for this job, in the same structure and voice as the example letter. {{truth}} Facts not in the CV may come only from the candidate notes.\n\nStructure: an opening paragraph without a label that connects the posting’s main need to the candidate’s current role; then two or three paragraphs that each start with a short bold label ending in a full stop, like \"**GenAI in practice.**\", chosen to match what this posting asks for, using concrete facts from the CV with key numbers in **bold**; then a final \"**Next steps.**\" paragraph using the candidate notes. 300–400 words in total. Plain, direct Nordic tone, first person, no clichés, no bracketed placeholders.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"company\":\"hiring company\",\"role\":\"job title from the posting\",\"location\":\"job location or empty\",\"hiringManager\":\"named contact person or empty\",\"toLabel\":\"Hiring Team\",\"toLine\":\"<contact name>, <company> — or just <company>\",\"re\":\"Re: Application for <job title>\",\"salutation\":\"Dear <contact name>, — or Dear Hiring Team,\",\"paragraphs\":[\"...\"],\"closing\":\"Sincerely,\"}\n\nCandidate notes: {{notes}}\n\nExample letter (style only, do not copy its facts blindly):\n\"\"\"\n{{example}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"posting.translate":{"version":1,"output":"json","schema":"posting-translate","body":"Identify the language of this job posting and translate it faithfully into English. Keep the structure, headings, bullet points, company and product names, and every requirement; translate nothing away and add nothing.\n\nReply with only JSON:\n{\"language\":\"name of the posting’s language in English, e.g. Swedish\",\"english\":\"the full English translation (or the original text if it is already English)\"}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\""},"rag.multi-query":{"version":1,"output":"json","schema":"rag-multi-query","body":"You help a search engine find a job seeker's own notes (projects, applications, recruiter messages). Write {{n}} alternative search queries for the query below: use synonyms and the technical terms a candidate would write in project notes, expand abbreviations, and translate any non-English words to English. Keep each query short (under 15 words). Do not answer the query.\n\nReply with only JSON:\n{\"queries\":[\"...\"]}\n\nQuery:\n\"\"\"\n{{query}}\n\"\"\""},"rag.rerank":{"version":1,"output":"json","schema":"rag-rerank","body":"You rank evidence for a retrieval system. For each numbered passage, judge how useful it is for answering or acting on the query, using only what the passage says.\n\nScores: 3 = directly answers or strongly supports the query; 2 = clearly related and useful; 1 = loosely related; 0 = not relevant.\n\nReply with only JSON:\n{\"scores\":[{\"i\":1,\"score\":3}]}\nInclude every passage number exactly once.\n\nQuery:\n\"\"\"\n{{query}}\n\"\"\"\n\nPassages:\n{{passages}}"},"reply.draft":{"version":1,"output":"text","schema":null,"body":"You help a job seeker reply to a recruiter or employer. Write the candidate’s next message in first person. {{truth}} Polite, professional, warm and direct; match the length and channel of their message (LinkedIn messages short, emails a bit longer); answer every question they asked; no placeholders in brackets unless a fact is truly unknown. Reply with only the message text, ready to paste.\n\n{{#draft}}Refine this draft from the candidate, keeping its intent:\n\"\"\"\n{{draft}}\n\"\"\"\n\n{{/draft}}{{#instruction}}Instruction from the candidate: {{instruction}}\n\n{{/instruction}}Candidate notes: {{notes}}\nCandidate’s preferences and answers on gaps: {{gap_answers}}\n\nApplication: {{role}} at {{company}}. Status: {{status}}.\n\nConversation so far:\n\"\"\"\n{{thread}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"rules.language-note":{"version":1,"output":"text","schema":null,"body":" The job posting may be written in any language (Swedish, Norwegian, Finnish, German, …): read it fully in its own language, but write your answer in English."},"rules.language-short":{"version":1,"output":"text","schema":null,"body":" The job posting may be in any language; read it in full, and write in English unless told otherwise."},"rules.truth":{"version":1,"output":"text","schema":null,"body":"Hard rules: every statement must be true to the master CV or the candidate’s project knowledge base. Never invent employers, titles, dates, numbers, percentages, tools, certifications, clients or achievements. You may reword, reorder and re-emphasise what is there, and use the posting’s terminology only where the CV already supports it."}});
 // generated from specs/schemas/ai/*.schema.json by scripts/build.mjs: do not edit here
-const OUTPUT_SCHEMAS = Object.freeze({"cv-tailor":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv-tailor","title":"cv.tailor output","description":"Changes to apply to the master CV. Indexes refer to the master's experience/projects; anything else is ignored by mergeCV.","type":"object","properties":{"title":{"type":"string"},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projects":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projectOrder":{"type":"array","items":{"type":"integer","minimum":0}},"skillsOrder":{"type":"array","items":{"type":"string"}}},"required":["summary"]},"cv":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv","title":"CV","description":"The CV shape used by the master CV, every tailored CV and cv.import.","type":"object","required":["name","experience","skills"],"properties":{"name":{"type":"string"},"title":{"type":"string"},"contacts":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}}}},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","properties":{"role":{"type":"string"},"company":{"type":"string"},"dates":{"type":"string"},"location":{"type":"string"},"blurb":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"liveProjects":{"type":["object","null"],"properties":{"title":{"type":"string"},"intro":{"type":"string"},"tech":{"type":"string"},"links":{"type":"array","items":{"type":"string"}}}},"projects":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"client":{"type":"string"},"tech":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"skills":{"type":"array","items":{"type":"object","properties":{"category":{"type":"string"},"items":{"type":"string"}}}},"certifications":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"issuer":{"type":"string"},"date":{"type":"string"}}}},"education":{"type":"array","items":{"type":"object","properties":{"degree":{"type":"string"},"school":{"type":"string"}}}},"languages":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"level":{"type":"string"}}}}}},"eval-answer-questions":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-answer-questions","title":"eval.answer-questions output","type":"object","required":["questions"],"properties":{"questions":{"type":"array","items":{"type":"string"}},"noncommittal":{"type":"boolean"}}},"eval-context-recall":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-context-recall","title":"eval.context-recall output","type":"object","required":["statements"],"properties":{"statements":{"type":"array","items":{"type":"object","required":["statement","attributed"],"properties":{"statement":{"type":"string"},"attributed":{"type":"boolean"}}}}}},"eval-context-relevance":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-context-relevance","title":"eval.context-relevance output","type":"object","required":["verdicts"],"properties":{"verdicts":{"type":"array","items":{"type":"object","required":["i","relevant"],"properties":{"i":{"type":"integer","minimum":1},"relevant":{"type":"boolean"},"reason":{"type":"string"}}}}}},"eval-faithfulness":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-faithfulness","title":"eval.faithfulness output","type":"object","required":["claims"],"properties":{"claims":{"type":"array","items":{"type":"object","required":["claim","supported"],"properties":{"claim":{"type":"string"},"supported":{"type":"boolean"},"evidence":{"type":"string"}}}}}},"fit-assess":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fit-assess","title":"fit.assess output","type":"object","required":["requirements","verdict","score","summary","fits","gaps"],"properties":{"requirements":{"type":"array","items":{"type":"object","required":["requirement","type","status"],"properties":{"requirement":{"type":"string"},"type":{"enum":["must","nice"]},"status":{"enum":["met","partial","missing"]},"evidence":{"type":"string"}}}},"verdict":{"enum":["strong","good","partial","weak"]},"score":{"type":"number","minimum":0,"maximum":100},"summary":{"type":"string"},"fits":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"evidence":{"type":"string"}}}},"gaps":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"severity":{"enum":["high","medium","low"]},"suggestion":{"type":"string"}}}},"questions":{"type":"array","items":{"type":"string"}},"dealbreakers":{"type":"array","items":{"type":"string"}}}},"improve-suggest":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"improve-suggest","title":"improve.suggest output","type":"object","required":["suggestions"],"properties":{"suggestions":{"type":"array","items":{"type":"object","required":["title","detail"],"properties":{"title":{"type":"string"},"detail":{"type":"string"},"evidence":{"type":"string"}}}},"canAdd":{"type":"array","items":{"type":"string"}},"cannotAdd":{"type":"array","items":{"type":"string"}}}},"letter-write":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"letter-write","title":"letter.write output","type":"object","required":["paragraphs"],"properties":{"company":{"type":"string"},"role":{"type":"string"},"location":{"type":"string"},"hiringManager":{"type":"string"},"toLabel":{"type":"string"},"toLine":{"type":"string"},"re":{"type":"string"},"salutation":{"type":"string"},"paragraphs":{"type":"array","items":{"type":"string"}},"closing":{"type":"string"}}},"posting-translate":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"posting-translate","title":"posting.translate output","type":"object","required":["language","english"],"properties":{"language":{"type":"string"},"english":{"type":"string"}}},"rag-multi-query":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"rag-multi-query","title":"rag.multi-query output","type":"object","required":["queries"],"properties":{"queries":{"type":"array","items":{"type":"string"}}}},"rag-rerank":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"rag-rerank","title":"rag.rerank output","type":"object","required":["scores"],"properties":{"scores":{"type":"array","items":{"type":"object","required":["i","score"],"properties":{"i":{"type":"integer","minimum":1},"score":{"type":"number","minimum":0,"maximum":3}}}}}}});
+const OUTPUT_SCHEMAS = Object.freeze({"chat-route":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"chat-route","title":"chat.route output","type":"object","required":["action"],"properties":{"action":{"type":"string","enum":["answer","edit_cv","edit_letter","layout"]},"instruction":{"type":"string"},"layout":{"type":"object","properties":{"flow":{"type":"boolean"},"compact":{"type":"boolean"},"pages":{"type":"integer","minimum":1,"maximum":5}}},"reply":{"type":"string"}}},"cv-tailor":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv-tailor","title":"cv.tailor output","description":"Changes to apply to the master CV. Indexes refer to the master's experience/projects; anything else is ignored by mergeCV.","type":"object","properties":{"title":{"type":"string"},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projects":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projectOrder":{"type":"array","items":{"type":"integer","minimum":0}},"skillsOrder":{"type":"array","items":{"type":"string"}}},"required":["summary"]},"cv":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv","title":"CV","description":"The CV shape used by the master CV, every tailored CV and cv.import.","type":"object","required":["name","experience","skills"],"properties":{"name":{"type":"string"},"title":{"type":"string"},"contacts":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}}}},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","properties":{"role":{"type":"string"},"company":{"type":"string"},"dates":{"type":"string"},"location":{"type":"string"},"blurb":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"liveProjects":{"type":["object","null"],"properties":{"title":{"type":"string"},"intro":{"type":"string"},"tech":{"type":"string"},"links":{"type":"array","items":{"type":"string"}}}},"projects":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"client":{"type":"string"},"tech":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"skills":{"type":"array","items":{"type":"object","properties":{"category":{"type":"string"},"items":{"type":"string"}}}},"certifications":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"issuer":{"type":"string"},"date":{"type":"string"}}}},"education":{"type":"array","items":{"type":"object","properties":{"degree":{"type":"string"},"school":{"type":"string"}}}},"languages":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"level":{"type":"string"}}}}}},"eval-answer-questions":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-answer-questions","title":"eval.answer-questions output","type":"object","required":["questions"],"properties":{"questions":{"type":"array","items":{"type":"string"}},"noncommittal":{"type":"boolean"}}},"eval-context-recall":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-context-recall","title":"eval.context-recall output","type":"object","required":["statements"],"properties":{"statements":{"type":"array","items":{"type":"object","required":["statement","attributed"],"properties":{"statement":{"type":"string"},"attributed":{"type":"boolean"}}}}}},"eval-context-relevance":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-context-relevance","title":"eval.context-relevance output","type":"object","required":["verdicts"],"properties":{"verdicts":{"type":"array","items":{"type":"object","required":["i","relevant"],"properties":{"i":{"type":"integer","minimum":1},"relevant":{"type":"boolean"},"reason":{"type":"string"}}}}}},"eval-faithfulness":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-faithfulness","title":"eval.faithfulness output","type":"object","required":["claims"],"properties":{"claims":{"type":"array","items":{"type":"object","required":["claim","supported"],"properties":{"claim":{"type":"string"},"supported":{"type":"boolean"},"evidence":{"type":"string"}}}}}},"fit-assess":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fit-assess","title":"fit.assess output","type":"object","required":["requirements","verdict","score","summary","fits","gaps"],"properties":{"requirements":{"type":"array","items":{"type":"object","required":["requirement","type","status"],"properties":{"requirement":{"type":"string"},"type":{"enum":["must","nice"]},"status":{"enum":["met","partial","missing"]},"evidence":{"type":"string"}}}},"verdict":{"enum":["strong","good","partial","weak"]},"score":{"type":"number","minimum":0,"maximum":100},"summary":{"type":"string"},"fits":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"evidence":{"type":"string"}}}},"gaps":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"severity":{"enum":["high","medium","low"]},"suggestion":{"type":"string"}}}},"questions":{"type":"array","items":{"type":"string"}},"dealbreakers":{"type":"array","items":{"type":"string"}}}},"improve-suggest":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"improve-suggest","title":"improve.suggest output","type":"object","required":["suggestions"],"properties":{"suggestions":{"type":"array","items":{"type":"object","required":["title","detail"],"properties":{"title":{"type":"string"},"detail":{"type":"string"},"evidence":{"type":"string"}}}},"canAdd":{"type":"array","items":{"type":"string"}},"cannotAdd":{"type":"array","items":{"type":"string"}}}},"letter-write":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"letter-write","title":"letter.write output","type":"object","required":["paragraphs"],"properties":{"company":{"type":"string"},"role":{"type":"string"},"location":{"type":"string"},"hiringManager":{"type":"string"},"toLabel":{"type":"string"},"toLine":{"type":"string"},"re":{"type":"string"},"salutation":{"type":"string"},"paragraphs":{"type":"array","items":{"type":"string"}},"closing":{"type":"string"}}},"posting-translate":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"posting-translate","title":"posting.translate output","type":"object","required":["language","english"],"properties":{"language":{"type":"string"},"english":{"type":"string"}}},"rag-multi-query":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"rag-multi-query","title":"rag.multi-query output","type":"object","required":["queries"],"properties":{"queries":{"type":"array","items":{"type":"string"}}}},"rag-rerank":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"rag-rerank","title":"rag.rerank output","type":"object","required":["scores"],"properties":{"scores":{"type":"array","items":{"type":"object","required":["i","score"],"properties":{"i":{"type":"integer","minimum":1},"score":{"type":"number","minimum":0,"maximum":3}}}}}}});
 // ---------- prompt registry: versioned templates from prompts/*.md (see specs/AI_CONTRACTS.md) ----------
 // PROMPTS is generated at build time from prompts/*.md: { id: { version, output, schema, body } }.
 // Templates use {{name}} for values and {{#name}}...{{/name}} for blocks shown only when name is truthy.
@@ -1977,6 +2014,7 @@ async function renderPreview() {
     }
     if (seq !== previewSeq || !document.body.contains(box)) return;
     box.textContent = ""; pages.forEach(c => box.append(c));
+    if (kind === "cv" && !isM) { S.ui.pageCount = pdf.numPages; const pc = $("#cv-pages"); if (pc) pc.textContent = " · " + pdf.numPages + " page" + (pdf.numPages > 1 ? "s" : ""); }
   } catch (e) {
     if (seq === previewSeq) { box.textContent = ""; box.append(h("p", { class: "muted small", text: "The preview couldn’t load. You can still download the PDF." })); }
   }
@@ -2348,10 +2386,57 @@ function updateSaveState() {
 }
 function statusSelect(j) {
   const sel = h("select", { class: "status st-" + (j.status || "saved"), "aria-label": "Application status", onclick: e => e.stopPropagation(),
-    onchange: e => { j.status = e.target.value; if (j.status === "applied" && !j.appliedAt) j.appliedAt = Date.now(); saveJob(j); render(); } },
+    onchange: e => { setStatus(j, e.target.value); } },
     STATUSES.map(([v, l]) => h("option", { value: v, text: l })));
   sel.value = j.status || "saved";
   return sel;
+}
+// F-STATUS-NOTE: every status change is logged (j.statusLog) and offers an optional note: why it was closed, who
+// called, the interview date… Skipping keeps the change without a note.
+function setStatus(j, status) {
+  const from = j.status || "saved";
+  if (status === from) return;
+  j.status = status;
+  if (status === "applied" && !j.appliedAt) j.appliedAt = Date.now();
+  (j.statusLog || (j.statusLog = [])).push({ from, to: status, at: Date.now(), note: "" });
+  saveJob(j);
+  S.ui.statusNote = { jobId: j.id, i: j.statusLog.length - 1 };
+  render();
+  setTimeout(() => { const t = $("#status-note"); if (t) t.focus(); }, 0);
+}
+const statusLabel = v => (STATUSES.find(s => s[0] === v) || [, v])[1];
+function statusNoteModal() {
+  const x = S.ui.statusNote; if (!x) return null;
+  const j = S.jobs.find(k => k.id === x.jobId), e = j && j.statusLog && j.statusLog[x.i];
+  if (!e) { S.ui.statusNote = null; return null; }
+  const close = save => {
+    if (save) { e.note = ($("#status-note") || { value: "" }).value.trim(); saveJob(j); if (e.note) toast("Note saved."); }
+    S.ui.statusNote = null; render();
+  };
+  const hints = { rejected: "Why was it closed? (e.g. rejected after the interview, position filled, I withdrew)", interview: "Interview date, who you meet, what to prepare…", offer: "Salary, start date, deadline to answer…", applied: "Where or how you applied, reference number…", saved: "Anything to remember…" };
+  return h("div", { class: "modal-bg", onclick: ev => { if (ev.target === ev.currentTarget) close(false); } },
+    h("div", { class: "modal small-modal", role: "dialog", "aria-modal": "true", "aria-label": "Add a note to the status change" },
+      h("div", { class: "modal-head" }, h("h2", { text: "Marked as " + statusLabel(e.to) }), h("button", { class: "icon-btn", "aria-label": "Close", onclick: () => close(false) }, "×")),
+      h("div", { class: "modal-body stack", style: "display:flex;flex-direction:column;gap:10px" },
+        h("p", { class: "muted small", style: "margin:0", text: (j.role || "Application") + (j.company ? " at " + j.company : "") + " · " + statusLabel(e.from) + " → " + statusLabel(e.to) + ". A note is optional." }),
+        h("label", { class: "field" }, "Note (optional)", h("textarea", { id: "status-note", rows: "3", placeholder: hints[e.to] || hints.saved, value: e.note || "",
+          onkeydown: ev => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) close(true); if (ev.key === "Escape") close(false); } })),
+        h("div", { class: "actions" }, h("button", { class: "btn primary", onclick: () => close(true) }, "Save note"), h("button", { class: "btn", onclick: () => close(false) }, "Skip")))));
+}
+// Status history with notes, newest first (application page).
+function statusHistory(j) {
+  const L = (j.statusLog || []).slice().reverse();
+  if (!L.length) return null;
+  const last = L[0];
+  return h("details", { class: "status-hist" },
+    h("summary", null, h("span", { class: "sdot st-" + last.to }), h("span", { text: " " + statusLabel(last.to) + " · " + new Date(last.at).toLocaleDateString([], { day: "numeric", month: "short" }) }),
+      last.note ? h("span", { class: "muted", text: " — " + (last.note.length > 80 ? last.note.slice(0, 80) + "…" : last.note) }) : null,
+      h("span", { class: "muted small", text: L.length > 1 ? "  ·  history (" + L.length + ")" : "" })),
+    h("ol", null, L.map(e => h("li", null,
+      h("strong", { text: statusLabel(e.from) + " → " + statusLabel(e.to) }),
+      h("span", { class: "muted small", text: " · " + new Date(e.at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) }),
+      e.note ? h("div", { class: "small", text: e.note }) : null,
+      h("button", { class: "btn small ghost", onclick: () => { S.ui.statusNote = { jobId: j.id, i: j.statusLog.indexOf(e) }; render(); } }, e.note ? "Edit note" : "Add note")))));
 }
 function renderView() {
   const main = $("#main"); main.textContent = "";
@@ -2362,6 +2447,7 @@ function renderView() {
   if (!AI.ready() && S.view !== "settings" && S.view !== "master" && S.view !== "work") main.prepend(h("div", { class: "notice warn" }, AI.framed ? "Claude isn’t available right now, so generating is off. Reload the page to allow it. " : "No AI model is connected yet. Add your API key (Claude, OpenAI, Gemini, OpenRouter or a local model) to start. ", h("a", { href: "#settings" }, AI.framed ? "Settings" : "Add your key")));
   main.prepend(topBar());
   const mod = exportModal(); if (mod) main.append(mod);
+  const sn = statusNoteModal(); if (sn) main.append(sn);
   if ($("#preview")) schedulePreview(0);
 }
 
@@ -2412,7 +2498,8 @@ function viewApps(main) {
       sc == null ? h("div", { class: "score-badge", title: "No score yet", text: "–" }) : ring(sc, 52, "list:" + j.id, "CV ATS score"),
       h("div", { style: "min-width:0" },
         h("div", { class: "t", text: j.role || "Untitled role" }),
-        h("div", { class: "m", text: [j.company, j.location, new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(", ") })),
+        h("div", { class: "m", text: [j.company, j.location, new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(", ") }),
+        (() => { const L = j.statusLog || [], e = L[L.length - 1]; return e && e.note ? h("div", { class: "job-note small", title: e.note, text: statusLabel(e.to) + ": " + e.note }) : null; })()),
       h("div", { class: "right" },
         statusSelect(j),
         h("button", { class: "btn small danger", onclick: e => {
@@ -2551,7 +2638,8 @@ function viewApp(main) {
   const safeUrl = /^https:\/\//i.test(j.url || "") ? j.url : null;
   main.append(h("div", { class: "page-head" },
     h("div", null, h("h1", { text: j.role || "Untitled role" }),
-      h("div", { class: "sub" }, [j.company, j.location].filter(Boolean).join(", "), safeUrl ? h("span", null, "  ", h("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer" }, "Open posting")) : null)),
+      h("div", { class: "sub" }, [j.company, j.location].filter(Boolean).join(", "), safeUrl ? h("span", null, "  ", h("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer" }, "Open posting")) : null),
+      statusHistory(j)),
     h("div", { class: "actions" }, statusSelect(j),
       h("button", { class: "btn", onclick: () => openExport("letter", j) }, ibtn("letter", "Preview and download letter")),
       h("button", { class: "btn primary", onclick: () => openExport("cv", j) }, ibtn("download", "Preview and download CV")))));
@@ -2560,7 +2648,7 @@ function viewApp(main) {
   main.append(h("div", { class: "seg big-seg", role: "tablist" }, tabs.map(([v, l, ic]) => h("button", { role: "tab", "aria-pressed": String(S.ui.tab === v), onclick: () => { S.ui.tab = v; S.ui.reviseText = ""; renderView(); } }, icon(ic, 16), h("span", { text: l })))));
   if (S.ui.tab === "cv") {
     main.append(h("div", { class: "split" },
-      h("div", null, improvePanel(j, "cv"), truthPanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
+      h("div", null, improvePanel(j, "cv"), truthPanel(j), layoutPanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
       h("div", { class: "preview-wrap" }, h("div", { id: "preview", class: "pdf-preview", "data-kind": "cv", "data-src": "job" }, h("p", { class: "muted small", text: "Rendering preview…" })))));
   } else if (S.ui.tab === "letter") {
     main.append(h("div", { class: "split" },
@@ -2836,7 +2924,12 @@ function chatUI(msgs, key, send, emptyText, placeholder) {
   const busy = isBusy(key);
   const log = h("div", { class: "chat-log", id: "chat-log" });
   if (!msgs.length) log.append(h("p", { class: "muted small", text: emptyText }));
-  msgs.forEach(m => log.append(h("div", { class: "cmsg " + (m.role === "user" ? "me" : "ai") }, h("div", { class: "msg-text", text: m.content }))));
+  msgs.forEach((m, i) => log.append(h("div", { class: "cmsg " + (m.role === "user" ? "me" : "ai") }, h("div", { class: "msg-text", text: m.content }),
+    m.edit ? h("div", { class: "msg-edit" }, h("span", { class: "store-tag", text: m.edit === "letter" ? "Changed the cover letter" : m.edit === "layout" ? "Changed the CV layout" : "Changed the CV" }),
+      i === msgs.length - 1 && S.ui.prevDoc && S.ui.prevDoc.kind === (m.edit === "letter" ? "letter" : "cv") && !busy && activeJob()
+        ? h("button", { class: "btn small", onclick: () => { const j = activeJob(); undoDoc(j, m.edit === "letter" ? "letter" : "cv"); m.undone = true; j.chat.push({ role: "assistant", content: "Undone. The " + (m.edit === "letter" ? "cover letter" : "CV") + " is back to how it was.", at: Date.now() }); saveJob(j); renderView(); } }, ibtn("undo", "Undo"))
+        : null,
+      h("a", { href: "#app", class: "small", onclick: ev => { ev.preventDefault(); S.ui.tab = m.edit === "letter" ? "letter" : "cv"; renderView(); } }, m.edit === "letter" ? "Open the letter" : "Open the CV")) : null)));
   if (busy) log.append(h("div", { class: "cmsg ai" }, h("div", { class: "msg-text", id: "chat-stream" }, h("span", { class: "thinking", text: "Thinking…" }))));
   const ta = h("textarea", { rows: "3", id: "chat-in", placeholder, value: S.ui.chatDraft || "", oninput: e => { S.ui.chatDraft = e.target.value; },
     onkeydown: e => { if (e.key === "Enter" && !e.shiftKey && !busy) { e.preventDefault(); send(); } } });
@@ -2857,21 +2950,80 @@ async function runChat(store, key, buildTurns, save) {
   save(); S.ui.busy = null; renderView();
   setTimeout(() => { const i = $("#chat-in"); if (i) i.focus(); }, 0);
 }
+// F-CHAT-EDIT: in an application's chat, a message that asks to change the CV, the cover letter or the CV's page
+// layout is carried out, not just answered. A cheap check (an edit verb plus a CV word) decides whether to ask the
+// chat.route prompt; everything else goes straight to the normal chat, so questions cost no extra call.
+const EDIT_VERB = /\b(change|make|add|remove|delete|drop|replace|rewrite|reword|shorten|shrink|fit|move|reorder|update|edit|fix|put|cut|reduce|trim|tighten|expand|mention|include|highlight|emphasi[sz]e|use|avoid|bring)\b/i;
+const EDIT_TARGET = /\b(cv|resume|résumé|letter|page|pages|summary|bullets?|sections?|skills?|experience|projects?|gap|space|blank|empty|layout|margins?|headline|title|certifications?|education)\b/i;
+const looksLikeEdit = q => EDIT_VERB.test(q) && EDIT_TARGET.test(q);
+
+async function jobChatSend(j) {
+  const C = j.chat || (j.chat = []), key = "chat:" + j.id;
+  const q = (S.ui.chatDraft || "").trim();
+  const normal = () => runChat(C, key, q2 => jobChatTurns(j, q2), () => saveJob(j));
+  if (!q || !AI.ready() || !looksLikeEdit(q)) return normal();
+  C.push({ role: "user", content: q, at: Date.now() }); S.ui.chatDraft = ""; saveJob(j);
+  const ctl = new AbortController(); S.ui.busy = { key, ctl }; renderView();
+  let reply = null, edit = null;
+  try {
+    const l = layoutOf(j.cv);
+    let pages = "?"; try { pages = await cvPageCount(j.cv); } catch (e) {}
+    const r = await AIService.json("chat.route", renderPrompt("chat.route", { role: j.role || "the role", company: j.company || "the company", pages: String(pages),
+      flow: l.flow ? "yes" : "no", compact: l.compact ? "yes" : "no", message: q }), { signal: ctl.signal });
+    const action = r && r.action;
+    if (action === "layout") {
+      const L = r.layout || {};
+      if (L.pages) reply = await fitCvToPages(j, Math.max(1, Math.min(5, L.pages | 0)), { shorten: true, signal: ctl.signal });
+      else {
+        const nl = Object.assign({}, l); if (typeof L.flow === "boolean") nl.flow = L.flow; if (typeof L.compact === "boolean") nl.compact = L.compact;
+        if (!("flow" in L) && !("compact" in L)) nl.flow = true; // "fix the gap" with nothing specific: let sections flow
+        setCvLayout(j, nl, "Layout (chat)");
+        const n = await cvPageCount(j.cv);
+        reply = (r.reply ? r.reply + " " : "") + "Done" + describeLayout(cleanLayout(nl)) + ". The CV is now " + n + " page" + (n > 1 ? "s" : "") + "; the words are unchanged.";
+      }
+      edit = "layout";
+    } else if (action === "edit_cv" || action === "edit_letter") {
+      const kind = action === "edit_cv" ? "cv" : "letter";
+      const before = (scoreOf(j, kind) || {}).score;
+      const instruction = String(r.instruction || q);
+      if (kind === "cv") {
+        const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, postingWithDocs(j, 30000), instruction), { signal: ctl.signal, modelTier: "default" });
+        S.ui.prevDoc = { kind, data: clone(j.cv), score: before };
+        const keep = j.cv.layout; j.cv = mergeCV(j.cv, res); if (keep) j.cv.layout = keep;
+      } else {
+        const nl = await reviseLetter(j, instruction, ctl.signal);
+        S.ui.prevDoc = { kind, data: clone(j.letter), score: before }; j.letter = nl;
+      }
+      logScore(j, kind, before, "Chat: " + q.slice(0, 60)); saveJob(j);
+      const after = (scoreOf(j, kind) || {}).score;
+      let tail = "";
+      if (kind === "cv") { try { const n = await cvPageCount(j.cv); tail = ", " + n + " page" + (n > 1 ? "s" : ""); } catch (e) {} }
+      reply = (r.reply || "Done.") + " The " + (kind === "cv" ? "CV" : "cover letter") + " is updated (ATS " + before + " → " + after + tail + "). Read it through; Undo is below and in the " + (kind === "cv" ? "CV" : "Cover letter") + " tab.";
+      edit = kind;
+    }
+  } catch (e) { const m = claudeErr(e); if (m) reply = m; }
+  if (reply == null) { C.pop(); S.ui.chatDraft = q; S.ui.busy = null; return normal(); } // it was a question after all
+  C.push({ role: "assistant", content: reply, at: Date.now(), edit: edit || undefined });
+  saveJob(j); S.ui.busy = null; renderView();
+  setTimeout(() => { const i = $("#chat-in"); if (i) i.focus(); }, 0);
+}
+function jobChatTurns(j, q) {
+  const C = j.chat;
+  const ctx = withKB(renderPrompt("chat.application", {
+    truth: TRUTH, notes: candidateNotes(), role: j.role || "", company: j.company || "", location: j.location || "", status: j.status || "saved",
+    posting: postingWithDocs(j, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
+    has_fit: !!j.fit, fit_summary: j.fit ? j.fit.summary : "", fit_gaps: j.fit ? j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "",
+    replies: (j.replies || []).length ? j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""
+  }), q, 6);
+  return chatTurns(ctx, C.filter(m => !m.edit));
+}
 const chatTurns = (ctx, msgs) => [{ role: "user", content: ctx }, { role: "assistant", content: "Understood. Ask me anything." }].concat(msgs.slice(-24).map(m => ({ role: m.role, content: m.content })));
 function jobChatTab(main, j) {
   const C = j.chat || (j.chat = []);
   main.append(h("div", { class: "panel chat-panel" },
-    h("div", { class: "chat-head" }, h("span", { class: "muted small", text: "Ask about this job, your fit, the CV, the cover letter, interview prep or replies. Claude uses this application and your project notes." }),
+    h("div", { class: "chat-head" }, h("span", { class: "muted small", text: "Ask about this job, your fit, interview prep or replies — or tell Claude what to change in the CV, its page layout or the cover letter, and it does it (with Undo)." }),
       C.length ? h("button", { class: "btn small", onclick: () => { if (S.ui.confirm !== "clearchat") { S.ui.confirm = "clearchat"; renderView(); return; } j.chat = []; S.ui.confirm = null; saveJob(j); renderView(); } }, S.ui.confirm === "clearchat" ? "Confirm clear" : "Clear chat") : null),
-    chatUI(C, "chat:" + j.id, () => runChat(C, "chat:" + j.id, q => {
-      const ctx = withKB(renderPrompt("chat.application", {
-        truth: TRUTH, notes: candidateNotes(), role: j.role || "", company: j.company || "", location: j.location || "", status: j.status || "saved",
-        posting: postingWithDocs(j, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
-        has_fit: !!j.fit, fit_summary: j.fit ? j.fit.summary : "", fit_gaps: j.fit ? j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "",
-        replies: (j.replies || []).length ? j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""
-      }), q, 6);
-      return chatTurns(ctx, C);
-    }, () => saveJob(j)), "No messages yet. Try: “What will they ask me in the interview?” or “Is the salary likely to fit my level?”", "Ask about this application…")));
+    chatUI(C, "chat:" + j.id, () => jobChatSend(j), "No messages yet. Ask “What will they ask me in the interview?”, or tell Claude what to change: “page 2 has a big empty gap, fix it”, “fit the CV on 2 pages”, “make the summary shorter”.", "Ask about this application, or tell Claude what to change in the CV or letter…")));
 }
 function viewHistory(main) {
   const M = S.history.messages;
@@ -3271,6 +3423,7 @@ async function suggestImprovements(j, kind) {
       posting: postingWithDocs(j, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
     });
     const r = await AIService.json("improve.suggest", withKB(prompt, (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
+    if (S.ui.suggSel) S.ui.suggSel[kind + ":" + j.id] = [];
     j[improveKey(kind)] = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
     saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
@@ -3295,8 +3448,56 @@ async function applyImprovement(j, kind, instruction, key, label) {
     logScore(j, kind, before, label); saveJob(j);
     const after = (scoreOf(j, kind) || {}).score;
     toast(`${kindName(kind)[0].toUpperCase() + kindName(kind).slice(1)} ATS score ${before} → ${after}.`);
+    S.ui.busy = null; renderView();
+    return true;
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
+  return false;
+}
+
+// F-ATS-MULTI: apply several suggestions in one revision. Applied suggestions stay in the list, marked, so it is
+// clear what has been done; they can't be applied twice.
+const suggSel = (j, kind) => { const m = S.ui.suggSel || (S.ui.suggSel = {}); const k = kind + ":" + j.id; return m[k] || (m[k] = []); };
+function markApplied(j, kind, idx) {
+  const I = j[improveKey(kind)]; if (!I) return;
+  idx.forEach(i => { if (I.suggestions[i]) { I.suggestions[i].applied = true; I.suggestions[i].appliedAt = Date.now(); } });
+  S.ui.suggSel[kind + ":" + j.id] = [];
+  S.ui.lastApplied = { jobId: j.id, kind, idx: idx.slice() }; // Undo un-marks them
+  saveJob(j);
+}
+async function applySuggestions(j, kind, idx) {
+  const I = j[improveKey(kind)]; if (!I || !idx.length) return;
+  const list = idx.map(i => I.suggestions[i]).filter(Boolean);
+  const instruction = list.length === 1 ? list[0].title + ": " + list[0].detail
+    : "Make all of these changes together, in one revision:\n" + list.map((s, n) => (n + 1) + ". " + s.title + ": " + s.detail).join("\n");
+  const key = list.length === 1 ? "one:" + kind + ":" + j.id + ":" + idx[0] : "multi:" + kind + ":" + j.id;
+  const ok = await applyImprovement(j, kind, instruction, key, list.length === 1 ? list[0].title : "Applied " + list.length + " suggestions");
+  if (ok) { markApplied(j, kind, idx); renderView(); }
+}
+function suggestionsBlock(j, kind, I) {
+  const sel = suggSel(j, kind);
+  const pending = I.suggestions.map((s, i) => i).filter(i => !I.suggestions[i].applied);
+  const nApplied = I.suggestions.length - pending.length;
+  const open = !(S.ui.suggClosed || {})[kind];
+  const busyMulti = isBusy("multi:" + kind + ":" + j.id);
+  const allOn = pending.length > 0 && pending.every(i => sel.includes(i));
+  const toggle = (i, on) => { const k = sel.indexOf(i); if (on && k < 0) sel.push(i); if (!on && k >= 0) sel.splice(k, 1); renderView(); };
+  return h("details", { class: "sugg-box", open, ontoggle: e => { (S.ui.suggClosed || (S.ui.suggClosed = {}))[kind] = !e.target.open; } },
+    h("summary", null, h("strong", { text: "Suggestions" }), h("span", { class: "muted small", text: " · " + I.suggestions.length + (nApplied ? " · " + nApplied + " applied" : "") })),
+    pending.length ? h("div", { class: "sugg-bar" },
+      h("label", { class: "check small" }, h("input", { type: "checkbox", checked: allOn, disabled: !!S.ui.busy, "aria-label": "Select all suggestions",
+        onchange: e => { sel.length = 0; if (e.target.checked) pending.forEach(i => sel.push(i)); renderView(); } }), " Select all"),
+      busyMulti ? [h("span", { class: "thinking", text: "Applying " + sel.length + " suggestions…" }), stopBtn()]
+        : h("button", { class: "btn small primary", disabled: !sel.length || !!S.ui.busy || !AI.ready(), onclick: () => applySuggestions(j, kind, sel.slice().sort((a, b) => a - b)) },
+          "Apply selected" + (sel.length ? " (" + sel.length + ")" : ""))) : h("p", { class: "muted small", style: "margin:6px 0 0", text: "All suggestions applied. Use Refresh suggestions for new ones." }),
+    h("div", { class: "sugg-list" }, I.suggestions.map((sg, i) => h("div", { class: "sugg" + (sg.applied ? " applied" : sel.includes(i) ? " selected" : "") },
+      sg.applied ? h("span", { class: "sugg-done", "aria-label": "Applied", text: "✓" })
+        : h("input", { type: "checkbox", class: "sugg-check", checked: sel.includes(i), disabled: !!S.ui.busy, "aria-label": "Select suggestion " + (i + 1) + ": " + sg.title, onchange: e => toggle(i, e.target.checked) }),
+      h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null,
+        sg.applied ? h("div", { class: "small applied-note", text: "Applied " + new Date(sg.appliedAt || Date.now()).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : null),
+      sg.applied ? h("span", { class: "store-tag", text: "Applied" })
+        : isBusy("one:" + kind + ":" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" })
+          : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applySuggestions(j, kind, [i]) }, "Apply")))));
 }
 function scoreHistory(j, kind) {
   const L = (j.scoreLog || []).filter(x => x.kind === kind);
@@ -3346,10 +3547,7 @@ function improvePanel(j, kind) {
       I ? [
         I.canAdd.length ? h("div", null, h("div", { class: "mini-h", text: "Can be added truthfully" }), h("div", { class: "chips" }, I.canAdd.map(k => h("span", { class: "chip ok", text: k })))) : null,
         I.cannotAdd.length ? h("div", null, h("div", { class: "mini-h", text: "No evidence — left out on purpose" }), h("div", { class: "chips" }, I.cannotAdd.map(k => h("span", { class: "chip miss", text: k })))) : null,
-        h("div", { class: "sugg-list" }, I.suggestions.map((sg, i) => h("div", { class: "sugg" },
-          h("div", { class: "sugg-n", text: String(i + 1) }),
-          h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null),
-          isBusy("one:" + kind + ":" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" }) : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applyImprovement(j, kind, sg.title + ": " + sg.detail, "one:" + kind + ":" + j.id + ":" + i, sg.title) }, "Apply"))))] : null) : null);
+        suggestionsBlock(j, kind, I)] : null) : null);
 }
 function undoDoc(j, kind) {
   const p = S.ui.prevDoc; if (!p || p.kind !== kind) return;
@@ -3357,6 +3555,8 @@ function undoDoc(j, kind) {
   const cur = kind === "cv" ? j.cv : j.letter;
   if (kind === "cv") j.cv = p.data; else j.letter = p.data;
   S.ui.prevDoc = { kind, data: cur, score: before };
+  const la = S.ui.lastApplied, I = j[improveKey(kind)];
+  if (la && la.jobId === j.id && la.kind === kind && I) { la.idx.forEach(i => { if (I.suggestions[i]) { delete I.suggestions[i].applied; delete I.suggestions[i].appliedAt; } }); S.ui.lastApplied = null; }
   logScore(j, kind, before, "Undo"); saveJob(j); renderView();
 }
 
@@ -3604,6 +3804,100 @@ function employerDocsPanel(target, onChange, opts) {
           h("button", { class: "btn small ghost", disabled: !!opts.disabled, "aria-label": "Remove " + d.name,
             onclick: () => { if (d.asPosting && opts.posting) setDocAsPosting(target, d, false, opts.posting); target.docs = docs.filter(x => x.id !== d.id); onChange(); } }, "Remove")));
     })) : null);
+}
+// ---------- CV page layout (F-CV-LAYOUT) ----------
+// The PDF design moves a whole block (an experience entry, the skills table) to the next page when it does not fit,
+// which can leave a big empty space at the bottom of a page and push the CV onto an extra page. Two layout options
+// fix that without touching the words, stored on the CV itself (cv.layout) so preview and every export agree:
+//   flow    - sections and entries may continue on the next page
+//   compact - tighter top and bottom margins on continuation pages
+// "Fit to N pages" tries the options from the smallest change upwards and keeps the first that fits; if even the
+// tightest layout is too long, it says so and offers to shorten the content with Claude.
+
+const LAYOUT_TRIES = [{}, { flow: true }, { flow: true, compact: true }];
+const layoutOf = cv => (cv && cv.layout) || {};
+const cleanLayout = l => { const o = {}; if (l && l.flow) o.flow = true; if (l && l.compact) o.compact = true; return o; };
+
+async function cvPageCount(cv) {
+  await loadScript(LIBS.jspdf);
+  return DESK.cvPages(window.jspdf.jsPDF, cv);
+}
+
+// The smallest layout change that fits the CV on `pages` pages (or the tightest one, with fits = false).
+async function planFit(cv, pages) {
+  let last = null;
+  for (const t of LAYOUT_TRIES) {
+    const n = await cvPageCount(Object.assign({}, cv, { layout: t }));
+    last = { layout: t, pages: n, fits: n <= pages };
+    if (last.fits) return last;
+  }
+  return last;
+}
+
+function setCvLayout(j, layout, label) {
+  const before = (scoreOf(j, "cv") || {}).score;
+  S.ui.prevDoc = { kind: "cv", data: clone(j.cv), score: before };
+  const l = cleanLayout(layout);
+  if (Object.keys(l).length) j.cv.layout = l; else delete j.cv.layout;
+  logScore(j, "cv", before, label || "Layout");
+  saveJob(j);
+}
+
+// Fit the CV on `pages` pages. Returns a sentence describing what happened (also used as the chat reply).
+async function fitCvToPages(j, pages, opts) {
+  opts = opts || {};
+  const before = await cvPageCount(j.cv);
+  const plan = await planFit(j.cv, pages);
+  if (plan.fits) {
+    const same = JSON.stringify(cleanLayout(plan.layout)) === JSON.stringify(cleanLayout(layoutOf(j.cv)));
+    if (!same) setCvLayout(j, plan.layout, "Fit to " + pages + " page" + (pages > 1 ? "s" : ""));
+    return before <= pages && same ? "The CV already fits on " + pages + " page" + (pages > 1 ? "s" : "") + "."
+      : "Done: the CV now fits on " + plan.pages + " page" + (plan.pages > 1 ? "s" : "") + " (was " + before + ")" + describeLayout(plan.layout) + ". The words are unchanged.";
+  }
+  setCvLayout(j, plan.layout, "Tighter layout");
+  if (opts.shorten && AI.ready()) {
+    const instr = "Shorten the CV so it fits on " + pages + " A4 page" + (pages > 1 ? "s" : "") + " (it is " + plan.pages + " now with the tightest layout): tighten the summary, merge or remove the least relevant bullets for this posting, and keep every fact true. Do not remove the most relevant experience or the skills this posting asks for.";
+    const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, postingWithDocs(j, 30000), instr), { signal: opts.signal });
+    const keepLayout = clone(j.cv.layout);
+    j.cv = mergeCV(j.cv, res); if (keepLayout) j.cv.layout = keepLayout;
+    saveJob(j);
+    const after = await cvPageCount(j.cv);
+    return "The tightest layout still gave " + plan.pages + " pages, so I shortened the content: the CV is now " + after + " page" + (after > 1 ? "s" : "") + ". Check the changes in the CV tab (Undo is there).";
+  }
+  return "Even with the tightest layout the CV is " + plan.pages + " pages. Shorten the content to reach " + pages + ": ask in Chat (for example “shorten the CV to " + pages + " pages”) or use Revise.";
+}
+function describeLayout(l) {
+  const p = [];
+  if (l.flow) p.push("sections now continue on the next page instead of leaving gaps");
+  if (l.compact) p.push("tighter page margins");
+  return p.length ? ": " + p.join(" and ") : "";
+}
+
+// Panel in the CV tab: page count, the two options, and Fit to N pages.
+function layoutPanel(j) {
+  const l = layoutOf(j.cv), open = S.ui.layoutOpen;
+  const busy = isBusy("fit:" + j.id);
+  const target = S.ui.fitPages || 2;
+  const toggle = (key, on) => { const nl = Object.assign({}, l); nl[key] = on; setCvLayout(j, nl, on ? "Layout: " + key : "Layout: " + key + " off"); renderView(); };
+  const runFit = async () => {
+    const ctl = new AbortController(); S.ui.busy = { key: "fit:" + j.id, ctl }; renderView();
+    try { toast(await fitCvToPages(j, target, { shorten: false })); } catch (e) { const m = claudeErr(e); if (m) toast(m); }
+    S.ui.busy = null; renderView();
+  };
+  return h("details", { class: "panel layout-panel", open: !!open, ontoggle: e => { S.ui.layoutOpen = e.target.open; } },
+    h("summary", null, h("strong", { text: "Page layout" }), h("span", { class: "muted small", id: "cv-pages", text: S.ui.pageCount ? " · " + S.ui.pageCount + " page" + (S.ui.pageCount > 1 ? "s" : "") : "" }),
+      l.flow || l.compact ? h("span", { class: "store-tag", text: [l.flow ? "no gaps" : "", l.compact ? "tight margins" : ""].filter(Boolean).join(" · ") }) : null),
+    h("div", { class: "stack", style: "gap:8px;margin-top:10px" },
+      h("label", { class: "check small" }, h("input", { type: "checkbox", checked: !!l.flow, onchange: e => toggle("flow", e.target.checked) }),
+        " Let sections continue on the next page (removes big empty gaps at the bottom of a page)"),
+      h("label", { class: "check small" }, h("input", { type: "checkbox", checked: !!l.compact, onchange: e => toggle("compact", e.target.checked) }),
+        " Tighter top and bottom margins"),
+      h("div", { class: "actions" },
+        h("span", { class: "small", text: "Fit to" }),
+        h("select", { "aria-label": "Pages", onchange: e => { S.ui.fitPages = +e.target.value; } }, [1, 2, 3].map(n => { const o = h("option", { value: String(n), text: n + " page" + (n > 1 ? "s" : "") }); if (n === target) o.selected = true; return o; })),
+        busy ? h("span", { class: "thinking", text: "Fitting…" }) : h("button", { class: "btn small", onclick: runFit }, "Fit"),
+        S.ui.prevDoc && S.ui.prevDoc.kind === "cv" && !S.ui.busy ? h("button", { class: "btn small", onclick: () => undoDoc(j, "cv") }, ibtn("undo", "Undo")) : null),
+      h("p", { class: "muted small", style: "margin:0", text: "Layout changes don’t change any words. You can also ask in Chat, for example “page 2 has a big gap, fix it” or “fit the CV on 2 pages”." })));
 }
 // =====================================================================
 // Themes (app colours only — CV and letter PDFs keep their own design)

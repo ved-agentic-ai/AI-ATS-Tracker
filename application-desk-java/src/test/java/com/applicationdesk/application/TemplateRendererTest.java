@@ -52,7 +52,7 @@ class TemplateRendererTest {
     void registryIsComplete() {
         PromptRegistry reg = TestResources.prompts();
         var contracts = TestResources.contracts();
-        assertEquals(21, reg.all().size(), "15 product prompts + 2 advanced-RAG prompts + 4 RAGAS judge prompts");
+        assertEquals(22, reg.all().size(), "16 product prompts (incl. chat.route) + 2 advanced-RAG prompts + 4 RAGAS judge prompts");
         reg.all().forEach(t -> {
             assertTrue(t.version() > 0, t.id());
             if (t.expectsJson()) {

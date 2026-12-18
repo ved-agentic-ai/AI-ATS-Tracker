@@ -13,6 +13,7 @@ async function suggestImprovements(j, kind) {
       posting: postingWithDocs(j, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
     });
     const r = await AIService.json("improve.suggest", withKB(prompt, (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
+    if (S.ui.suggSel) S.ui.suggSel[kind + ":" + j.id] = [];
     j[improveKey(kind)] = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
     saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
@@ -37,8 +38,56 @@ async function applyImprovement(j, kind, instruction, key, label) {
     logScore(j, kind, before, label); saveJob(j);
     const after = (scoreOf(j, kind) || {}).score;
     toast(`${kindName(kind)[0].toUpperCase() + kindName(kind).slice(1)} ATS score ${before} → ${after}.`);
+    S.ui.busy = null; renderView();
+    return true;
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
+  return false;
+}
+
+// F-ATS-MULTI: apply several suggestions in one revision. Applied suggestions stay in the list, marked, so it is
+// clear what has been done; they can't be applied twice.
+const suggSel = (j, kind) => { const m = S.ui.suggSel || (S.ui.suggSel = {}); const k = kind + ":" + j.id; return m[k] || (m[k] = []); };
+function markApplied(j, kind, idx) {
+  const I = j[improveKey(kind)]; if (!I) return;
+  idx.forEach(i => { if (I.suggestions[i]) { I.suggestions[i].applied = true; I.suggestions[i].appliedAt = Date.now(); } });
+  S.ui.suggSel[kind + ":" + j.id] = [];
+  S.ui.lastApplied = { jobId: j.id, kind, idx: idx.slice() }; // Undo un-marks them
+  saveJob(j);
+}
+async function applySuggestions(j, kind, idx) {
+  const I = j[improveKey(kind)]; if (!I || !idx.length) return;
+  const list = idx.map(i => I.suggestions[i]).filter(Boolean);
+  const instruction = list.length === 1 ? list[0].title + ": " + list[0].detail
+    : "Make all of these changes together, in one revision:\n" + list.map((s, n) => (n + 1) + ". " + s.title + ": " + s.detail).join("\n");
+  const key = list.length === 1 ? "one:" + kind + ":" + j.id + ":" + idx[0] : "multi:" + kind + ":" + j.id;
+  const ok = await applyImprovement(j, kind, instruction, key, list.length === 1 ? list[0].title : "Applied " + list.length + " suggestions");
+  if (ok) { markApplied(j, kind, idx); renderView(); }
+}
+function suggestionsBlock(j, kind, I) {
+  const sel = suggSel(j, kind);
+  const pending = I.suggestions.map((s, i) => i).filter(i => !I.suggestions[i].applied);
+  const nApplied = I.suggestions.length - pending.length;
+  const open = !(S.ui.suggClosed || {})[kind];
+  const busyMulti = isBusy("multi:" + kind + ":" + j.id);
+  const allOn = pending.length > 0 && pending.every(i => sel.includes(i));
+  const toggle = (i, on) => { const k = sel.indexOf(i); if (on && k < 0) sel.push(i); if (!on && k >= 0) sel.splice(k, 1); renderView(); };
+  return h("details", { class: "sugg-box", open, ontoggle: e => { (S.ui.suggClosed || (S.ui.suggClosed = {}))[kind] = !e.target.open; } },
+    h("summary", null, h("strong", { text: "Suggestions" }), h("span", { class: "muted small", text: " · " + I.suggestions.length + (nApplied ? " · " + nApplied + " applied" : "") })),
+    pending.length ? h("div", { class: "sugg-bar" },
+      h("label", { class: "check small" }, h("input", { type: "checkbox", checked: allOn, disabled: !!S.ui.busy, "aria-label": "Select all suggestions",
+        onchange: e => { sel.length = 0; if (e.target.checked) pending.forEach(i => sel.push(i)); renderView(); } }), " Select all"),
+      busyMulti ? [h("span", { class: "thinking", text: "Applying " + sel.length + " suggestions…" }), stopBtn()]
+        : h("button", { class: "btn small primary", disabled: !sel.length || !!S.ui.busy || !AI.ready(), onclick: () => applySuggestions(j, kind, sel.slice().sort((a, b) => a - b)) },
+          "Apply selected" + (sel.length ? " (" + sel.length + ")" : ""))) : h("p", { class: "muted small", style: "margin:6px 0 0", text: "All suggestions applied. Use Refresh suggestions for new ones." }),
+    h("div", { class: "sugg-list" }, I.suggestions.map((sg, i) => h("div", { class: "sugg" + (sg.applied ? " applied" : sel.includes(i) ? " selected" : "") },
+      sg.applied ? h("span", { class: "sugg-done", "aria-label": "Applied", text: "✓" })
+        : h("input", { type: "checkbox", class: "sugg-check", checked: sel.includes(i), disabled: !!S.ui.busy, "aria-label": "Select suggestion " + (i + 1) + ": " + sg.title, onchange: e => toggle(i, e.target.checked) }),
+      h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null,
+        sg.applied ? h("div", { class: "small applied-note", text: "Applied " + new Date(sg.appliedAt || Date.now()).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : null),
+      sg.applied ? h("span", { class: "store-tag", text: "Applied" })
+        : isBusy("one:" + kind + ":" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" })
+          : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applySuggestions(j, kind, [i]) }, "Apply")))));
 }
 function scoreHistory(j, kind) {
   const L = (j.scoreLog || []).filter(x => x.kind === kind);
@@ -88,10 +137,7 @@ function improvePanel(j, kind) {
       I ? [
         I.canAdd.length ? h("div", null, h("div", { class: "mini-h", text: "Can be added truthfully" }), h("div", { class: "chips" }, I.canAdd.map(k => h("span", { class: "chip ok", text: k })))) : null,
         I.cannotAdd.length ? h("div", null, h("div", { class: "mini-h", text: "No evidence — left out on purpose" }), h("div", { class: "chips" }, I.cannotAdd.map(k => h("span", { class: "chip miss", text: k })))) : null,
-        h("div", { class: "sugg-list" }, I.suggestions.map((sg, i) => h("div", { class: "sugg" },
-          h("div", { class: "sugg-n", text: String(i + 1) }),
-          h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null),
-          isBusy("one:" + kind + ":" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" }) : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applyImprovement(j, kind, sg.title + ": " + sg.detail, "one:" + kind + ":" + j.id + ":" + i, sg.title) }, "Apply"))))] : null) : null);
+        suggestionsBlock(j, kind, I)] : null) : null);
 }
 function undoDoc(j, kind) {
   const p = S.ui.prevDoc; if (!p || p.kind !== kind) return;
@@ -99,6 +145,8 @@ function undoDoc(j, kind) {
   const cur = kind === "cv" ? j.cv : j.letter;
   if (kind === "cv") j.cv = p.data; else j.letter = p.data;
   S.ui.prevDoc = { kind, data: cur, score: before };
+  const la = S.ui.lastApplied, I = j[improveKey(kind)];
+  if (la && la.jobId === j.id && la.kind === kind && I) { la.idx.forEach(i => { if (I.suggestions[i]) { delete I.suggestions[i].applied; delete I.suggestions[i].appliedAt; } }); S.ui.lastApplied = null; }
   logScore(j, kind, before, "Undo"); saveJob(j); renderView();
 }
 
