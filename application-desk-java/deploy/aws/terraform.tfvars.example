@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. No secrets belong in this file.
+region                = "eu-north-1"
+environment           = "prod"
+app_domain            = "desk.example.com"
+certificate_arn       = "arn:aws:acm:eu-north-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+route53_zone_id       = ""                      # optional
+cognito_domain_prefix = "appdesk-example"       # must be globally unique
+github_repository     = "ved-agentic-ai/AI-ATS-Tracker"
+alarm_email           = "alerts@example.com"
+ai_provider           = "anthropic"

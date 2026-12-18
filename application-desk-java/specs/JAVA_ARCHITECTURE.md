@@ -57,7 +57,8 @@ flowchart LR
 ```
 com.applicationdesk
 ├── domain
-│   ├── model        Cv, CoverLetter, JobApplication (aggregate root), FitAssessment, Message, ChatTurn, ScoreEntry, ProjectNote, CandidateProfile
+│   ├── model        Cv, CoverLetter, JobApplication (aggregate root), FitAssessment, Message, ChatTurn, ScoreEntry, ProjectNote, CandidateProfile,
+│   │                UserDocument
 │   ├── ats          AtsEngine, AtsResult, JobKeywords             (DOMAIN_RULES §1)
 │   ├── cv           CvMerger, TailoringChanges, TruthChecker, LetterFactory   (§2, §5)
 │   ├── fit          FitNormalizer                                 (§6)
@@ -66,22 +67,25 @@ com.applicationdesk
 ├── application
 │   ├── port.in      use-case interfaces + NotFoundException
 │   ├── port.out     LanguageModel, JobApplicationRepository, CandidateProfileRepository, ProjectNoteRepository,
-│   │                HistoryChatRepository, AiTraceRepository, CurrentUser, IdGenerator
+│   │                HistoryChatRepository, AiTraceRepository, CurrentUser, IdGenerator, UserDocumentRepository
 │   ├── prompt       PromptTemplate, PromptTemplateParser, TemplateRenderer, PromptRegistry, PromptFactory, PromptIds
 │   ├── rag          Chunk, chunkers, Retriever + Bm25Retriever, DenseRetriever, HybridRetriever, RankFusion, Reranker
 │   │                (Lexical, Llm), RerankingRetriever, MmrRetriever, MultiQueryRetriever, LlmQueryRewriter, CachedEmbedder,
 │   │                RetrievalSettings, RetrieverFactory, KnowledgeBase
 │   ├── evaluation   RagGoldenSet, RetrievalMetrics, RetrievalEvaluator, RagasEvaluator, RagEvaluationService
+│   ├── export       PdfDocument, PdfFont, HelveticaMetrics, WinAnsi, TextWrap, DeskPdfRenderer, DocumentBlocks,
+│   │                TextExporter, DocxExporter, OdtExporter, Zip, DocumentExporter, ExportFormat
 │   ├── ai           AiGateway, AiException, AiErrorCode, LooseJsonParser, OutputContractValidator, AiCallTrace
 │   └── service      GenerationService, ApplicationService, FitService, ImproveService, RepliesService, ChatService,
-│                    ProfileService, KnowledgeBaseService
+│                    ProfileService, KnowledgeBaseService, ExportService, UserDocumentService, RelayCompletionService
 ├── adapter
-│   ├── in.web       controllers, request/response records, ApiExceptionHandler
+│   ├── in.web       controllers (incl. WebAppController for /, DocumentController, SessionController), records,
+│   │                Downloads, ApiExceptionHandler
 │   ├── out.embedding  HashingEmbeddingModel, OpenAiCompatibleEmbeddingModel, InMemoryEmbeddingCache
 │   ├── out.llm      RoutingLanguageModel, ModelConnectionService, AnthropicMessagesModel, OpenAiCompatibleModel,
 │   │                ClaudeCodeCliModel, DemoModel, NoModel
 │   └── out.persistence  entities, Spring Data repositories, persistence adapters, JsonCodec
-└── config           CoreConfig, AiConfig, RagConfig, AppProperties, LocalCurrentUser
+└── config           CoreConfig, AiConfig, RagConfig, SecurityConfig, AppProperties, LocalCurrentUser, CognitoCurrentUser
 ```
 
 ## 4. Flow: generate an application (F-GEN-01)
@@ -164,6 +168,7 @@ flowchart TD
 | `project_note` | knowledge-base entries (JSON or text) | `use_in_retrieval` switch |
 | `history_chat` | "Ask your history" conversation | one row per owner |
 | `chunk_embedding` | cached vectors by (model, content hash), base64 float32 | Phase 2; remote embedding models only |
+| `user_document` | the browser app's own documents when the service serves it (owner, id, JSON) | Phase 3; PK (owner_id, doc_id) |
 | `ai_call_trace` | every model call: prompt id@version, model, duration, sizes, outcome, contract issues | no prompt text (privacy) |
 
 Why JSON columns for nested values: the documents are always read and written whole, their shape evolves with the prompts, and the browser app stores the same documents; relational columns are kept for what is filtered or sorted (owner, status, dates, company). See ADR-J006.
@@ -200,7 +205,10 @@ All errors are RFC 9457 problem details. Model failures carry a `code`:
 | Prompt injection hygiene | User text is inserted literally (no template re-scan); unconfirmed project facts are never indexed; models can only rewrite CV bullets by index (`CvMerger`). |
 | Input limits | Bean validation sizes on every request body; prompt truncation per contract. |
 | Local CLI | Claude Code runs in an empty temp directory with a timeout and output cap. |
-| Phase 3 | Spring Security resource server with Amazon Cognito JWTs (replaces `LocalCurrentUser`), AWS WAF on the load balancer. |
+| Authentication | `app.security.mode`: `local` (no sign-in; compose binds to 127.0.0.1) or `cognito` (OIDC login through the Cognito hosted UI for browsers, Bearer JWT for API clients; owner id = token `sub`). See §14. |
+| CSRF | `cognito` mode: token in a readable `XSRF-TOKEN` cookie, echoed by `service-bridge.js` and the console as `X-XSRF-TOKEN`; requests with a Bearer token are exempt (browsers never send those on their own). |
+| Model relay abuse | `/api/ai/complete` accepts only user/assistant turns, ≤ 60 turns, ≤ 400,000 characters, a well-formed prompt id; signed-in users only in the cloud; WAF rate limit per IP. |
+| Edge | AWS WAF (AWS managed common + known-bad-inputs rules, rate limit), TLS 1.2+ at the ALB, tasks and database in private subnets, RDS TLS only. |
 
 ## 10. SOLID in this codebase
 
@@ -246,25 +254,101 @@ flowchart TB
 
 | Suite | Count | Runs where |
 |---|---|---|
-| Domain, application, parity, RAG strategies, retrieval benchmark, RAGAS, Claude Code adapter | 57 | plain JUnit, no Spring (verified while building) |
-| Anthropic adapter, ArchUnit, API flow | 8 | `mvn verify` (needs Maven Central) |
+| Domain, application, parity, RAG strategies, retrieval benchmark, RAGAS, exports, browser-bridge services, Claude Code adapter | 64 | plain JUnit, no Spring (verified while building) |
+| Anthropic adapter, ArchUnit, API flow (incl. `/`, documents, relay) | 9 | `mvn verify` (needs Maven Central) |
+| Browser e2e for the service bridge | 2 | `ApplicationDesk/tests/e2e/test_service_bridge.py` |
 
-## 13. AWS target architecture (Phase 3)
+## 13. Phase 3: one UI, two back ends
+
+The service serves the **same built `index.html`** that runs as a Claude artifact or on Vercel. It adds one tag,
+`<meta name="appdesk-server">`, and `service-bridge.js` (the first file of the app bundle) then provides the three
+capabilities the app already asks its host for. Nothing else in the app knows which host it is on (ADR-J011).
+
+| App asks for | In claude.ai | Served by the service |
+|---|---|---|
+| `db` (documents) | artifact database | `GET/PUT/DELETE /api/documents` → `user_document` (PostgreSQL / RDS) |
+| `user` (owner id) | Claude account | `GET /api/me` → local user or Cognito `sub` |
+| `sample` (model) | your Claude account | `POST /api/ai/complete` → connected model (Claude Code login, server key) via `AiGateway` |
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser (index.html)
+  participant BR as service-bridge.js
+  participant S as Spring service
+  participant M as Model (Claude Code / API)
+  B->>S: GET /
+  S-->>B: index.html + meta appdesk-server
+  BR->>S: GET /api/ai/status
+  alt nothing connected and Claude Code installed
+    BR->>S: GET /api/ai/detect
+    BR->>B: "Claude Code was found on this computer. Connect?"
+    B->>BR: Connect
+    BR->>S: POST /api/ai/connect {CLAUDE_CODE}
+  end
+  B->>BR: db.collection().get()
+  BR->>S: GET /api/documents
+  S-->>B: documents (owner from CurrentUser)
+  B->>BR: sample.json(prompt) — AIService set promptId
+  BR->>S: POST /api/ai/complete {promptId, json, input}
+  S->>M: complete()
+  M-->>S: answer
+  S-->>B: {text, json, prompt: id@version, contractIssues} (traced)
+```
+
+### Exports (F-EXP-01)
+
+`DeskPdfRenderer` is a line-by-line port of the browser's `desk-pdf.js` onto a small PDF 1.4 writer
+(`PdfDocument`) with the standard Helvetica fonts, so text widths, wrapping and page breaks match the browser output
+(widths taken from jsPDF's metrics). DOCX and ODT are written as zipped XML from the same `DocumentBlocks`. No PDF or
+Office library is needed, so the image stays small and there is no licence or CVE surface to track (ADR-J010).
+
+## 14. AWS deployment (Terraform, `deploy/aws`)
 
 ```mermaid
 flowchart LR
-  User((Candidate)) --> CF[Amazon CloudFront<br/>+ AWS WAF]
-  CF --> S3[(S3: browser app<br/>index.html)]
-  CF --> ALB[Application Load Balancer]
-  subgraph VPC
-    ALB --> ECS[ECS Fargate service<br/>application-desk container<br/>2+ tasks, multi-AZ]
-    ECS --> RDS[(Amazon RDS PostgreSQL<br/>Multi-AZ, pgvector in Phase 2)]
+  User((Candidate)) -->|HTTPS| WAF["AWS WAF<br/>managed rules + rate limit"]
+  WAF --> ALB["Application Load Balancer<br/>TLS 1.2+, HTTP→HTTPS"]
+  User -. sign-in .-> COG["Amazon Cognito<br/>hosted UI, MFA optional"]
+  subgraph VPC["VPC 10.40.0.0/16 · 2 AZs"]
+    subgraph Public
+      ALB
+      NAT[NAT gateway]
+    end
+    subgraph Private
+      ECS["ECS Fargate service<br/>2–6 tasks, autoscaling<br/>rollback on failed health"]
+      RDS[("RDS PostgreSQL 16<br/>Multi-AZ, encrypted, TLS only")]
+    end
   end
-  ECS --> SM[Secrets Manager<br/>DB + model keys]
-  ECS --> BR[Amazon Bedrock<br/>Claude + Titan embeddings]
-  ECS --> CW[CloudWatch<br/>logs, metrics, alarms]
-  User -. sign-in .-> COG[Amazon Cognito]
-  ALB -. JWT .-> COG
+  ALB --> ECS
+  ECS --> RDS
+  ECS -->|OIDC + JWKS| COG
+  ECS --> NAT --> LLM[Model provider API]
+  ECS -. secrets at start .-> SM["Secrets Manager<br/>DB password (RDS-managed),<br/>AI key, Cognito client secret"]
+  ECS --> CW["CloudWatch Logs + alarms → SNS e-mail"]
+  ECR[("ECR<br/>immutable tags, scan on push")] -. image .-> ECS
 ```
 
-Infrastructure as code (AWS CDK or Terraform), CI/CD with GitHub Actions (build → test → image to ECR → deploy to ECS with health-checked rolling update) are Phase 3 deliverables; the service is already prepared for them (stateless, container image, health probes, env-based config, structured logs, Flyway).
+Release pipeline (`.github/workflows/deploy.yml`), as swim lanes:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Dev as Developer
+  participant GH as GitHub Actions
+  participant AWS as AWS (OIDC role)
+  participant ECR as ECR
+  participant TF as Terraform
+  participant ECS as ECS
+  Dev->>GH: push tag v* (or run workflow)
+  GH->>GH: npm build:check, unit, evals · mvn verify
+  GH->>AWS: AssumeRoleWithWebIdentity (repo main / production env only)
+  GH->>ECR: docker build + push :<commit sha>
+  GH->>TF: plan -var image_tag=<sha> (reviewer approves "production")
+  TF->>ECS: new task definition, rolling deploy (min 100 %, max 200 %)
+  ECS-->>ECS: health checks fail? circuit breaker rolls back
+  GH->>ECS: wait services-stable
+  GH->>GH: smoke test: readiness UP, /api/me → 401 when signed out
+```
+
+Operations runbook, costs and first-time setup: [`deploy/aws/README.md`](../deploy/aws/README.md).

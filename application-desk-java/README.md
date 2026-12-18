@@ -16,9 +16,11 @@ cd application-desk-java
 mvn spring-boot:run
 ```
 
-Open <http://localhost:8080>. If the **Claude Code** CLI is installed and logged in on your computer, the page asks:
-*"Claude Code was found on this computer. Connect?"* Choose **Yes** to use your own Claude account (no API key).
-Otherwise enter an API key (Anthropic or any OpenAI-compatible provider), or pick the offline **Demo model**.
+Open <http://localhost:8080>: the **full Application Desk app** opens, now saving to the service's database and calling
+models through the service. If the **Claude Code** CLI is installed and logged in on your computer, the app asks:
+*"Claude Code was found on this computer. Connect?"* Choose **Connect** to use your own Claude account (no API key).
+Otherwise open the developer console at <http://localhost:8080/console.html> to add a server-side API key (Anthropic or
+any OpenAI-compatible provider) or pick the offline **Demo model**; a key kept in the browser (Settings) also still works.
 
 API documentation: <http://localhost:8080/swagger-ui.html>.
 
@@ -41,7 +43,9 @@ curl -X POST localhost:8080/api/applications -H 'Content-Type: application/json'
 | `CLAUDE_CODE_AUTO_CONNECT` | `ask` | `ask` (UI asks), `always`, `never` |
 | `CLAUDE_CODE_PATH`, `CLAUDE_CODE_MODEL` | `claude`, — | CLI location and optional model alias |
 | `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | in-memory H2 | PostgreSQL with profile `postgres` or `aws` |
-| `SPRING_PROFILES_ACTIVE` | — | `postgres` (local/self-hosted), `aws` (ECS + RDS) |
+| `SPRING_PROFILES_ACTIVE` | — | `postgres` (local/self-hosted), `aws` (ECS + RDS), `cognito` (sign-in, with `aws`) |
+| `APP_SECURITY_MODE` | `local` | `local` (no sign-in, keep it on localhost) or `cognito` |
+| `COGNITO_ISSUER_URI`, `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET`, `COGNITO_LOGOUT_URL` | — | Cognito mode (set by Terraform / Secrets Manager) |
 | `APP_TIME_ZONE` | `Europe/Stockholm` | Dates in prompts and history |
 | `RAG_MODE` | `hybrid` | `bm25` (same evidence as the browser app), `dense`, `hybrid` |
 | `RAG_RERANKER` | `none` | `none`, `lexical`, `llm` |
@@ -57,6 +61,11 @@ Keys entered in the UI stay in the server's memory only.
 docker compose -f application-desk-java/docker-compose.yml up --build
 ```
 
+## Deploy to AWS
+
+Terraform for ECS Fargate, RDS, Cognito, WAF, Secrets Manager and CloudWatch, plus a GitHub Actions pipeline:
+see [`deploy/aws/README.md`](deploy/aws/README.md).
+
 ## Build and test
 
 ```bash
@@ -70,7 +79,9 @@ mvn verify     # unit, parity, architecture, adapter and end-to-end API tests + 
 | `domain/*`, `application/*` | Business rules and use cases (in-memory ports, scripted model) |
 | `adapter/*` | Anthropic wire contract; Claude Code CLI adapter with a stand-in script |
 | `architecture/*` | Hexagonal dependency rule and framework-free core (ArchUnit) |
-| `api/*` | Whole user journey over HTTP with H2, Flyway and the demo model |
+| `export/*` | PDF / DOCX / ODT / TXT exports: structure, text and parity with the browser export |
+| `application/BrowserBridgeServicesTest` | Storage and model relay behind the browser app (isolation, limits, tracing) |
+| `api/*` | Whole user journey over HTTP with H2, Flyway and the demo model; the app at `/`, documents, `/me`, relay |
 
 ## Evaluate the RAG system
 
@@ -82,7 +93,8 @@ curl -X POST 'localhost:8080/api/evaluation/rag?limit=5' # RAGAS: faithfulness, 
 ## Documentation
 
 - [specs/README.md](specs/README.md): index
-- [specs/JAVA_ARCHITECTURE.md](specs/JAVA_ARCHITECTURE.md): architecture, flows, SOLID, design patterns, AWS target
+- [specs/JAVA_ARCHITECTURE.md](specs/JAVA_ARCHITECTURE.md): architecture, flows, SOLID, design patterns, one-UI bridge, AWS deployment
+- [deploy/aws/README.md](deploy/aws/README.md): first deployment, CI/CD, operations runbook, costs
 - [specs/RAG.md](specs/RAG.md): where and how RAG is used, advanced RAG, evaluation with RAGAS
 - [specs/API.md](specs/API.md), [specs/ROADMAP.md](specs/ROADMAP.md), [specs/adr](specs/adr/README.md)
 - Product requirements: [../ApplicationDesk/specs/SPEC.md](../ApplicationDesk/specs/SPEC.md)

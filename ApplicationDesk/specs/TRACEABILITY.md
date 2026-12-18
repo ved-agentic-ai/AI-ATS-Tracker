@@ -30,6 +30,8 @@ Requirement → where it is implemented → how it is verified. Update this tabl
 | F-DATA-02 Backup / restore | `ui/views/settings.js` | e2e backup download; schema `backup.schema.json` |
 | F-DATA-03 Download the app | `platform/app-source.js`, `ui/views/settings.js` | manual |
 | F-AI-01 Bring your own key | `ai/providers.js`, `ui/views/settings.js` (`connectPanel`) | e2e `test_self_hosted_openai_key_mode` |
+| F-STORE-01 Service storage | `platform/service-bridge.js`, `storage/store.js`; Java `DocumentController`, `UserDocumentService` | e2e `test_app_runs_on_the_service`; Java `BrowserBridgeServicesTest`, `ApiFlowTest.browserAppBridge` |
+| F-AI-03 Service model | `platform/service-bridge.js`, `ai/prompt-registry.js` (prompt id), `ui/views/settings.js`; Java `AiController#complete`, `RelayCompletionService`, `AiGateway#relay` | e2e `test_app_runs_on_the_service`, `test_without_the_marker_the_bridge_stays_off`; Java `BrowserBridgeServicesTest` |
 | F-AI-02 AI activity | `ai/prompt-registry.js` (`AIService`, `AI_TRACE`), `ui/views/settings.js` | unit `registry.test` |
 | F-THEME-01 Themes | `ui/themes.js`, `styles/themes-and-components.css` | e2e `test_themes_switch_and_persist` |
 | NFR-REL-01 No script errors | all | every e2e test asserts no page errors |
