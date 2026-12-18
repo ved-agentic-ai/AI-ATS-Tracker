@@ -1,0 +1,8 @@
+# Local or self-hosted PostgreSQL (docker compose up). Credentials from the environment.
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/appdesk}
+    username: ${DATABASE_USERNAME:appdesk}
+    password: ${DATABASE_PASSWORD:appdesk}
+    hikari:
+      maximum-pool-size: 10

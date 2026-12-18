@@ -1,0 +1,352 @@
+{
+ "notes": [
+  {
+   "id": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade",
+   "data": {
+    "id": "screening-gateway-api",
+    "title": "Screening Gateway API: compliance screening facade",
+    "oneLiner": "Spring Boot REST facade in front of a sanctions screening service and a legacy mainframe.",
+    "clientLabel": "Fictional Nordic data company",
+    "period": "2023 – 2024",
+    "role": "Sole developer",
+    "domain": "RegTech / compliance",
+    "problem": "Internal consumers needed one secured entry point with a strict 3-second budget for mainframe calls.",
+    "architecture": "Synchronous Spring Boot service with separate connection pools and a dedicated thread pool for the mainframe chain.",
+    "whatIBuilt": [
+     "REST facade with 7 endpoints",
+     "Kafka event publishing for audit"
+    ],
+    "tech": {
+     "languages": [
+      "Java 21"
+     ],
+     "frameworks": [
+      "Spring Boot",
+      "Spring Security"
+     ],
+     "messaging": [
+      "Apache Kafka"
+     ],
+     "cloud": [
+      "AWS"
+     ]
+    },
+    "challenges": [
+     {
+      "problem": "Mainframe must answer within 3 seconds",
+      "solution": "Time budget on an executor"
+     }
+    ],
+    "decisions": [
+     {
+      "choice": "Separate RestTemplate pools",
+      "why": "Isolate slow dependencies"
+     }
+    ],
+    "metrics": [
+     "7 REST endpoints",
+     "3-second end-to-end budget"
+    ],
+    "cvBullets": [
+     "Built a Spring Boot REST facade exposing 7 secured endpoints."
+    ],
+    "interviewPoints": [
+     "Why a time budget and not only socket timeouts."
+    ],
+    "keywords": [
+     "Java",
+     "Spring Boot",
+     "Kafka",
+     "AWS",
+     "REST API"
+    ],
+    "toConfirm": [
+     "Exact start month"
+    ]
+   }
+  },
+  {
+   "id": "pf-payments-delta-pipeline",
+   "title": "Payments delta pipeline",
+   "data": {
+    "id": "payments-delta-pipeline",
+    "title": "Payments delta pipeline",
+    "oneLiner": "Kafka pipeline that streams daily payment deltas into a reporting store.",
+    "role": "Backend developer",
+    "whatIBuilt": [
+     "Kafka consumers with SQL reconciliation checks"
+    ],
+    "metrics": [
+     "35,000 events a day"
+    ],
+    "keywords": [
+     "Kafka",
+     "SQL",
+     "Java"
+    ]
+   }
+  },
+  {
+   "id": "pf-text",
+   "title": "Plain notes",
+   "data": "First paragraph about Kafka consumers.\n\nSecond paragraph about AWS Lambda and S3.\n\nLong Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long "
+  }
+ ],
+ "chunks": [
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — overview",
+   "text": "title: Screening Gateway API: compliance screening facade\noneLiner: Spring Boot REST facade in front of a sanctions screening service and a legacy mainframe.\nclientLabel: Fictional Nordic data company\nperiod: 2023 – 2024\nrole: Sole developer\ndomain: RegTech / compliance\nproblem: Internal consumers needed one secured entry point with a strict 3-second budget for mainframe calls.\narchitecture: Synchronous Spring Boot service with separate connection pools and a dedicated thread pool for the mainframe chain."
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — whatIBuilt",
+   "text": "- REST facade with 7 endpoints\n- Kafka event publishing for audit"
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — tech",
+   "text": "languages:\n- Java 21\nframeworks:\n- Spring Boot\n- Spring Security\nmessaging:\n- Apache Kafka\ncloud:\n- AWS"
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — challenges 1",
+   "text": "problem: Mainframe must answer within 3 seconds\nsolution: Time budget on an executor"
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — decisions 1",
+   "text": "choice: Separate RestTemplate pools\nwhy: Isolate slow dependencies"
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — metrics",
+   "text": "- 7 REST endpoints\n- 3-second end-to-end budget"
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — cvBullets",
+   "text": "- Built a Spring Boot REST facade exposing 7 secured endpoints."
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — interviewPoints",
+   "text": "- Why a time budget and not only socket timeouts."
+  },
+  {
+   "src": "project",
+   "ref": "pf-screening-gateway-api",
+   "title": "Screening Gateway API: compliance screening facade — keywords",
+   "text": "- Java\n- Spring Boot\n- Kafka\n- AWS\n- REST API"
+  },
+  {
+   "src": "project",
+   "ref": "pf-payments-delta-pipeline",
+   "title": "Payments delta pipeline — overview",
+   "text": "title: Payments delta pipeline\noneLiner: Kafka pipeline that streams daily payment deltas into a reporting store.\nrole: Backend developer"
+  },
+  {
+   "src": "project",
+   "ref": "pf-payments-delta-pipeline",
+   "title": "Payments delta pipeline — whatIBuilt",
+   "text": "- Kafka consumers with SQL reconciliation checks"
+  },
+  {
+   "src": "project",
+   "ref": "pf-payments-delta-pipeline",
+   "title": "Payments delta pipeline — metrics",
+   "text": "- 35,000 events a day"
+  },
+  {
+   "src": "project",
+   "ref": "pf-payments-delta-pipeline",
+   "title": "Payments delta pipeline — keywords",
+   "text": "- Kafka\n- SQL\n- Java"
+  },
+  {
+   "src": "project",
+   "ref": "pf-text",
+   "title": "Plain notes",
+   "text": "First paragraph about Kafka consumers.\n\nSecond paragraph about AWS Lambda and S3."
+  },
+  {
+   "src": "project",
+   "ref": "pf-text",
+   "title": "Plain notes",
+   "text": "Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long"
+  }
+ ],
+ "retrieval": [
+  {
+   "q": "mainframe time budget thread pool",
+   "k": 3,
+   "budget": 1500,
+   "refs": [
+    "Screening Gateway API: compliance screening facade — overview",
+    "Screening Gateway API: compliance screening facade — challenges 1",
+    "Screening Gateway API: compliance screening facade — interviewPoints"
+   ]
+  },
+  {
+   "q": "mainframe time budget thread pool",
+   "k": 8,
+   "budget": 1500,
+   "refs": [
+    "Screening Gateway API: compliance screening facade — overview",
+    "Screening Gateway API: compliance screening facade — challenges 1",
+    "Screening Gateway API: compliance screening facade — interviewPoints",
+    "Screening Gateway API: compliance screening facade — metrics"
+   ]
+  },
+  {
+   "q": "Kafka events per day reconciliation SQL",
+   "k": 3,
+   "budget": 1500,
+   "refs": [
+    "Payments delta pipeline — whatIBuilt",
+    "Payments delta pipeline — metrics",
+    "Payments delta pipeline — keywords"
+   ]
+  },
+  {
+   "q": "Kafka events per day reconciliation SQL",
+   "k": 8,
+   "budget": 1500,
+   "refs": [
+    "Payments delta pipeline — whatIBuilt",
+    "Payments delta pipeline — metrics",
+    "Payments delta pipeline — keywords",
+    "Plain notes",
+    "Screening Gateway API: compliance screening facade — whatIBuilt",
+    "Screening Gateway API: compliance screening facade — keywords",
+    "Screening Gateway API: compliance screening facade — tech",
+    "Payments delta pipeline — overview"
+   ]
+  },
+  {
+   "q": "sanctions screening REST facade Spring Security",
+   "k": 3,
+   "budget": 1500,
+   "refs": [
+    "Screening Gateway API: compliance screening facade — tech",
+    "Screening Gateway API: compliance screening facade — overview",
+    "Screening Gateway API: compliance screening facade — cvBullets"
+   ]
+  },
+  {
+   "q": "sanctions screening REST facade Spring Security",
+   "k": 8,
+   "budget": 1500,
+   "refs": [
+    "Screening Gateway API: compliance screening facade — tech",
+    "Screening Gateway API: compliance screening facade — overview",
+    "Screening Gateway API: compliance screening facade — cvBullets",
+    "Screening Gateway API: compliance screening facade — keywords",
+    "Screening Gateway API: compliance screening facade — whatIBuilt",
+    "Screening Gateway API: compliance screening facade — metrics",
+    "Screening Gateway API: compliance screening facade — interviewPoints",
+    "Screening Gateway API: compliance screening facade — decisions 1"
+   ]
+  },
+  {
+   "q": "daily payment deltas reporting store",
+   "k": 3,
+   "budget": 1500,
+   "refs": [
+    "Payments delta pipeline — overview"
+   ]
+  },
+  {
+   "q": "daily payment deltas reporting store",
+   "k": 8,
+   "budget": 1500,
+   "refs": [
+    "Payments delta pipeline — overview"
+   ]
+  },
+  {
+   "q": "Kafka Java SQL Spring",
+   "k": 3,
+   "budget": 1500,
+   "refs": [
+    "Payments delta pipeline — keywords",
+    "Screening Gateway API: compliance screening facade — tech",
+    "Screening Gateway API: compliance screening facade — keywords"
+   ]
+  },
+  {
+   "q": "Kafka Java SQL Spring",
+   "k": 8,
+   "budget": 1500,
+   "refs": [
+    "Payments delta pipeline — keywords",
+    "Screening Gateway API: compliance screening facade — tech",
+    "Screening Gateway API: compliance screening facade — keywords",
+    "Payments delta pipeline — whatIBuilt",
+    "Screening Gateway API: compliance screening facade — cvBullets",
+    "Screening Gateway API: compliance screening facade — overview",
+    "Plain notes",
+    "Screening Gateway API: compliance screening facade — whatIBuilt"
+   ]
+  },
+  {
+   "q": "AWS Lambda",
+   "k": 3,
+   "budget": 1500,
+   "refs": [
+    "Plain notes",
+    "Screening Gateway API: compliance screening facade — keywords",
+    "Screening Gateway API: compliance screening facade — tech"
+   ]
+  },
+  {
+   "q": "AWS Lambda",
+   "k": 8,
+   "budget": 1500,
+   "refs": [
+    "Plain notes",
+    "Screening Gateway API: compliance screening facade — keywords",
+    "Screening Gateway API: compliance screening facade — tech"
+   ]
+  },
+  {
+   "q": "zebra quantum violin",
+   "k": 3,
+   "budget": 1500,
+   "refs": []
+  },
+  {
+   "q": "zebra quantum violin",
+   "k": 8,
+   "budget": 1500,
+   "refs": []
+  },
+  {
+   "q": "mainframe",
+   "k": 3,
+   "budget": 1500,
+   "refs": [
+    "Screening Gateway API: compliance screening facade — overview",
+    "Screening Gateway API: compliance screening facade — challenges 1"
+   ]
+  },
+  {
+   "q": "mainframe",
+   "k": 8,
+   "budget": 1500,
+   "refs": [
+    "Screening Gateway API: compliance screening facade — overview",
+    "Screening Gateway API: compliance screening facade — challenges 1"
+   ]
+  }
+ ]
+}

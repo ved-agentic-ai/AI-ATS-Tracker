@@ -1,0 +1,17 @@
+# AWS: ECS Fargate task behind an Application Load Balancer, Amazon RDS for PostgreSQL.
+# DATABASE_* and AI_API_KEY are injected by ECS from AWS Secrets Manager (see deploy/aws/README.md).
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+app:
+  ai:
+    claude-code:
+      auto-connect: never              # no local CLI login in the cloud; use an API key or a Bedrock gateway
+logging:
+  structured:
+    format:
+      console: ecs                     # structured JSON logs (Spring Boot 3.4) for CloudWatch Logs Insights
