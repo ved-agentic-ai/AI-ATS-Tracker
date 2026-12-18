@@ -35,7 +35,7 @@ function jobChatTab(main, j) {
     chatUI(C, "chat:" + j.id, () => runChat(C, "chat:" + j.id, q => {
       const ctx = withKB(renderPrompt("chat.application", {
         truth: TRUTH, notes: candidateNotes(), role: j.role || "", company: j.company || "", location: j.location || "", status: j.status || "saved",
-        posting: (j.description || "").slice(0, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
+        posting: postingWithDocs(j, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
         has_fit: !!j.fit, fit_summary: j.fit ? j.fit.summary : "", fit_gaps: j.fit ? j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "",
         replies: (j.replies || []).length ? j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""
       }), q, 6);

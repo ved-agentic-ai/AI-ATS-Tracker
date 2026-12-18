@@ -16,7 +16,7 @@ const WANTED = [
   "generated:prompts", "generated:schemas", "src/ai/prompt-registry.js", "src/ai/rag.js", "src/export/blocks.js", "src/export/exporters.js", "src/domain/cv-model.js",
   "src/ai/errors.js", "src/ai/prompts.js", "src/domain/merge.js", "src/ai/knowledge-base.js",
   "src/features/fit.js", "src/features/replies.js", "src/features/chat.js", "src/features/scores.js",
-  "src/features/improve.js", "src/features/language.js", "src/ui/views/master.js",
+  "src/features/improve.js", "src/features/language.js", "src/features/employer-docs.js", "src/ui/views/master.js",
 ];
 
 export const FIXED_NOW = Date.UTC(2026, 0, 15, 9, 0, 0);

@@ -224,3 +224,38 @@ def test_self_hosted_openai_key_mode(make_app):
     app.page.wait_for_timeout(1500)
     assert seen and seen[0] == ("Bearer sk-test", "gpt-test-model")
     assert app.errors == []
+
+
+def test_employer_documents_feed_every_step(app, tmp_path):
+    """F-JOB-DOCS: documents the employer shared are attached before generating, used by CV, letter and fit
+    prompts, kept on the application, and can be marked to count in the ATS score."""
+    doc = tmp_path / "Role profile.txt"
+    doc.write_text("Role profile from the employer. The team uses Kubernetes and Terraform every day.", encoding="utf-8")
+    app.open("new")
+    app.page.set_input_files("#edocs-draft", str(doc))
+    app.page.wait_for_selector(".edoc >> text=Role profile.txt", timeout=5000)
+    app.page.fill("#posting", JD)
+    app.page.click("text=Generate CV, cover letter and fit check")
+    app.page.wait_for_selector('role=tab[name="Fit check"]', timeout=10000)
+    prompts = app.prompts()
+    for marker in ["tailor a candidate", "cover letter"]:
+        p = next(x for x in prompts if marker in x)
+        assert "EMPLOYER DOCUMENTS" in p and "Kubernetes and Terraform" in p, marker
+    assert any("EMPLOYER DOCUMENTS" in x and "requirement" in x.lower() for x in prompts)   # fit check
+
+    app.page.click('role=tab[name^="Posting"]')
+    item = app.page.locator(".edoc", has_text="Role profile.txt")
+    item.wait_for(timeout=5000)
+    item.locator("input[type=checkbox]").check()
+    app.page.wait_for_function("Object.values(window.__store||{}).some(v => v && v.kind === 'job' && v.docs && v.docs[0] && v.docs[0].ats)", timeout=5000)
+    stored = [v for v in app.store().values() if isinstance(v, dict) and v.get("kind") == "job"]
+    assert stored and stored[0]["docs"][0]["name"] == "Role profile.txt" and stored[0]["docs"][0]["ats"] is True
+    assert "Kubernetes" in text(app, "#main")      # now part of the ATS keyword source shown on the page
+
+    # Later steps read the documents too (chat).
+    app.page.click('role=tab[name="Chat"]')
+    app.page.fill("#main textarea", "What does the employer's role profile emphasise?")
+    app.page.keyboard.press("Enter")
+    app.page.wait_for_timeout(800)
+    assert "Kubernetes and Terraform" in app.prompts()[-1] or any("Kubernetes and Terraform" in p for p in app.prompts()[-2:])
+    assert app.errors == []

@@ -2,6 +2,12 @@
 
 All notable changes to Application Desk. Format: [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-18
+
+### Added
+- **Employer documents** (F-JOB-DOCS): attach PDFs, Word files or text the employer shared to a new or existing application. Every AI step (CV, letter, fit check, gap answers, replies, suggestions, chat) uses them as reference next to the posting; Ask your history searches them; each one can be viewed, removed, used as the posting, or counted in the ATS score.
+- Header shows where your work is saved on every screen (F-STORE-02); service bridge for the Java edition (F-STORE-01, F-AI-03).
+
 ## [2.0.0] - 2026-12-16
 
 Spec-driven rebuild of the engineering around the app. No user-facing behaviour was removed or changed except the additions below.

@@ -698,6 +698,19 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 .store-opt .muted { font-size: 12.5px; }
 .store-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: color-mix(in srgb, var(--teal) 15%, transparent); color: var(--teal); vertical-align: 1px; }
 .trace .trace-reason { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); white-space: pre-wrap; word-break: break-word; max-width: 420px; }
+
+/* ---------- employer documents (F-JOB-DOCS) ---------- */
+.edocs { display: flex; flex-direction: column; gap: 10px; }
+.edocs-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.edocs-head .mini-h { margin: 0 0 2px; }
+.edocs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.edoc { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.edoc-main strong { overflow-wrap: anywhere; }
+.edoc-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.edoc-actions .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.edoc-view summary { cursor: pointer; font-size: 13px; color: var(--teal); }
+.edoc-text { max-height: 260px; overflow: auto; margin-top: 6px; font-size: 13px; white-space: pre-wrap; }
+label.btn.disabled { opacity: .5; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -1359,7 +1372,7 @@ const S = {
   prefs: { activeJobId: null, folderOrder: [], collapsed: {} },
   view: "new",
   caps: { sample: null, downloads: null },
-  ui: { draft: { posting: "", url: "" }, gen: null, tab: "cv", etab: "header", mtab: "header", filter: "all", confirm: null, revise: null, reviseText: "", importing: null },
+  ui: { draft: { posting: "", url: "", docs: [] }, gen: null, tab: "cv", etab: "header", mtab: "header", filter: "all", confirm: null, revise: null, reviseText: "", importing: null },
   save: { error: null }
 };
 const activeJob = () => S.jobs.find(j => j.id === S.prefs.activeJobId) || null;
@@ -1632,6 +1645,7 @@ function projectChunks(p) {
 function jobChunks(j) {
   const t = (j.role || "Role") + " at " + (j.company || "company"), out = [], push = (part, text) => { text = String(text || "").trim(); if (text) out.push({ src: "application", ref: j.id, title: t + " — " + part, when: j.createdAt, text }); };
   push("job posting", (j.description || "").slice(0, 2500));
+  jobDocs(j).forEach(d => push("employer document " + d.name, d.text.slice(0, 2500)));
   push("status", `Status: ${j.status || "saved"}. Created ${new Date(j.createdAt || 0).toDateString()}.${j.notes ? " Notes: " + j.notes : ""}`);
   if (j.fit) push("fit check", [j.fit.summary, "Fits: " + (j.fit.fits || []).map(f => f.point).join("; "), "Gaps: " + (j.fit.gaps || []).map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ")].join("\n"));
   if (j.letter) push("cover letter", (j.letter.paragraphs || []).join("\n\n").replace(/\*\*/g, ""));
@@ -2039,31 +2053,34 @@ function letterFrom(res) {
 }
 
 async function generateApplication() {
-  const posting = S.ui.draft.posting.trim();
-  if (!posting) { toast("Paste the job posting first."); return; }
+  const draftDocs = (S.ui.draft.docs || []).slice();
+  // No posting pasted but the employer sent the description as a document: use the first document as the posting.
+  const posting = S.ui.draft.posting.trim() || (draftDocs[0] ? draftDocs[0].text.trim() : "");
+  if (!posting) { toast("Paste the job posting or attach the employer's documents first."); return; }
+  const ctx = postingWithDocs({ description: posting, docs: draftDocs }, 30000); // posting + employer documents
   if (!AI.ready()) { toast("Claude isn’t connected. Open Settings to connect it."); return; }
   const ctl = new AbortController();
   S.ui.gen = { cv: "busy", letter: "busy", fit: "busy", ctl }; renderView();
   const opts = { signal: ctl.signal, modelTier: "default" };
-  const pCV = AIService.json("cv.tailor", cvPrompt(S.master, posting), opts).then(r => { S.ui.gen.cv = "done"; renderGenStatus(); return r; });
-  const pL = AIService.json("letter.write", letterPrompt(S.master, posting), opts).then(r => { S.ui.gen.letter = "done"; renderGenStatus(); return r; });
+  const pCV = AIService.json("cv.tailor", cvPrompt(S.master, ctx), opts).then(r => { S.ui.gen.cv = "done"; renderGenStatus(); return r; });
+  const pL = AIService.json("letter.write", letterPrompt(S.master, ctx), opts).then(r => { S.ui.gen.letter = "done"; renderGenStatus(); return r; });
   const foreign = !looksEnglish(posting);
   if (foreign) S.ui.gen.tr = "busy";
   const pT = foreign ? translatePosting(posting, ctl.signal).then(r => { S.ui.gen.tr = "done"; renderGenStatus(); return r; }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.tr = "done"; renderGenStatus(); return null; }) : Promise.resolve(null);
-  const pF = AIService.json("fit.assess", fitPrompt(S.master.cv, posting), opts).then(r => { S.ui.gen.fit = "done"; renderGenStatus(); return normFit(r); }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.fit = "done"; renderGenStatus(); return null; });
+  const pF = AIService.json("fit.assess", fitPrompt(S.master.cv, postingWithDocs({ description: posting, docs: draftDocs }, 25000)), opts).then(r => { S.ui.gen.fit = "done"; renderGenStatus(); return normFit(r); }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.fit = "done"; renderGenStatus(); return null; });
   try {
     const [rc, rl, rf, rt] = await Promise.all([pCV, pL, pF, pT]);
     if (!rl || !Array.isArray(rl.paragraphs)) throw { code: "invalid_json" };
     const job = {
       id: "job-" + uid(), kind: "job", status: "saved", createdAt: Date.now(),
       company: String(rl.company || "").trim(), role: String(rl.role || "").trim(), location: String(rl.location || "").trim(),
-      hiringManager: String(rl.hiringManager || "").trim(), url: S.ui.draft.url.trim(), description: posting, notes: "",
+      hiringManager: String(rl.hiringManager || "").trim(), url: S.ui.draft.url.trim(), description: posting, notes: "", docs: clone(draftDocs),
       cv: mergeCV(S.master.cv, rc), letter: letterFrom(rl), fit: rf, replies: [], chat: [],
       prompts: { cv: promptRef("cv.tailor"), letter: promptRef("letter.write"), fit: promptRef("fit.assess"), translate: rt ? promptRef("posting.translate") : "" },
       postLang: rt ? rt.language : "English", postingEn: rt && rt.language.toLowerCase() !== "english" ? rt.english : ""
     };
     S.jobs.push(job); S.prefs.activeJobId = job.id; delete S.prefs.collapsed[folderKey(job)]; saveJob(job); savePrefs();
-    S.ui.gen = null; S.ui.draft = { posting: "", url: "" }; S.ui.tab = "cv";
+    S.ui.gen = null; S.ui.draft = { posting: "", url: "", docs: [] }; S.ui.tab = "cv";
     location.hash = "app"; render();
     toast("CV and cover letter ready. Read them through before sending.");
   } catch (e) {
@@ -2088,11 +2105,11 @@ async function reviseWithClaude(job, kind) {
   S.ui.revise = { kind, ctl }; renderView();
   try {
     if (kind === "cv") {
-      const res = await AIService.json("cv.tailor", cvPrompt({ cv: job.cv }, job.description || "", text), { signal: ctl.signal, modelTier: "default" });
+      const res = await AIService.json("cv.tailor", cvPrompt({ cv: job.cv }, postingWithDocs(job, 30000), text), { signal: ctl.signal, modelTier: "default" });
       S.ui.prevDoc = { kind, data: clone(job.cv) };
       job.cv = mergeCV(job.cv, res);
     } else {
-      const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: job.cv, styleLetter: (job.letter.paragraphs || []).join("\n\n") }), job.description || "", "Revise the current letter (shown as the example) with this change: " + text), { signal: ctl.signal, modelTier: "default" });
+      const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: job.cv, styleLetter: (job.letter.paragraphs || []).join("\n\n") }), postingWithDocs(job, 30000), "Revise the current letter (shown as the example) with this change: " + text), { signal: ctl.signal, modelTier: "default" });
       if (!res || !Array.isArray(res.paragraphs)) throw { code: "invalid_json" };
       S.ui.prevDoc = { kind, data: clone(job.letter) };
       const nl = letterFrom(res); nl.date = job.letter.date || nl.date; job.letter = nl;
@@ -2359,6 +2376,8 @@ function viewNew(main) {
   const ta = h("textarea", { id: "posting", rows: "16", value: S.ui.draft.posting, disabled: busy, placeholder: "Paste the full posting: title, company, about the role, requirements…", oninput: e => { S.ui.draft.posting = e.target.value; } });
   main.append(h("div", { class: "panel new-panel" },
     h("label", { class: "field" }, "Job posting", ta),
+    employerDocsPanel(S.ui.draft, () => renderView(), { disabled: busy,
+      usePosting: text => { S.ui.draft.posting = text; renderView(); } }),
     h("label", { class: "field" }, "Link to the posting (optional)", h("input", { type: "url", value: S.ui.draft.url, disabled: busy, placeholder: "https://www.linkedin.com/jobs/view/…", oninput: e => { S.ui.draft.url = e.target.value; } })),
     g && g.error ? h("div", { class: "notice err", text: g.error }) : null,
     busy ? h("div", { class: "gen" }, h("div", { class: "gen-bar" }, h("span")), h("div", { id: "gen-status", class: "gen-steps" }), h("p", { class: "muted small", text: "This usually takes about a minute." }), h("button", { class: "btn small", onclick: () => g.ctl.abort() }, "Stop"))
@@ -2553,6 +2572,7 @@ function viewApp(main) {
     main.append(h("div", { class: "match-grid" },
       h("div", { class: "panel stack" },
         postingPanel(j, a),
+        h("div", { class: "panel" }, employerDocsPanel(j, () => { saveJob(j); render(); })),
         h("details", null, h("summary", { text: "Edit details" }), h("div", { class: "stack", style: "margin-top:12px" },
           h("div", { class: "grid2" },
             h("label", { class: "field" }, "Job title", h("input", { type: "text", value: j.role, oninput: e => { j.role = e.target.value; saveJob(j); } })),
@@ -2683,7 +2703,7 @@ async function runFit(j) {
   if (!AI.ready()) { toast(claudeErr({ code: "no_ai" })); return; }
   const ctl = new AbortController();
   S.ui.busy = { key: "fit:" + j.id, ctl }; renderView();
-  try { const old = j.fit; j.fit = normFit(await AIService.json("fit.assess", fitPrompt(j.cv, j.description || ""), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
+  try { const old = j.fit; j.fit = normFit(await AIService.json("fit.assess", fitPrompt(j.cv, postingWithDocs(j, 25000)), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
   catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
 }
@@ -2692,7 +2712,7 @@ async function suggestGapAnswer(j, gi) {
   const key = "gap:" + j.id + ":" + gi, ctl = new AbortController();
   S.ui.busy = { key, ctl }; renderView();
   try {
-    const prompt = renderPrompt("fit.gap-answer", { truth: TRUTH, gap: g.point, draft: g.answer || "(none)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv) });
+    const prompt = renderPrompt("fit.gap-answer", { truth: TRUTH, gap: g.point, draft: g.answer || "(none)", posting: postingWithDocs(j, 12000), cv: cvText(j.cv) });
     const t = await AIService.text("fit.gap-answer", withKB(prompt, g.point + " " + (j.description || "").slice(0, 400), 6), { signal: ctl.signal });
     g.answer = t.trim(); saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
@@ -2743,7 +2763,7 @@ function replyPrompt(j, extra, draft) {
     truth: TRUTH, draft: draft || "", instruction: extra || "", notes: candidateNotes(),
     gap_answers: (j.fit && j.fit.gaps || []).filter(g => g.answer).map(g => g.point + " → " + g.answer).join(" | ") || "(none)",
     role: j.role || "", company: j.company || "", status: j.status || "saved",
-    thread: thread || "(no messages yet; write a first message)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv)
+    thread: thread || "(no messages yet; write a first message)", posting: postingWithDocs(j, 12000), cv: cvText(j.cv)
   });
   return withKB(prompt, (last ? last.text : "") + " " + (extra || "") + " " + (j.description || "").slice(0, 300), 6);
 }
@@ -2841,7 +2861,7 @@ function jobChatTab(main, j) {
     chatUI(C, "chat:" + j.id, () => runChat(C, "chat:" + j.id, q => {
       const ctx = withKB(renderPrompt("chat.application", {
         truth: TRUTH, notes: candidateNotes(), role: j.role || "", company: j.company || "", location: j.location || "", status: j.status || "saved",
-        posting: (j.description || "").slice(0, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
+        posting: postingWithDocs(j, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
         has_fit: !!j.fit, fit_summary: j.fit ? j.fit.summary : "", fit_gaps: j.fit ? j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "",
         replies: (j.replies || []).length ? j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""
       }), q, 6);
@@ -3243,7 +3263,7 @@ async function suggestImprovements(j, kind) {
   try {
     const prompt = renderPrompt("improve.suggest", {
       kind_name: kindName(kind), truth: TRUTH, is_letter: kind === "letter", missing: missing.join(", ") || "none",
-      posting: (j.description || "").slice(0, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
+      posting: postingWithDocs(j, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
     });
     const r = await AIService.json("improve.suggest", withKB(prompt, (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
     j[improveKey(kind)] = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
@@ -3252,7 +3272,7 @@ async function suggestImprovements(j, kind) {
   S.ui.busy = null; renderView();
 }
 async function reviseLetter(j, instruction, signal) {
-  const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), j.description || "", "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
+  const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), postingWithDocs(j, 30000), "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
   if (!res || !Array.isArray(res.paragraphs)) throw { code: "invalid_json" };
   const nl = letterFrom(res); nl.date = j.letter.date || nl.date; return nl;
 }
@@ -3264,7 +3284,7 @@ async function applyImprovement(j, kind, instruction, key, label) {
       const nl = await reviseLetter(j, instruction, ctl.signal);
       S.ui.prevDoc = { kind, data: clone(j.letter), score: before }; j.letter = nl;
     } else {
-      const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, j.description || "", instruction), { signal: ctl.signal });
+      const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, postingWithDocs(j, 30000), instruction), { signal: ctl.signal });
       S.ui.prevDoc = { kind, data: clone(j.cv), score: before }; j.cv = mergeCV(j.cv, res);
     }
     logScore(j, kind, before, label); saveJob(j);
@@ -3418,7 +3438,9 @@ function englishRatio(text) {
   return w.filter(x => EN_WORDS.has(x)).length / w.length;
 }
 const looksEnglish = t => englishRatio(t) >= 0.07;
-const postingForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
+const postingOnlyForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
+// Plus any employer document the user marked "Count in ATS score" (F-JOB-DOCS).
+const postingForATS = j => { const extra = atsDocsText(j); return extra ? postingOnlyForATS(j) + "\n\n" + extra : postingOnlyForATS(j); };
 const LANG_NOTE = PROMPTS["rules.language-note"].body;
 async function translatePosting(text, signal) {
   const r = await AIService.json("posting.translate", renderPrompt("posting.translate", { posting: String(text).slice(0, 30000) }), { signal });
@@ -3471,6 +3493,85 @@ function reqChecklist(f) {
     nice.length ? [h("div", { class: "mini-h", style: "margin-top:12px", text: "Nice to have" }), h("ul", { class: "req-list" }, nice.map(row))] : null);
 }
 
+// ---------- Employer documents (F-JOB-DOCS) ----------
+// Employers often send more than the posting: a role profile, a job description PDF, a company presentation, an
+// interview brief. The user attaches them to an application (or to a new one before generating) and every AI step
+// reads them as reference next to the posting: CV tailoring, cover letter, fit check and gap answers, replies,
+// suggestions and chat. Only the extracted text is kept (no files), in the application document itself, so it
+// syncs wherever the application syncs (Claude account, this browser, or the Application Desk service).
+//
+// The ATS score stays a keyword match against the posting, so scores are comparable across applications; a
+// document the user marks "Count in ATS score" (a real job description, say) is added to the keyword source.
+
+const EMPLOYER_DOCS = { maxFiles: 5, maxChars: 40000, accept: ".pdf,.docx,.txt,.md" };
+
+const jobDocs = j => (j && Array.isArray(j.docs) ? j.docs.filter(d => d && typeof d.text === "string" && d.text.trim()) : []);
+
+// Posting text plus the employer documents, within one character budget, for prompts. The posting keeps at least
+// half of the budget; the documents share the rest evenly. A document identical to the posting is skipped.
+function postingWithDocs(j, limit) {
+  const base = String((j && j.description) || "");
+  const docs = jobDocs(j).filter(d => d.text.trim() !== base.trim());
+  if (!docs.length) return base.slice(0, limit);
+  const head = "\n\nEMPLOYER DOCUMENTS (shared by the employer for this application; use them as reference together with the posting. They describe the employer and the role, not the candidate, so never present anything in them as the candidate's experience.)\n";
+  const wrap = d => "\n--- Document: " + d.name + " ---\n";
+  const fixed = head.length + docs.reduce((n, d) => n + wrap(d).length, 0);
+  const docsWant = docs.reduce((n, d) => n + d.text.length, 0);
+  const postingKeep = Math.min(base.length, Math.max(Math.floor(limit / 2), limit - fixed - docsWant));
+  const per = Math.max(0, Math.floor((limit - postingKeep - fixed) / docs.length));
+  return base.slice(0, postingKeep) + head + docs.map(d => wrap(d) + d.text.trim().slice(0, per)).join("\n");
+}
+
+// Text the ATS engine matches against: the posting (or its English translation) plus documents marked for ATS.
+function atsDocsText(j) {
+  return jobDocs(j).filter(d => d.ats).map(d => d.text).join("\n\n");
+}
+
+async function attachEmployerDocs(target, files, onChange) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  target.docs = Array.isArray(target.docs) ? target.docs : [];
+  for (const f of list) {
+    if (target.docs.length >= EMPLOYER_DOCS.maxFiles) { toast("Up to " + EMPLOYER_DOCS.maxFiles + " documents per application."); break; }
+    if (!/\.(pdf|docx|txt|md)$/i.test(f.name)) { toast(f.name + ": use PDF, Word (.docx), .txt or .md."); continue; }
+    toast("Reading " + f.name + "…");
+    try {
+      const raw = String(await readFileText(f) || "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (!raw) { toast(f.name + " has no readable text (a scanned PDF?). Paste the text into the posting instead."); continue; }
+      const text = raw.slice(0, EMPLOYER_DOCS.maxChars);
+      target.docs.push({ id: "doc-" + uid(), name: f.name.slice(0, 120), chars: raw.length, text, ats: false, addedAt: Date.now() });
+      toast(f.name + " attached" + (raw.length > text.length ? " (first " + EMPLOYER_DOCS.maxChars.toLocaleString() + " characters kept)" : "") + ".");
+    } catch (e) { toast("Couldn’t read " + f.name + "."); }
+  }
+  onChange();
+}
+
+// The documents panel: attach, see, mark for ATS, use as the posting, remove. `target` is a job, or the new-application
+// draft; `onChange` saves and redraws.
+function employerDocsPanel(target, onChange, opts) {
+  opts = opts || {};
+  const docs = Array.isArray(target.docs) ? target.docs : [];
+  const inputId = "edocs-" + (target.id || "draft");
+  const input = h("input", { type: "file", id: inputId, class: "sr", multiple: true, accept: EMPLOYER_DOCS.accept, disabled: !!opts.disabled,
+    onchange: e => { const fs = e.target.files; attachEmployerDocs(target, fs, onChange); e.target.value = ""; } });
+  return h("div", { class: "edocs", "data-edocs": target.id || "draft" },
+    h("div", { class: "edocs-head" },
+      h("div", null, h("div", { class: "mini-h h-ic" }, icon("posting", 16), "Employer documents" + (docs.length ? " (" + docs.length + ")" : "")),
+        h("div", { class: "muted small", text: "Role profile, job description PDF, company presentation… Claude uses them as reference for the CV, letter, fit check, replies and chat." })),
+      h("label", { class: "btn small" + (opts.disabled ? " disabled" : ""), for: inputId }, ibtn("upload", "Attach documents")), input),
+    docs.length ? h("ul", { class: "edocs-list" }, docs.map(d => h("li", { class: "edoc", "data-doc": d.id },
+      h("div", { class: "edoc-main" },
+        h("strong", { text: d.name }),
+        h("span", { class: "muted small", text: " · " + (d.chars || d.text.length).toLocaleString() + " characters" + ((d.chars || 0) > d.text.length ? " (first " + d.text.length.toLocaleString() + " kept)" : "") })),
+      h("details", { class: "edoc-view" }, h("summary", { text: "View text" }), h("div", { class: "posting edoc-text", text: d.text })),
+      h("div", { class: "edoc-actions" },
+        h("label", { class: "check small", title: "Add this document's keywords to the ATS score (use it for a real job description, not a company brochure)" },
+          h("input", { type: "checkbox", checked: !!d.ats, disabled: !!opts.disabled, onchange: e => { d.ats = e.target.checked; onChange(); } }), " Count in ATS score"),
+        opts.usePosting ? h("button", { class: "btn small", disabled: !!opts.disabled, title: "Copy this document's text into the posting field",
+          onclick: () => { opts.usePosting(d.text); } }, "Use as posting text") : null,
+        h("button", { class: "btn small ghost", disabled: !!opts.disabled, "aria-label": "Remove " + d.name,
+          onclick: () => { target.docs = docs.filter(x => x.id !== d.id); onChange(); } }, "Remove"))))) : null);
+}
 // =====================================================================
 // Themes (app colours only — CV and letter PDFs keep their own design)
 // =====================================================================

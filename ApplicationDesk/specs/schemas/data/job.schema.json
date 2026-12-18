@@ -54,6 +54,23 @@
       "type": "string",
       "description": "The posting as pasted"
     },
+    "docs": {
+      "type": "array",
+      "description": "F-JOB-DOCS: documents the employer shared, as extracted text (no files)",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "text"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "maxLength": 120 },
+          "chars": { "type": "integer", "description": "Length of the full extracted text (text may be cut to 40,000)" },
+          "text": { "type": "string", "maxLength": 40000 },
+          "ats": { "type": "boolean", "description": "Count this document in the ATS keyword source" },
+          "addedAt": { "type": "integer" }
+        }
+      }
+    },
     "postLang": {
       "type": "string"
     },
