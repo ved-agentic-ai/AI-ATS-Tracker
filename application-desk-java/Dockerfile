@@ -5,6 +5,8 @@ WORKDIR /src
 COPY ApplicationDesk/prompts ApplicationDesk/prompts
 COPY ApplicationDesk/specs/schemas ApplicationDesk/specs/schemas
 COPY ApplicationDesk/tests/unit/golden ApplicationDesk/tests/unit/golden
+# The built browser app (served at /); CI checks it matches its sources before this image is built.
+COPY ApplicationDesk/index.html ApplicationDesk/index.html
 COPY application-desk-java/pom.xml application-desk-java/pom.xml
 RUN mvn -B -q -f application-desk-java/pom.xml dependency:go-offline
 COPY application-desk-java/src application-desk-java/src

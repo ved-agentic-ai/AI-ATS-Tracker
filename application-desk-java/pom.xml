@@ -53,6 +53,20 @@
       <version>${springdoc.version}</version>
     </dependency>
 
+    <!-- Security: local mode (no sign-in) or Amazon Cognito (OIDC login for browsers, JWT for API clients) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-client</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+
     <!-- Persistence: JPA + Flyway migrations; H2 locally, PostgreSQL (Amazon RDS) in the cloud -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -103,6 +117,11 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>
       <version>${archunit.version}</version>
@@ -126,6 +145,12 @@
         <directory>${shared.schemas.dir}</directory>
         <targetPath>schemas/ai</targetPath>
         <includes><include>*.schema.json</include></includes>
+      </resource>
+      <!-- The browser app itself (one built file), served at / with the service bridge switched on -->
+      <resource>
+        <directory>${project.basedir}/../ApplicationDesk</directory>
+        <targetPath>webapp</targetPath>
+        <includes><include>index.html</include></includes>
       </resource>
     </resources>
     <testResources>

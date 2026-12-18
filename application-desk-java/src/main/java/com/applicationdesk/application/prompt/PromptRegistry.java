@@ -32,6 +32,11 @@ public final class PromptRegistry {
         return t;
     }
 
+    /** The template with this id, if registered (the browser relay accepts ids the service may not know yet). */
+    public java.util.Optional<PromptTemplate> find(String id) {
+        return java.util.Optional.ofNullable(id == null ? null : templates.get(id));
+    }
+
     public String render(String id, Map<String, ?> vars) {
         return renderer.render(get(id).body(), Objects.requireNonNull(vars));
     }

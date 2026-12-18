@@ -31,6 +31,7 @@ spring:
 app:
   time-zone: ${APP_TIME_ZONE:Europe/Stockholm}
   security:
+    mode: ${APP_SECURITY_MODE:local}     # local (no sign-in, laptop) | cognito (AWS, see application-cognito.yml)
     local-user-id: ${APP_LOCAL_USER:local-user}
   ai:
     provider: ${AI_PROVIDER:}            # anthropic | openai | claude-code | demo | empty = decide at start-up

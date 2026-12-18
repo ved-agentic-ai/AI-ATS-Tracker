@@ -13,7 +13,7 @@ public record AppProperties(Ai ai, String timeZone, Security security, Rag rag) 
     public AppProperties {
         ai = ai == null ? new Ai(null, null, null, null, null, null) : ai;
         timeZone = timeZone == null || timeZone.isBlank() ? "Europe/Stockholm" : timeZone;
-        security = security == null ? new Security(null) : security;
+        security = security == null ? new Security(null, null, null) : security;
         rag = rag == null ? new Rag(null, null, 1.0, false, 30, 0.05, null, null) : rag;
     }
 
@@ -79,9 +79,22 @@ public record AppProperties(Ai ai, String timeZone, Security security, Rag rag) 
     }
 
     /** @param localUserId owner id used when no identity provider is configured (local, single user) */
-    public record Security(String localUserId) {
+    /**
+     * Who may call the service.
+     *
+     * @param localUserId owner id in {@code local} mode (single user on this machine)
+     * @param mode        {@code local} (no sign-in, for a laptop) or {@code cognito} (Amazon Cognito: browser sign-in
+     *                    through the hosted UI, and Bearer JWTs for API clients)
+     * @param logoutUrl   where to send the browser after sign-out in {@code cognito} mode (the Cognito /logout URL)
+     */
+    public record Security(String localUserId, String mode, String logoutUrl) {
         public Security {
             localUserId = localUserId == null || localUserId.isBlank() ? "local-user" : localUserId;
+            mode = mode == null || mode.isBlank() ? "local" : mode.strip().toLowerCase(java.util.Locale.ROOT);
+            if (!mode.equals("local") && !mode.equals("cognito")) {
+                throw new IllegalArgumentException("app.security.mode must be local or cognito, not " + mode);
+            }
+            logoutUrl = logoutUrl == null ? "" : logoutUrl;
         }
     }
 }

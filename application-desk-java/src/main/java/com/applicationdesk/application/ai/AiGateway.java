@@ -87,6 +87,42 @@ public class AiGateway {
         }
     }
 
+    /** Answer of {@link #relay}: the text, and for JSON requests the parsed value (null when not JSON). */
+    public record Relayed(String text, JsonNode json, String promptRef, List<String> contractIssues) {
+    }
+
+    /**
+     * A call prepared by another client (the browser app served by this service) and sent through here so it gets
+     * the same tracing, JSON parsing and contract checks as the service's own calls. When the prompt id is
+     * registered, its version and output schema are used; unknown ids are traced as {@code browser:<id>@0} and
+     * their answers are returned without a contract check (the browser checks its own contracts too).
+     */
+    public Relayed relay(String promptId, List<LanguageModel.Turn> turns, boolean expectJson) {
+        PromptTemplate t = prompts.find(promptId).orElseGet(() -> new PromptTemplate(
+                "browser:" + (promptId == null ? "unnamed" : promptId), 0, expectJson ? "json" : "text", null, "browser app",
+                "Prompt not registered in this service", ""));
+        Instant start = clock.instant();
+        int chars = turns.stream().mapToInt(x -> x.content().length()).sum();
+        String raw = null;
+        try {
+            raw = model.complete(new LanguageModel.Request(turns, expectJson, expectJson ? 8000 : 4000));
+            if (!expectJson) {
+                trace(t, start, chars, raw.length(), true, null, List.of());
+                return new Relayed(raw.strip(), null, t.ref(), List.of());
+            }
+            JsonNode out = parser.parse(raw);
+            List<String> issues = t.schema() == null ? List.of() : contracts.validate(t.schema(), out);
+            trace(t, start, chars, raw.length(), true, null, issues);
+            return new Relayed(raw, out, t.ref(), issues);
+        } catch (AiException e) {
+            trace(t, start, chars, raw == null ? 0 : raw.length(), false, e.code().name(), List.of());
+            throw e;
+        } catch (RuntimeException e) {
+            trace(t, start, chars, 0, false, AiErrorCode.PROVIDER_ERROR.name(), List.of());
+            throw new AiException(AiErrorCode.PROVIDER_ERROR, e.getMessage(), e);
+        }
+    }
+
     public String modelName() {
         return model.describe();
     }

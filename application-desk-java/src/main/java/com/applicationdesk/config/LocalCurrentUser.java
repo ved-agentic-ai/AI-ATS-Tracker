@@ -1,13 +1,15 @@
 package com.applicationdesk.config;
 
 import com.applicationdesk.application.port.out.CurrentUser;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Single-user identity for local runs. On AWS this bean is replaced by one that reads the subject of the
- * Amazon Cognito JWT (Spring Security resource server, Phase 3), and every query stays scoped by it.
+ * Single-user identity for local runs ({@code app.security.mode=local}, the default). With {@code cognito} the
+ * {@link CognitoCurrentUser} is used instead, and every query stays scoped by the signed-in user's subject.
  */
 @Component
+@ConditionalOnProperty(name = "app.security.mode", havingValue = "local", matchIfMissing = true)
 public class LocalCurrentUser implements CurrentUser {
     private final String id;
 

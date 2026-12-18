@@ -17,7 +17,7 @@ const AI = {
   get configured() { const P = PROVIDERS[this.provider]; return !!(this.cfg.model || this.provider === "anthropic") && (P.needsKey ? !!this.cfg.key : !!this.base); },
   get mode() { if (this.sample) return "claude"; if (!this.framed && this.configured) return "key"; return null; },
   ready() { return !!this.mode; },
-  label() { return this.mode === "claude" ? "Your Claude account" : this.mode === "key" ? PROVIDERS[this.provider].name + " — " + (this.cfg.model || PROVIDERS.anthropic.models[0]) : "Not connected"; },
+  label() { return this.mode === "claude" ? (typeof window !== "undefined" && window.__appdeskServer ? "Application Desk service · " + (window.__appdeskModel || "connected") : "Your Claude account") : this.mode === "key" ? PROVIDERS[this.provider].name + " — " + (this.cfg.model || PROVIDERS.anthropic.models[0]) : "Not connected"; },
   async text(input, o) {
     o = o || {};
     if (this.mode === "claude") {

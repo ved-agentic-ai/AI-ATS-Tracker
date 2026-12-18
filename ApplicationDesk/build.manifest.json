@@ -24,6 +24,7 @@
       "name": "app",
       "files": [
         "src/app/prelude.js",
+        "src/platform/service-bridge.js",
         "src/config/constants.js",
         "src/shared/utils.js",
         "src/state/state.js",
