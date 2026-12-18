@@ -21,7 +21,7 @@
     // AI failures carry the same codes the app already understands (no_ai, bad_key, rate_limited, …); the app writes
     // its own message for those, so the service's text is passed on only for other errors.
     if (res.status === 401) { location.href = "/oauth2/authorization/cognito"; throw { code: "permission_denied" }; }
-    if (!res.ok) throw body && body.code ? { code: String(body.code).toLowerCase() } : { code: errCode(res.status), message: body && body.detail };
+    if (!res.ok) throw body && body.code ? { code: String(body.code).toLowerCase(), reason: body.reason } : { code: errCode(res.status), message: body && body.detail };
     return body;
   }
   const db = {

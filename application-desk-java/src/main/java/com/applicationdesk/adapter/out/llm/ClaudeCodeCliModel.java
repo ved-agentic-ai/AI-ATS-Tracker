@@ -74,6 +74,9 @@ public class ClaudeCodeCliModel implements LanguageModel {
             String stdout = new String(out.join(), StandardCharsets.UTF_8);
             if (p.exitValue() != 0) {
                 String stderr = new String(err.join(), StandardCharsets.UTF_8);
+                if (stderr.isBlank()) {
+                    stderr = stdout; // some CLI errors are printed on stdout (as JSON or text)
+                }
                 throw new AiException(stderr.toLowerCase().contains("login") || stderr.toLowerCase().contains("auth")
                         ? AiErrorCode.BAD_KEY : AiErrorCode.PROVIDER_ERROR, "Claude Code exited with " + p.exitValue() + ": " + abbreviate(stderr));
             }
@@ -92,11 +95,16 @@ public class ClaudeCodeCliModel implements LanguageModel {
     }
 
     /** Extracts the answer text from the CLI's JSON envelope. */
-    String parse(String stdout) {
+    public String parse(String stdout) {
         try {
-            JsonNode n = mapper.readTree(stdout.strip());
+            JsonNode n = envelope(stdout);
             if (n.path("is_error").asBoolean(false)) {
-                throw new AiException(AiErrorCode.PROVIDER_ERROR, "Claude Code reported an error: " + abbreviate(n.path("result").asText()));
+                String result = n.path("result").asText();
+                String low = result.toLowerCase(java.util.Locale.ROOT);
+                // "Invalid API key · Please run /login", "Not logged in", OAuth expiry → the user must log in again
+                AiErrorCode code = low.contains("login") || low.contains("api key") || low.contains("auth") || low.contains("credit")
+                        ? AiErrorCode.BAD_KEY : AiErrorCode.PROVIDER_ERROR;
+                throw new AiException(code, "Claude Code reported an error: " + abbreviate(result));
             }
             if (!n.has("result")) {
                 throw new AiException(AiErrorCode.PROVIDER_ERROR, "Unexpected Claude Code output");
@@ -104,6 +112,30 @@ public class ClaudeCodeCliModel implements LanguageModel {
             return n.get("result").asText();
         } catch (IOException e) {
             throw new AiException(AiErrorCode.PROVIDER_ERROR, "Claude Code output was not JSON: " + abbreviate(stdout), e);
+        }
+    }
+
+    /**
+     * The JSON result object. Normally stdout is exactly that object, but on some systems (Windows terminals, npm
+     * shims, update notices) a warning line is printed first; then the last line that is a JSON object is used.
+     */
+    private JsonNode envelope(String stdout) throws IOException {
+        String all = stdout.strip();
+        try {
+            return mapper.readTree(all);
+        } catch (IOException whole) {
+            String[] lines = all.split("\\R");
+            for (int i = lines.length - 1; i >= 0; i--) {
+                String line = lines[i].strip();
+                if (line.startsWith("{")) {
+                    try {
+                        return mapper.readTree(line);
+                    } catch (IOException ignored) {
+                        // keep looking
+                    }
+                }
+            }
+            throw whole;
         }
     }
 

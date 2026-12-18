@@ -27,9 +27,16 @@ function connectPanel() {
     append(box, [
       h("p", { class: "muted small", style: "margin:0", text: "This page is served by the Application Desk service. Your documents are saved in the service’s database, and AI requests go through the model connected there (for example your Claude Code login, or an API key kept on the server)." }),
       h("div", { class: "actions" },
-        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => { toast("Testing…"); try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); toast("Connected: " + t.trim().slice(0, 30)); } catch (e) { toast(claudeErr(e) || "Cancelled"); } } }, "Test connection"),
+        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => {
+          S.ui.testMsg = { tone: "busy", text: "Testing…" }; render();
+          try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); S.ui.testMsg = { tone: "ok", text: "Connected: " + t.trim().slice(0, 60) }; toast("Connected: " + t.trim().slice(0, 30)); }
+          catch (e) { S.ui.testMsg = { tone: "err", text: claudeErr(e) || "Cancelled" }; }
+          render(); } }, "Test connection"),
         h("a", { class: "btn", href: "/console.html", target: "_blank", rel: "noopener" }, "Open the service console"),
         h("span", { class: "muted small", text: "Connect Claude Code or a server-side API key, see AI traces and the RAG evaluation there." }))]);
+    if (S.ui.testMsg) box.append(h("p", { class: "small test-result", role: "status", style: "margin:0;white-space:pre-wrap" },
+      h("span", { class: "dot " + (S.ui.testMsg.tone === "err" ? "err" : S.ui.testMsg.tone === "busy" ? "busy" : ""), style: "display:inline-block;margin-right:8px" }),
+      h("span", { text: S.ui.testMsg.text })));
     if (AI.sample) return box; // the service's model is in use; the fields below are for a key kept in this browser instead
     box.append(claudeCodeConnect());
   }
@@ -172,7 +179,8 @@ function aiActivityPanel() {
         h("td", { text: new Date(r.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }),
         h("td", { text: (r.ms / 1000).toFixed(1) + " s" }),
         h("td", { text: r.chars.toLocaleString("en-GB") + " chars" }),
-        h("td", { class: r.ok ? (r.issues.length ? "warn" : "ok") : "err", title: (r.issues || []).join("\n"), text: r.ok ? (r.issues.length ? r.issues.length + " contract issue(s)" : "OK") : r.error }))))) :
+        r.ok ? h("td", { class: r.issues.length ? "warn" : "ok", title: (r.issues || []).join("\n"), text: r.issues.length ? r.issues.length + " contract issue(s)" : "OK" })
+          : h("td", { class: "err", title: r.reason || r.error }, h("div", { text: r.error }), r.reason ? h("div", { class: "trace-reason", text: r.reason }) : null))))) :
       h("p", { class: "muted small", style: "margin:0", text: "No calls yet. Each CV, letter, fit check, reply and chat answer is listed here with its prompt version." }),
     h("p", { class: "muted small", style: "margin:0", text: "Kept only in this browser tab. Prompt texts live in prompts/*.md; output contracts in specs/schemas/ai." }));
 }

@@ -54,7 +54,7 @@ const AIService = {
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: true, issues: errs.slice(0, 8) });
       return out;
     } catch (e) {
-      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: false, error: (e && e.code) || "error" });
+      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: false, error: (e && e.code) || "error", reason: (e && (e.reason || e.message)) || "" });
       throw e;
     }
   },
@@ -66,7 +66,7 @@ const AIService = {
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: true, issues: [] });
       return out;
     } catch (e) {
-      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: false, error: (e && e.code) || "error" });
+      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: false, error: (e && e.code) || "error", reason: (e && (e.reason || e.message)) || "" });
       throw e;
     }
   }
