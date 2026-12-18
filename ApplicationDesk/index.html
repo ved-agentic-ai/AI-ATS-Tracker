@@ -1161,6 +1161,91 @@ if (typeof module !== "undefined") module.exports = DESK;
 <script data-app="1">
 (function () {
 "use strict";
+// ---------- service bridge: when the Application Desk Java service serves this page ----------
+// The service marks the page with <meta name="appdesk-server">. The bridge then offers the same capabilities the
+// Claude artifact runtime offers (db, user, sample), backed by the service's REST API: documents are stored in the
+// service's database (PostgreSQL / RDS) and model calls go through the service, which uses the model connected
+// there (for example the local Claude Code login). Nothing else in the app changes. Without the marker (Claude
+// artifact, Vercel, a local file) this code does nothing.
+(function installServiceBridge() {
+  if (window.claude || !document.querySelector('meta[name="appdesk-server"]')) return;
+  const errCode = s => (s === 401 || s === 403 ? "permission_denied" : s === 404 ? "not_found" : s === 413 ? "quota_exceeded" : s === 429 ? "resource_exhausted" : "unavailable");
+  async function api(path, opt) {
+    let res;
+    try {
+      // With Amazon Cognito sign-in the service uses a session cookie, so changes carry the CSRF token it set.
+      const xsrf = (document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/) || [])[1];
+      const headers = { "Content-Type": "application/json" };
+      if (xsrf) headers["X-XSRF-TOKEN"] = decodeURIComponent(xsrf);
+      res = await fetch(path, Object.assign({ credentials: "same-origin", headers }, opt || {}));
+    } catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
+    const isJson = (res.headers.get("content-type") || "").includes("json");
+    const body = res.status === 204 ? null : isJson ? await res.json() : await res.text();
+    // AI failures carry the same codes the app already understands (no_ai, bad_key, rate_limited, …); the app writes
+    // its own message for those, so the service's text is passed on only for other errors.
+    if (res.status === 401) { location.href = "/oauth2/authorization/cognito"; throw { code: "permission_denied" }; }
+    if (!res.ok) throw body && body.code ? { code: String(body.code).toLowerCase() } : { code: errCode(res.status), message: body && body.detail };
+    return body;
+  }
+  const db = {
+    collection() {
+      return {
+        get: async () => ({ docs: (await api("/api/documents")).map(d => ({ id: d.id, data: () => d.data })) }),
+        doc: id => ({
+          set: data => api("/api/documents/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(data) }),
+          delete: () => api("/api/documents/" + encodeURIComponent(id), { method: "DELETE" })
+        })
+      };
+    }
+  };
+  const user = { id: async () => (await api("/api/me")).id };
+  const call = (input, json, o) => api("/api/ai/complete", {
+    method: "POST", signal: o && o.signal,
+    body: JSON.stringify({ promptId: window.__appdeskPromptId || null, json,
+      input: typeof input === "string" ? [{ role: "user", content: input }] : input.map(m => ({ role: m.role, content: m.content })) })
+  });
+  const sample = async (input, o) => ({ text: (await call(input, false, o)).text });
+  sample.json = async (prompt, o) => (await call(prompt, true, o)).json;
+
+  // First visit with no model connected: offer the Claude login found on this computer (asks first, never silently).
+  function ask(detect) {
+    return new Promise(resolve => {
+      const box = document.createElement("div");
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-label", "Connect Claude Code");
+      box.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:9999;max-width:380px;background:#fff;color:#1f2630;border:1px solid #dde3e8;border-left:5px solid #4A9B9C;border-radius:12px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif";
+      const t = document.createElement("strong"); t.textContent = "Claude Code was found on this computer";
+      const p = document.createElement("p"); p.style.margin = "6px 0 12px";
+      p.textContent = "Connect Application Desk to the Claude account you are logged in with" + (detect.claudeCodeVersion ? " (" + detect.claudeCodeVersion + ")" : "") + "? No API key needed.";
+      const yes = document.createElement("button"); yes.textContent = "Connect";
+      yes.style.cssText = "background:#4A9B9C;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;margin-right:8px";
+      const no = document.createElement("button"); no.textContent = "Not now";
+      no.style.cssText = "background:#fff;color:#2E3A4F;border:1px solid #dde3e8;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer";
+      box.append(t, p, yes, no);
+      document.body.append(box);
+      yes.onclick = async () => {
+        yes.disabled = true; yes.textContent = "Connecting…";
+        try { const s = await api("/api/ai/connect", { method: "POST", body: JSON.stringify({ provider: "CLAUDE_CODE" }) }); window.__appdeskModel = s.description; box.remove(); resolve(true); }
+        catch (e) { p.textContent = "Could not connect: " + (e.message || e.code) + ". Open the service console to use an API key."; yes.remove(); no.textContent = "Close"; }
+      };
+      no.onclick = () => { try { sessionStorage.setItem("appdesk-cc-dismissed", "1"); } catch (e) {} box.remove(); resolve(false); };
+    });
+  }
+  const samplePromise = (async () => {
+    try {
+      const s = await api("/api/ai/status");
+      if (s.connected) { window.__appdeskModel = s.description; return sample; }
+      const d = await api("/api/ai/detect");
+      let dismissed = false; try { dismissed = sessionStorage.getItem("appdesk-cc-dismissed") === "1"; } catch (e) {}
+      if (d.claudeCodeInstalled && d.autoConnect !== "never" && !dismissed && await ask(d)) return sample;
+    } catch (e) { /* service unreachable: the app shows "not connected" */ }
+    return null;
+  })();
+  window.__appdeskServer = true;
+  window.claude = Object.freeze({
+    use: name => name === "db" ? Promise.resolve(db) : name === "user" ? Promise.resolve(user) : name === "sample" ? samplePromise : Promise.resolve(null)
+  });
+})();
 // ---------- Application Desk ----------
 const LIBS = {
   jspdf: "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",
@@ -1264,7 +1349,7 @@ const AI = {
   get configured() { const P = PROVIDERS[this.provider]; return !!(this.cfg.model || this.provider === "anthropic") && (P.needsKey ? !!this.cfg.key : !!this.base); },
   get mode() { if (this.sample) return "claude"; if (!this.framed && this.configured) return "key"; return null; },
   ready() { return !!this.mode; },
-  label() { return this.mode === "claude" ? "Your Claude account" : this.mode === "key" ? PROVIDERS[this.provider].name + " — " + (this.cfg.model || PROVIDERS.anthropic.models[0]) : "Not connected"; },
+  label() { return this.mode === "claude" ? (typeof window !== "undefined" && window.__appdeskServer ? "Application Desk service · " + (window.__appdeskModel || "connected") : "Your Claude account") : this.mode === "key" ? PROVIDERS[this.provider].name + " — " + (this.cfg.model || PROVIDERS.anthropic.models[0]) : "Not connected"; },
   async text(input, o) {
     o = o || {};
     if (this.mode === "claude") {
@@ -1409,6 +1494,7 @@ function traceAI(entry) {
 const AIService = {
   async json(id, prompt, opts) {
     const t0 = Date.now(), p = PROMPTS[id] || {};
+    if (typeof window !== "undefined") window.__appdeskPromptId = id; // read synchronously by the service bridge, so the service can trace id@version
     try {
       const out = await AI.json(prompt, opts);
       const errs = p.schema ? validateSchema(OUTPUT_SCHEMAS[p.schema], out) : [];
@@ -1421,6 +1507,7 @@ const AIService = {
   },
   async text(id, input, opts) {
     const t0 = Date.now(), p = PROMPTS[id] || {}, chars = typeof input === "string" ? input.length : JSON.stringify(input).length;
+    if (typeof window !== "undefined") window.__appdeskPromptId = id;
     try {
       const out = await AI.text(input, opts);
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: true, issues: [] });
@@ -2859,6 +2946,15 @@ function connectPanel() {
   const box = h("div", { class: "panel stack", id: "connect" },
     h("h2", { class: "h-ic", style: "margin:0" }, icon("key", 20), "AI model connection"),
     h("p", { style: "margin:0" }, h("span", { class: "dot " + (AI.ready() ? "" : "err"), style: "display:inline-block;margin-right:8px" }), "Now using: ", h("strong", { text: AI.label() })));
+  if (window.__appdeskServer) {
+    append(box, [
+      h("p", { class: "muted small", style: "margin:0", text: "This page is served by the Application Desk service. Your documents are saved in the service’s database, and AI requests go through the model connected there (for example your Claude Code login, or an API key kept on the server)." }),
+      h("div", { class: "actions" },
+        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => { toast("Testing…"); try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); toast("Connected: " + t.trim().slice(0, 30)); } catch (e) { toast(claudeErr(e) || "Cancelled"); } } }, "Test connection"),
+        h("a", { class: "btn", href: "/console.html", target: "_blank", rel: "noopener" }, "Open the service console"),
+        h("span", { class: "muted small", text: "Connect Claude Code or a server-side API key, see AI traces and the RAG evaluation there." }))]);
+    if (AI.sample) return box; // the service's model is in use; the fields below are for a key kept in this browser instead
+  }
   if (AI.framed) {
     append(box, [
       h("p", { class: "muted small", style: "margin:0", text: "Here inside claude.ai the app always runs on your Claude account. Claude’s viewer blocks this page from contacting any other AI service, so a key typed here could never be used." }),
@@ -3330,7 +3426,8 @@ function applyDocs(data, merge) {
 async function boot() {
   const hv = (location.hash || "").slice(1);
   S.view = VIEWS.includes(hv) ? hv : "new";
-  AI.framed = !!(window.claude && typeof window.claude.use === "function");
+  // Inside claude.ai only; when the Application Desk service provides window.claude, a browser key is still allowed.
+  AI.framed = !!(window.claude && typeof window.claude.use === "function") && !window.__appdeskServer;
   render();
   capUse("sample").then(s => { AI.sample = s; if (S.loaded) render(); });
   capUse("downloads").then(d => { S.caps.downloads = d; });
@@ -3338,7 +3435,7 @@ async function boot() {
   let data = {};
   try { data = await Store.load(); } catch (e) { S.loadError = true; Store.mode = "unreachable"; }
   applyDocs(data, false);
-  if (!hv && !AI.framed && !AI.configured) S.view = "settings";
+  if (!hv && !AI.framed && !window.__appdeskServer && !AI.configured) S.view = "settings";
   else if (!hv && cvEmpty(S.master.cv)) S.view = "master";
   S.loaded = true;
   render();

@@ -47,6 +47,7 @@ function traceAI(entry) {
 const AIService = {
   async json(id, prompt, opts) {
     const t0 = Date.now(), p = PROMPTS[id] || {};
+    if (typeof window !== "undefined") window.__appdeskPromptId = id; // read synchronously by the service bridge, so the service can trace id@version
     try {
       const out = await AI.json(prompt, opts);
       const errs = p.schema ? validateSchema(OUTPUT_SCHEMAS[p.schema], out) : [];
@@ -59,6 +60,7 @@ const AIService = {
   },
   async text(id, input, opts) {
     const t0 = Date.now(), p = PROMPTS[id] || {}, chars = typeof input === "string" ? input.length : JSON.stringify(input).length;
+    if (typeof window !== "undefined") window.__appdeskPromptId = id;
     try {
       const out = await AI.text(input, opts);
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: true, issues: [] });

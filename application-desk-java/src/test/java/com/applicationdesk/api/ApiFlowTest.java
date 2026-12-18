@@ -86,6 +86,30 @@ class ApiFlowTest {
     }
 
     @Test
+    @DisplayName("browser app at / with the service marker; its storage, identity and model relay work over HTTP")
+    void browserAppBridge() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(containsString("<meta name=\"appdesk-server\" content=\"1\">")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(containsString("installServiceBridge")));
+        mvc.perform(get("/console.html")).andExpect(status().isOk());
+        mvc.perform(get("/api/me")).andExpect(status().isOk()).andExpect(jsonPath("$.id").value("local-user")).andExpect(jsonPath("$.authMode").value("local"));
+
+        mvc.perform(put("/api/documents/prefs").contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"ocean\"}")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/documents")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='prefs')].data.theme").value(org.hamcrest.Matchers.hasItem("ocean")));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/documents/prefs")).andExpect(status().isNoContent());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/documents/prefs")).andExpect(status().isNotFound());
+        mvc.perform(put("/api/documents/bad").contentType(MediaType.APPLICATION_JSON).content("[1]")).andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/ai/connect").contentType(MediaType.APPLICATION_JSON).content("{\"provider\":\"DEMO\"}")).andExpect(status().isOk());
+        mvc.perform(post("/api/ai/complete").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"promptId\":\"reply.draft\",\"json\":false,\"input\":[{\"role\":\"user\",\"content\":\"Write a short thank-you reply.\"}]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.text").value(notNullValue()));
+        mvc.perform(post("/api/ai/complete").contentType(MediaType.APPLICATION_JSON).content("{\"input\":[{\"role\":\"system\",\"content\":\"x\"}]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("errors are problem details: validation 400, unknown id 404")
     void errors() throws Exception {
         mvc.perform(post("/api/applications").contentType(MediaType.APPLICATION_JSON).content("{\"posting\":\" \"}"))

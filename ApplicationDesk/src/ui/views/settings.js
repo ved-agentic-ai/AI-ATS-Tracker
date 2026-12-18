@@ -23,6 +23,15 @@ function connectPanel() {
   const box = h("div", { class: "panel stack", id: "connect" },
     h("h2", { class: "h-ic", style: "margin:0" }, icon("key", 20), "AI model connection"),
     h("p", { style: "margin:0" }, h("span", { class: "dot " + (AI.ready() ? "" : "err"), style: "display:inline-block;margin-right:8px" }), "Now using: ", h("strong", { text: AI.label() })));
+  if (window.__appdeskServer) {
+    append(box, [
+      h("p", { class: "muted small", style: "margin:0", text: "This page is served by the Application Desk service. Your documents are saved in the service’s database, and AI requests go through the model connected there (for example your Claude Code login, or an API key kept on the server)." }),
+      h("div", { class: "actions" },
+        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => { toast("Testing…"); try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); toast("Connected: " + t.trim().slice(0, 30)); } catch (e) { toast(claudeErr(e) || "Cancelled"); } } }, "Test connection"),
+        h("a", { class: "btn", href: "/console.html", target: "_blank", rel: "noopener" }, "Open the service console"),
+        h("span", { class: "muted small", text: "Connect Claude Code or a server-side API key, see AI traces and the RAG evaluation there." }))]);
+    if (AI.sample) return box; // the service's model is in use; the fields below are for a key kept in this browser instead
+  }
   if (AI.framed) {
     append(box, [
       h("p", { class: "muted small", style: "margin:0", text: "Here inside claude.ai the app always runs on your Claude account. Claude’s viewer blocks this page from contacting any other AI service, so a key typed here could never be used." }),

@@ -2,6 +2,7 @@ package com.applicationdesk.adapter.in.web;
 
 import com.applicationdesk.adapter.out.llm.ModelConnectionService;
 import com.applicationdesk.application.ai.AiCallTrace;
+import com.applicationdesk.application.port.in.RelayCompletionUseCase;
 import com.applicationdesk.application.port.out.AiTraceRepository;
 import com.applicationdesk.application.port.out.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,11 +29,24 @@ public class AiController {
     private final ModelConnectionService connections;
     private final AiTraceRepository traces;
     private final CurrentUser user;
+    private final RelayCompletionUseCase relay;
 
-    public AiController(ModelConnectionService connections, AiTraceRepository traces, CurrentUser user) {
+    public AiController(ModelConnectionService connections, AiTraceRepository traces, CurrentUser user, RelayCompletionUseCase relay) {
         this.connections = connections;
         this.traces = traces;
         this.user = user;
+        this.relay = relay;
+    }
+
+    /**
+     * F-AI-03: one model call prepared by the browser app (its {@code window.claude.sample} when served from here).
+     * Body: {@code {"promptId":"cv.tailor","json":true,"input":[{"role":"user","content":"..."}]}}. Answer:
+     * {@code text} (always) and {@code json} (parsed, for JSON requests), plus the traced prompt ref.
+     */
+    @PostMapping("/complete")
+    @Operation(summary = "Run a browser-prepared prompt on the connected model (traced, contract-checked when registered)")
+    public RelayCompletionUseCase.Result complete(@RequestBody RelayCompletionUseCase.Command command) {
+        return relay.complete(command);
     }
 
     @GetMapping("/status")

@@ -47,6 +47,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.applicationdesk.application.port.out.UserDocumentRepository;
+import com.applicationdesk.application.service.RelayCompletionService;
+import com.applicationdesk.application.service.UserDocumentService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.springframework.context.annotation.Bean;
@@ -75,7 +78,10 @@ public class CoreConfig {
     /** Virtual threads: model calls are I/O-bound, so one cheap thread per call is the simplest scalable choice. */
     @Bean(destroyMethod = "close")
     ExecutorService aiExecutor() {
-        return Executors.newVirtualThreadPerTaskExecutor();
+        // The wrapper copies the caller's security context (the Cognito user) onto each worker thread, so
+        // CurrentUser and owner-scoped repositories keep working inside fan-out generation.
+        return new org.springframework.security.concurrent.DelegatingSecurityContextExecutorService(
+                Executors.newVirtualThreadPerTaskExecutor());
     }
 
     @Bean
@@ -199,5 +205,16 @@ public class CoreConfig {
     ChatService chatService(ApplicationService apps, JobApplicationRepository repo, CandidateProfileRepository profiles, HistoryChatRepository history,
                             KnowledgeBaseService kb, AiGateway ai, PromptFactory prompts, CurrentUser user, Clock clock) {
         return new ChatService(apps, repo, profiles, history, kb, ai, prompts, user, clock);
+    }
+
+    // ---------------------------------------------------------------- Phase 3: browser app served by the service
+    @Bean
+    UserDocumentService userDocumentService(UserDocumentRepository repo, CurrentUser user, ObjectMapper mapper, Clock clock) {
+        return new UserDocumentService(repo, user, mapper, clock);
+    }
+
+    @Bean
+    RelayCompletionService relayCompletionService(AiGateway ai) {
+        return new RelayCompletionService(ai);
     }
 }

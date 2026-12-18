@@ -31,7 +31,8 @@ function applyDocs(data, merge) {
 async function boot() {
   const hv = (location.hash || "").slice(1);
   S.view = VIEWS.includes(hv) ? hv : "new";
-  AI.framed = !!(window.claude && typeof window.claude.use === "function");
+  // Inside claude.ai only; when the Application Desk service provides window.claude, a browser key is still allowed.
+  AI.framed = !!(window.claude && typeof window.claude.use === "function") && !window.__appdeskServer;
   render();
   capUse("sample").then(s => { AI.sample = s; if (S.loaded) render(); });
   capUse("downloads").then(d => { S.caps.downloads = d; });
@@ -39,7 +40,7 @@ async function boot() {
   let data = {};
   try { data = await Store.load(); } catch (e) { S.loadError = true; Store.mode = "unreachable"; }
   applyDocs(data, false);
-  if (!hv && !AI.framed && !AI.configured) S.view = "settings";
+  if (!hv && !AI.framed && !window.__appdeskServer && !AI.configured) S.view = "settings";
   else if (!hv && cvEmpty(S.master.cv)) S.view = "master";
   S.loaded = true;
   render();
