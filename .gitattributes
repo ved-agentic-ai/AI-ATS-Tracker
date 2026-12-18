@@ -1,0 +1,9 @@
+# Prompts, golden files and sources keep LF line endings on every OS, so builds and prompt
+# snapshots are byte-identical on Windows (core.autocrlf=true) and Linux CI.
+ApplicationDesk/prompts/*.md text eol=lf
+ApplicationDesk/tests/unit/golden/*.json text eol=lf
+ApplicationDesk/specs/schemas/**/*.json text eol=lf
+ApplicationDesk/src/** text eol=lf
+ApplicationDesk/index.html text eol=lf
+application-desk-java/src/test/resources/** text eol=lf
+*.sh text eol=lf
