@@ -14,7 +14,7 @@
 
 ### Fixed
 - Claude Code was not detected on Windows: Java's ProcessBuilder only finds `.exe` on PATH, but npm installs `claude.cmd` and the native installer uses `%USERPROFILE%\.local\bin`. `ClaudeCodeLocator` now searches like a terminal (PATH + PATHEXT + usual install folders) and starts `.cmd` through `cmd.exe /c`; `/api/ai/detect` reports where it was found.
-- A failed model call now says why: problem details carry a short `reason` (e.g. what Claude Code printed), shown in Settings next to **Test connection** and in **AI activity**. Claude Code output with a warning line before the JSON is parsed; "please run /login" errors are reported as a login problem.
+- A failed model call now says why: problem details carry a short `reason` (e.g. what Claude Code printed), shown in Settings next to **Test connection** and in **AI activity**. Claude Code output with a warning line before the JSON is parsed; "please run /login" errors are reported as a login problem, with the CLI's own sentence and the path of the CLI that ran. The service's API keys (`ANTHROPIC_API_KEY`, `AI_API_KEY`) are no longer passed to the Claude Code process, so it always uses its own login.
 - Settings (served by the service) has a **Connect Claude Code** button that explains why when it cannot connect.
 
 ### Changed
