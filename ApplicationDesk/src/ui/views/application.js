@@ -48,7 +48,9 @@ function viewApp(main) {
     main.append(h("div", { class: "match-grid" },
       h("div", { class: "panel stack" },
         postingPanel(j, a),
-        h("div", { class: "panel" }, employerDocsPanel(j, () => { saveJob(j); render(); })),
+        h("div", { class: "panel" }, employerDocsPanel(j, () => { saveJob(j); render(); }, {
+          // Changing the posting drops a translation made for the old text; the Posting tab offers to translate again.
+          posting: { get: () => j.description || "", set: t => { if (t !== j.description) { j.description = t; j.postingEn = ""; j.postLang = looksEnglish(t) ? "English" : ""; } } } })),
         h("details", null, h("summary", { text: "Edit details" }), h("div", { class: "stack", style: "margin-top:12px" },
           h("div", { class: "grid2" },
             h("label", { class: "field" }, "Job title", h("input", { type: "text", value: j.role, oninput: e => { j.role = e.target.value; saveJob(j); } })),

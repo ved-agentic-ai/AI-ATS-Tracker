@@ -5,6 +5,10 @@
 // suggestions and chat. Only the extracted text is kept (no files), in the application document itself, so it
 // syncs wherever the application syncs (Claude account, this browser, or the Application Desk service).
 //
+// One document can be marked "This is the job posting" (when the employer sent the description as a file): its
+// text becomes the posting, and it is not repeated in the documents section. Unmarking puts back what the posting
+// field held before, unless the user has edited the text since.
+//
 // The ATS score stays a keyword match against the posting, so scores are comparable across applications; a
 // document the user marks "Count in ATS score" (a real job description, say) is added to the keyword source.
 
@@ -16,7 +20,7 @@ const jobDocs = j => (j && Array.isArray(j.docs) ? j.docs.filter(d => d && typeo
 // half of the budget; the documents share the rest evenly. A document identical to the posting is skipped.
 function postingWithDocs(j, limit) {
   const base = String((j && j.description) || "");
-  const docs = jobDocs(j).filter(d => d.text.trim() !== base.trim());
+  const docs = jobDocs(j).filter(d => !d.asPosting && d.text.trim() !== base.trim());
   if (!docs.length) return base.slice(0, limit);
   const head = "\n\nEMPLOYER DOCUMENTS (shared by the employer for this application; use them as reference together with the posting. They describe the employer and the role, not the candidate, so never present anything in them as the candidate's experience.)\n";
   const wrap = d => "\n--- Document: " + d.name + " ---\n";
@@ -29,7 +33,7 @@ function postingWithDocs(j, limit) {
 
 // Text the ATS engine matches against: the posting (or its English translation) plus documents marked for ATS.
 function atsDocsText(j) {
-  return jobDocs(j).filter(d => d.ats).map(d => d.text).join("\n\n");
+  return jobDocs(j).filter(d => d.ats && !d.asPosting).map(d => d.text).join("\n\n"); // the posting is counted already
 }
 
 async function attachEmployerDocs(target, files, onChange) {
@@ -51,8 +55,25 @@ async function attachEmployerDocs(target, files, onChange) {
   onChange();
 }
 
-// The documents panel: attach, see, mark for ATS, use as the posting, remove. `target` is a job, or the new-application
-// draft; `onChange` saves and redraws.
+const postingDoc = target => (Array.isArray(target && target.docs) ? target.docs : []).find(d => d && d.asPosting) || null;
+
+// Mark / unmark a document as the posting. `posting` reads and writes the posting text of the draft or the job.
+function setDocAsPosting(target, d, on, posting) {
+  const docs = target.docs || [];
+  const current = postingDoc(target);
+  if (on) {
+    if (!current) target.postingBeforeDoc = posting.get();   // what was pasted before, to put back on unmark
+    docs.forEach(x => { x.asPosting = x === d; });
+    posting.set(d.text);
+  } else {
+    d.asPosting = false;
+    if (posting.get().trim() === d.text.trim()) posting.set(target.postingBeforeDoc || "");
+    delete target.postingBeforeDoc;
+  }
+}
+
+// The documents panel: attach, see, use as the posting, mark for ATS, remove. `target` is a job, or the
+// new-application draft; `onChange` saves and redraws; `opts.posting` = { get, set } for the posting text.
 function employerDocsPanel(target, onChange, opts) {
   opts = opts || {};
   const docs = Array.isArray(target.docs) ? target.docs : [];
@@ -64,16 +85,23 @@ function employerDocsPanel(target, onChange, opts) {
       h("div", null, h("div", { class: "mini-h h-ic" }, icon("posting", 16), "Employer documents" + (docs.length ? " (" + docs.length + ")" : "")),
         h("div", { class: "muted small", text: "Role profile, job description PDF, company presentation… Claude uses them as reference for the CV, letter, fit check, replies and chat." })),
       h("label", { class: "btn small" + (opts.disabled ? " disabled" : ""), for: inputId }, ibtn("upload", "Attach documents")), input),
-    docs.length ? h("ul", { class: "edocs-list" }, docs.map(d => h("li", { class: "edoc", "data-doc": d.id },
-      h("div", { class: "edoc-main" },
-        h("strong", { text: d.name }),
-        h("span", { class: "muted small", text: " · " + (d.chars || d.text.length).toLocaleString() + " characters" + ((d.chars || 0) > d.text.length ? " (first " + d.text.length.toLocaleString() + " kept)" : "") })),
-      h("details", { class: "edoc-view" }, h("summary", { text: "View text" }), h("div", { class: "posting edoc-text", text: d.text })),
-      h("div", { class: "edoc-actions" },
-        h("label", { class: "check small", title: "Add this document's keywords to the ATS score (use it for a real job description, not a company brochure)" },
-          h("input", { type: "checkbox", checked: !!d.ats, disabled: !!opts.disabled, onchange: e => { d.ats = e.target.checked; onChange(); } }), " Count in ATS score"),
-        opts.usePosting ? h("button", { class: "btn small", disabled: !!opts.disabled, title: "Copy this document's text into the posting field",
-          onclick: () => { opts.usePosting(d.text); } }, "Use as posting text") : null,
-        h("button", { class: "btn small ghost", disabled: !!opts.disabled, "aria-label": "Remove " + d.name,
-          onclick: () => { target.docs = docs.filter(x => x.id !== d.id); onChange(); } }, "Remove"))))) : null);
+    docs.length ? h("ul", { class: "edocs-list" }, docs.map(d => {
+      const edited = d.asPosting && opts.posting && opts.posting.get().trim() !== d.text.trim();
+      return h("li", { class: "edoc" + (d.asPosting ? " is-posting" : ""), "data-doc": d.id },
+        h("div", { class: "edoc-main" },
+          h("strong", { text: d.name }),
+          d.asPosting ? h("span", { class: "store-tag", text: edited ? "Job posting (edited)" : "Job posting" }) : h("span", { class: "store-tag ref", text: "Reference" }),
+          h("span", { class: "muted small", text: " · " + (d.chars || d.text.length).toLocaleString() + " characters" + ((d.chars || 0) > d.text.length ? " (first " + d.text.length.toLocaleString() + " kept)" : "") })),
+        h("p", { class: "muted small", style: "margin:0", text: d.asPosting
+          ? "Used as the job posting: every step reads it as the posting itself, and the ATS score is measured against it."
+          : "Used as reference next to the posting in every step." + (d.ats ? " Its keywords also count in the ATS score." : "") }),
+        h("details", { class: "edoc-view" }, h("summary", { text: "View text" }), h("div", { class: "posting edoc-text", text: d.text })),
+        h("div", { class: "edoc-actions" },
+          opts.posting ? h("label", { class: "check small", title: "Use this document's text as the job posting (for a job description the employer sent as a file). Only one document can be the posting." },
+            h("input", { type: "checkbox", checked: !!d.asPosting, disabled: !!opts.disabled, onchange: e => { setDocAsPosting(target, d, e.target.checked, opts.posting); onChange(); } }), " This is the job posting") : null,
+          h("label", { class: "check small", title: d.asPosting ? "The posting is always in the ATS score" : "Add this document's keywords to the ATS score (use it for a real job description, not a company brochure)" },
+            h("input", { type: "checkbox", checked: !!(d.ats || d.asPosting), disabled: !!opts.disabled || !!d.asPosting, onchange: e => { d.ats = e.target.checked; onChange(); } }), " Count in ATS score"),
+          h("button", { class: "btn small ghost", disabled: !!opts.disabled, "aria-label": "Remove " + d.name,
+            onclick: () => { if (d.asPosting && opts.posting) setDocAsPosting(target, d, false, opts.posting); target.docs = docs.filter(x => x.id !== d.id); onChange(); } }, "Remove")));
+    })) : null);
 }

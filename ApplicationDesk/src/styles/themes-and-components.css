@@ -361,3 +361,5 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 .edoc-view summary { cursor: pointer; font-size: 13px; color: var(--teal); }
 .edoc-text { max-height: 260px; overflow: auto; margin-top: 6px; font-size: 13px; white-space: pre-wrap; }
 label.btn.disabled { opacity: .5; pointer-events: none; }
+.store-tag.ref { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.edoc.is-posting { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 14%, transparent); }

@@ -37,3 +37,11 @@ test("only documents marked for ATS add keywords", () => {
   const j = job("p", [{ name: "jd.pdf", text: "Kubernetes Terraform", ats: true }, { name: "brochure.pdf", text: "Our values", ats: false }]);
   assert.equal(atsDocsText(j), "Kubernetes Terraform");
 });
+
+test("a document marked as the posting is not repeated among the reference documents or in the ATS extra text", () => {
+  const j = job("Edited job description", [{ name: "jd.pdf", text: "Job description", asPosting: true, ats: true }, { name: "deck.pdf", text: "About us" }]);
+  const out = postingWithDocs(j, 5000);
+  assert.ok(!out.includes("--- Document: jd.pdf"));
+  assert.ok(out.includes("--- Document: deck.pdf"));
+  assert.equal(atsDocsText(j), "");
+});

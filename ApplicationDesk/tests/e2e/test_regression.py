@@ -246,7 +246,7 @@ def test_employer_documents_feed_every_step(app, tmp_path):
     app.page.click('role=tab[name^="Posting"]')
     item = app.page.locator(".edoc", has_text="Role profile.txt")
     item.wait_for(timeout=5000)
-    item.locator("input[type=checkbox]").check()
+    item.get_by_label("Count in ATS score").check()
     app.page.wait_for_function("Object.values(window.__store||{}).some(v => v && v.kind === 'job' && v.docs && v.docs[0] && v.docs[0].ats)", timeout=5000)
     stored = [v for v in app.store().values() if isinstance(v, dict) and v.get("kind") == "job"]
     assert stored and stored[0]["docs"][0]["name"] == "Role profile.txt" and stored[0]["docs"][0]["ats"] is True
@@ -258,4 +258,28 @@ def test_employer_documents_feed_every_step(app, tmp_path):
     app.page.keyboard.press("Enter")
     app.page.wait_for_timeout(800)
     assert "Kubernetes and Terraform" in app.prompts()[-1] or any("Kubernetes and Terraform" in p for p in app.prompts()[-2:])
+    assert app.errors == []
+
+
+def test_document_can_be_marked_as_the_posting(app, tmp_path):
+    """F-JOB-DOCS: "This is the job posting" fills the posting from the document, shows where it came from, and
+    unchecking puts back what was pasted before."""
+    doc = tmp_path / "Job description.txt"
+    doc.write_text("Lead Java Developer. Java, Spring Boot, Kafka, AWS.", encoding="utf-8")
+    app.open("new")
+    app.page.fill("#posting", "Short note I pasted")
+    app.page.set_input_files("#edocs-draft", str(doc))
+    item = app.page.locator(".edoc", has_text="Job description.txt")
+    item.wait_for(timeout=5000)
+    assert "Reference" in item.inner_text()
+    item.get_by_label("This is the job posting").check()
+    app.page.wait_for_timeout(200)
+    assert app.page.input_value("#posting").startswith("Lead Java Developer")
+    assert "from Job description.txt" in text(app, ".new-panel")
+    item = app.page.locator(".edoc", has_text="Job description.txt")
+    assert "Job posting" in item.inner_text()
+    assert item.get_by_label("Count in ATS score").is_checked() and item.get_by_label("Count in ATS score").is_disabled()
+    item.get_by_label("This is the job posting").uncheck()
+    app.page.wait_for_timeout(200)
+    assert app.page.input_value("#posting") == "Short note I pasted"
     assert app.errors == []
