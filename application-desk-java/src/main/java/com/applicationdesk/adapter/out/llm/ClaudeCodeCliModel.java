@@ -58,7 +58,12 @@ public class ClaudeCodeCliModel implements LanguageModel {
         Process p = null;
         try {
             workDir = Files.createTempDirectory("appdesk-claude-");
-            p = new ProcessBuilder(cmd).directory(workDir.toFile()).redirectErrorStream(false).start();
+            ProcessBuilder pb = new ProcessBuilder(cmd).directory(workDir.toFile()).redirectErrorStream(false);
+            // "Your Claude login" means the CLI's own login. The service's API keys are not passed on: the CLI would
+            // otherwise prefer them over the login (and a key meant for the service should not leak to a child process).
+            pb.environment().keySet().removeIf(k -> k.equalsIgnoreCase("ANTHROPIC_API_KEY") || k.equalsIgnoreCase("AI_API_KEY")
+                    || k.equalsIgnoreCase("ANTHROPIC_AUTH_TOKEN"));
+            p = pb.start();
             Process proc = p;
             CompletableFuture<byte[]> out = CompletableFuture.supplyAsync(() -> readCapped(proc));
             CompletableFuture<byte[]> err = CompletableFuture.supplyAsync(() -> readStderr(proc));
@@ -73,12 +78,7 @@ public class ClaudeCodeCliModel implements LanguageModel {
             }
             String stdout = new String(out.join(), StandardCharsets.UTF_8);
             if (p.exitValue() != 0) {
-                String stderr = new String(err.join(), StandardCharsets.UTF_8);
-                if (stderr.isBlank()) {
-                    stderr = stdout; // some CLI errors are printed on stdout (as JSON or text)
-                }
-                throw new AiException(stderr.toLowerCase().contains("login") || stderr.toLowerCase().contains("auth")
-                        ? AiErrorCode.BAD_KEY : AiErrorCode.PROVIDER_ERROR, "Claude Code exited with " + p.exitValue() + ": " + abbreviate(stderr));
+                throw failure(p.exitValue(), stdout, new String(err.join(), StandardCharsets.UTF_8), cmd);
             }
             return parse(stdout);
         } catch (IOException e) {
@@ -92,6 +92,34 @@ public class ClaudeCodeCliModel implements LanguageModel {
         } finally {
             deleteQuietly(workDir);
         }
+    }
+
+    /**
+     * Turns a non-zero exit into an error the user can act on. With {@code --output-format json} the CLI often reports
+     * the problem as a JSON object on stdout whose {@code result} says what happened ("Not logged in · Please run
+     * /login", "Invalid API key", ...); that sentence is shown, not the whole JSON. The message also names the CLI
+     * that was run, so a second, logged-out installation is easy to spot.
+     */
+    public AiException failure(int exit, String stdout, String stderr, List<String> cmd) {
+        String detail = null;
+        try {
+            JsonNode n = envelope(stdout);
+            if (n.hasNonNull("result") && !n.get("result").asText().isBlank()) {
+                detail = n.get("result").asText();
+            }
+        } catch (IOException notJson) {
+            // fall through to stderr / raw output
+        }
+        if (detail == null) {
+            detail = !stderr.isBlank() ? stderr : stdout;
+        }
+        String low = detail.toLowerCase(java.util.Locale.ROOT);
+        boolean login = low.contains("login") || low.contains("log in") || low.contains("api key") || low.contains("auth")
+                || low.contains("credential") || low.contains("unauthorized");
+        int flags = cmd.indexOf("-p");
+        String which = flags > 0 ? String.join(" ", cmd.subList(0, flags)) : cmd.get(0); // the launcher, without arguments
+        return new AiException(login ? AiErrorCode.BAD_KEY : AiErrorCode.PROVIDER_ERROR,
+                "Claude Code (" + which + ") exited with " + exit + ": " + abbreviate(detail.strip()));
     }
 
     /** Extracts the answer text from the CLI's JSON envelope. */

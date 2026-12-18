@@ -78,4 +78,17 @@ class ClaudeCodeCliModelTest {
                 () -> model.parse("{\"is_error\":true,\"result\":\"Invalid API key · Please run /login\"}"));
         assertEquals(com.applicationdesk.application.ai.AiErrorCode.BAD_KEY, e.code());
     }
+
+    @Test
+    @DisplayName("non-zero exit with a JSON envelope: the result sentence is reported, with the CLI path")
+    void failureShowsResultSentence() {
+        var model = new ClaudeCodeCliModel("claude", "", Duration.ofSeconds(5), new ObjectMapper());
+        String out = "{\"type\":\"result\",\"is_error\":true,\"duration_api_ms\":0,\"usage\":{\"input_tokens\":0},\"result\":\"Not logged in · Please run /login\"}";
+        AiException e = model.failure(1, out, "", java.util.List.of("cmd.exe", "/c", "C:/npm/claude.cmd", "-p", "--output-format", "json"));
+        assertEquals(AiErrorCode.BAD_KEY, e.code());
+        assertEquals("Claude Code (cmd.exe /c C:/npm/claude.cmd) exited with 1: Not logged in · Please run /login", e.getMessage());
+        AiException other = model.failure(2, "", "boom", java.util.List.of("/usr/bin/claude", "-p", "--output-format", "json"));
+        assertEquals(AiErrorCode.PROVIDER_ERROR, other.code());
+        assertTrue(other.getMessage().endsWith("exited with 2: boom"), other.getMessage());
+    }
 }
