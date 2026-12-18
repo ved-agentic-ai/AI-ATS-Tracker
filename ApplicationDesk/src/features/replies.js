@@ -8,7 +8,7 @@ function replyPrompt(j, extra, draft) {
     truth: TRUTH, draft: draft || "", instruction: extra || "", notes: candidateNotes(),
     gap_answers: (j.fit && j.fit.gaps || []).filter(g => g.answer).map(g => g.point + " → " + g.answer).join(" | ") || "(none)",
     role: j.role || "", company: j.company || "", status: j.status || "saved",
-    thread: thread || "(no messages yet; write a first message)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv)
+    thread: thread || "(no messages yet; write a first message)", posting: postingWithDocs(j, 12000), cv: cvText(j.cv)
   });
   return withKB(prompt, (last ? last.text : "") + " " + (extra || "") + " " + (j.description || "").slice(0, 300), 6);
 }

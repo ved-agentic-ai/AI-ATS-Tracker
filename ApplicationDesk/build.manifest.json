@@ -63,6 +63,7 @@
         "src/features/improve.js",
         "src/ui/icons.js",
         "src/features/language.js",
+        "src/features/employer-docs.js",
         "src/ui/themes.js",
         "src/app/boot.js"
       ]

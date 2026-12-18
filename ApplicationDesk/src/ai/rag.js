@@ -30,6 +30,7 @@ function projectChunks(p) {
 function jobChunks(j) {
   const t = (j.role || "Role") + " at " + (j.company || "company"), out = [], push = (part, text) => { text = String(text || "").trim(); if (text) out.push({ src: "application", ref: j.id, title: t + " — " + part, when: j.createdAt, text }); };
   push("job posting", (j.description || "").slice(0, 2500));
+  jobDocs(j).forEach(d => push("employer document " + d.name, d.text.slice(0, 2500)));
   push("status", `Status: ${j.status || "saved"}. Created ${new Date(j.createdAt || 0).toDateString()}.${j.notes ? " Notes: " + j.notes : ""}`);
   if (j.fit) push("fit check", [j.fit.summary, "Fits: " + (j.fit.fits || []).map(f => f.point).join("; "), "Gaps: " + (j.fit.gaps || []).map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ")].join("\n"));
   if (j.letter) push("cover letter", (j.letter.paragraphs || []).join("\n\n").replace(/\*\*/g, ""));

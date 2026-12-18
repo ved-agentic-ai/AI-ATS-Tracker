@@ -348,3 +348,16 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 .store-opt .muted { font-size: 12.5px; }
 .store-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: color-mix(in srgb, var(--teal) 15%, transparent); color: var(--teal); vertical-align: 1px; }
 .trace .trace-reason { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); white-space: pre-wrap; word-break: break-word; max-width: 420px; }
+
+/* ---------- employer documents (F-JOB-DOCS) ---------- */
+.edocs { display: flex; flex-direction: column; gap: 10px; }
+.edocs-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.edocs-head .mini-h { margin: 0 0 2px; }
+.edocs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.edoc { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.edoc-main strong { overflow-wrap: anywhere; }
+.edoc-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.edoc-actions .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.edoc-view summary { cursor: pointer; font-size: 13px; color: var(--teal); }
+.edoc-text { max-height: 260px; overflow: auto; margin-top: 6px; font-size: 13px; white-space: pre-wrap; }
+label.btn.disabled { opacity: .5; pointer-events: none; }

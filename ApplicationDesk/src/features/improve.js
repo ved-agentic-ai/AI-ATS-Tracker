@@ -10,7 +10,7 @@ async function suggestImprovements(j, kind) {
   try {
     const prompt = renderPrompt("improve.suggest", {
       kind_name: kindName(kind), truth: TRUTH, is_letter: kind === "letter", missing: missing.join(", ") || "none",
-      posting: (j.description || "").slice(0, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
+      posting: postingWithDocs(j, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
     });
     const r = await AIService.json("improve.suggest", withKB(prompt, (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
     j[improveKey(kind)] = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
@@ -19,7 +19,7 @@ async function suggestImprovements(j, kind) {
   S.ui.busy = null; renderView();
 }
 async function reviseLetter(j, instruction, signal) {
-  const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), j.description || "", "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
+  const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), postingWithDocs(j, 30000), "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
   if (!res || !Array.isArray(res.paragraphs)) throw { code: "invalid_json" };
   const nl = letterFrom(res); nl.date = j.letter.date || nl.date; return nl;
 }
@@ -31,7 +31,7 @@ async function applyImprovement(j, kind, instruction, key, label) {
       const nl = await reviseLetter(j, instruction, ctl.signal);
       S.ui.prevDoc = { kind, data: clone(j.letter), score: before }; j.letter = nl;
     } else {
-      const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, j.description || "", instruction), { signal: ctl.signal });
+      const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, postingWithDocs(j, 30000), instruction), { signal: ctl.signal });
       S.ui.prevDoc = { kind, data: clone(j.cv), score: before }; j.cv = mergeCV(j.cv, res);
     }
     logScore(j, kind, before, label); saveJob(j);

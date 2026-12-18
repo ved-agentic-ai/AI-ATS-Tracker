@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { load } from "./load.mjs";
 
-const { projectChunks, jobChunks, retrieve, fmtChunks } = load(["src/ai/rag.js"], ["projectChunks", "jobChunks", "retrieve", "fmtChunks"]);
+const { projectChunks, jobChunks, retrieve, fmtChunks } = load(["src/ai/rag.js", "src/features/employer-docs.js"], ["projectChunks", "jobChunks", "retrieve", "fmtChunks"]);
 const pf = JSON.parse(readFileSync(new URL("../e2e/fixtures/portfolio.json", import.meta.url)));
 const projects = pf.projects.map(p => ({ id: "pf-" + p.id, title: p.title, data: p }));
 const chunks = projects.flatMap(projectChunks);

@@ -12,6 +12,8 @@ function viewNew(main) {
   const ta = h("textarea", { id: "posting", rows: "16", value: S.ui.draft.posting, disabled: busy, placeholder: "Paste the full posting: title, company, about the role, requirements…", oninput: e => { S.ui.draft.posting = e.target.value; } });
   main.append(h("div", { class: "panel new-panel" },
     h("label", { class: "field" }, "Job posting", ta),
+    employerDocsPanel(S.ui.draft, () => renderView(), { disabled: busy,
+      usePosting: text => { S.ui.draft.posting = text; renderView(); } }),
     h("label", { class: "field" }, "Link to the posting (optional)", h("input", { type: "url", value: S.ui.draft.url, disabled: busy, placeholder: "https://www.linkedin.com/jobs/view/…", oninput: e => { S.ui.draft.url = e.target.value; } })),
     g && g.error ? h("div", { class: "notice err", text: g.error }) : null,
     busy ? h("div", { class: "gen" }, h("div", { class: "gen-bar" }, h("span")), h("div", { id: "gen-status", class: "gen-steps" }), h("p", { class: "muted small", text: "This usually takes about a minute." }), h("button", { class: "btn small", onclick: () => g.ctl.abort() }, "Stop"))
