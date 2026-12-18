@@ -63,6 +63,21 @@ jobs:
         working-directory: .
         run: docker build -f application-desk-java/Dockerfile -t application-desk:ci .
 
+  iac:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: application-desk-java/deploy/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - run: terraform fmt -check -recursive || echo "::warning::Run terraform fmt in application-desk-java/deploy/aws"
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
   live-eval:
     name: Live evaluation (manual, needs a key)
     if: github.event_name == 'workflow_dispatch'

@@ -115,10 +115,12 @@ Priority: **M** must, **S** should, **C** could. Each acceptance criterion is te
 **F-DATA-01 (M) Never lose work.** Every change is saved immediately: to the user's Claude account (debounced 700 ms, one retry on transient errors) and to an IndexedDB mirror. If the cloud is unreachable at start, the mirror is used. The side panel shows the save state.
 **F-DATA-02 (M) Backup and restore.** One JSON file with every document (schema `specs/schemas/data/backup.schema.json`); restore merges into what is there and works in both modes.
 **F-DATA-03 (S) Download the app.** Inside Claude, Settings offers a clean copy of the app's own HTML for self-hosting.
+**F-STORE-01 (S) Service storage.** When the page is served by the Application Desk service (it carries `<meta name="appdesk-server">`), documents are saved to the service (`/api/documents`, scoped to the signed-in user) instead of the Claude account; the IndexedDB mirror, save states and backup work the same. Without the marker nothing changes.
 
 ### 4.11 AI connection
 
 **F-AI-01 (M)** Outside Claude the candidate chooses a provider, enters a key, model and (for custom) a base URL, saves and tests the connection. Keys stay in this browser's localStorage and are sent only to the chosen provider. Inside Claude the key fields are visible but disabled, with an explanation and the *Download the app* button.
+**F-AI-03 (S) Service model.** When served by the service, model calls go to `/api/ai/complete` with the prompt id, and the service runs them on its connected model (traced as id@version). On first visit with nothing connected and Claude Code installed on the service's machine, the app asks *"Claude Code was found on this computer. Connect?"* and connects only on yes. Settings names the service's model and keeps the option of a key in this browser.
 **F-AI-02 (S) AI activity.** Settings lists the last model calls of the session: prompt id@version, time, duration, prompt size and contract issues.
 
 ### 4.12 Appearance

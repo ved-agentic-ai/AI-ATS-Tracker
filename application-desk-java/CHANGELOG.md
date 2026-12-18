@@ -1,5 +1,18 @@
 # Changelog: Application Desk service (Java)
 
+## [2.3.0] - 2026-12-18 (Phase 3: product UI and cloud)
+
+### Added
+- The full browser app is served at `/` (built `ApplicationDesk/index.html` copied by Maven). A `<meta name="appdesk-server">` tag switches on `service-bridge.js`, which provides the app's storage, identity and model capabilities from the service: `/api/documents` (Flyway V3 `user_document`), `/api/me`, `/api/ai/complete`. First visit asks before connecting the local Claude Code login. The developer console moved to `/console.html`.
+- Exports without third-party libraries: PDF 1.4 writer with standard Helvetica (metrics from jsPDF) rendering the Application Desk design line by line like `desk-pdf.js`; DOCX and ODT as zipped XML; TXT identical to the browser export. `?format=pdf|docx|odt|txt` on application and profile exports.
+- Security modes: `local` (default, no sign-in) and `cognito` (OIDC login with session + CSRF cookie for the SPA, Bearer JWT for API clients, `sub` as owner id). Security context propagated to fan-out threads.
+- `deploy/aws` Terraform: VPC (2 AZ, private tasks and DB), ALB (TLS 1.2+, HTTP→HTTPS) with AWS WAF (managed rules + rate limit), ECS Fargate (secrets from Secrets Manager, circuit-breaker rollback, CPU autoscaling), RDS PostgreSQL 16 (encrypted, Multi-AZ, RDS-managed password, TLS only), Cognito user pool + hosted UI, ECR (immutable tags, scan on push), CloudWatch logs and alarms (5xx, unhealthy tasks, p95 latency, DB CPU/storage, AI failures) to SNS, GitHub OIDC deploy role.
+- GitHub Actions `deploy.yml` (tests → image to ECR → terraform plan/apply → wait for ECS → smoke test) and a Terraform validate job in CI.
+- Tests: export golden and document checks, browser-bridge services, API flow for `/`, documents, `/me` and the relay; browser e2e for the bridge (asks before connecting, saves through the service, calls the model through the service).
+
+### Changed
+- docker-compose binds the service and database to 127.0.0.1 (local mode has no sign-in).
+
 ## [2.2.0] - 2026-12-18 (Phase 2: advanced RAG and evaluation)
 
 ### Added
