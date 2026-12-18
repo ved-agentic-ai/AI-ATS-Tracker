@@ -54,6 +54,7 @@
       "type": "string",
       "description": "The posting as pasted"
     },
+    "postingBeforeDoc": { "type": "string", "description": "Posting text before a document was marked as the posting (restored on unmark)" },
     "docs": {
       "type": "array",
       "description": "F-JOB-DOCS: documents the employer shared, as extracted text (no files)",
@@ -67,6 +68,7 @@
           "chars": { "type": "integer", "description": "Length of the full extracted text (text may be cut to 40,000)" },
           "text": { "type": "string", "maxLength": 40000 },
           "ats": { "type": "boolean", "description": "Count this document in the ATS keyword source" },
+          "asPosting": { "type": "boolean", "description": "This document is the job posting (at most one per application)" },
           "addedAt": { "type": "integer" }
         }
       }

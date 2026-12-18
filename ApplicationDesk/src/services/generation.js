@@ -1,6 +1,7 @@
 async function generateApplication() {
   const draftDocs = (S.ui.draft.docs || []).slice();
   // No posting pasted but the employer sent the description as a document: use the first document as the posting.
+  if (!S.ui.draft.posting.trim() && draftDocs[0] && !postingDoc(S.ui.draft)) draftDocs[0].asPosting = true; // shown as "Job posting"
   const posting = S.ui.draft.posting.trim() || (draftDocs[0] ? draftDocs[0].text.trim() : "");
   if (!posting) { toast("Paste the job posting or attach the employer's documents first."); return; }
   const ctx = postingWithDocs({ description: posting, docs: draftDocs }, 30000); // posting + employer documents
