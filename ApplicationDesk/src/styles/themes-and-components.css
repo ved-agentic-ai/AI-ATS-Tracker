@@ -389,3 +389,6 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 .status-hist li .btn { margin-top: 4px; }
 .job-note { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 2px; }
 .layout-panel .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* ---------- reply tone (F-REPLY-TONE) ---------- */
+.reply-opts { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.reply-opts .tone-field select { min-width: 220px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }

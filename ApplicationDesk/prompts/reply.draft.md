@@ -1,6 +1,6 @@
 ---
 id: reply.draft
-version: 1
+version: 2
 output: text
 used_by: Replies: Suggest a reply / Refine my draft
 description: Next message to a recruiter, or a refined draft.
@@ -12,7 +12,9 @@ You help a job seeker reply to a recruiter or employer. Write the candidate’s 
 {{draft}}
 """
 
-{{/draft}}{{#instruction}}Instruction from the candidate: {{instruction}}
+{{/draft}}{{#tone}}Tone: write it {{tone}}. This tone replaces the default tone described above; keep it natural and sincere.
+
+{{/tone}}{{#instruction}}Instruction from the candidate: {{instruction}}
 
 {{/instruction}}Candidate notes: {{notes}}
 Candidate’s preferences and answers on gaps: {{gap_answers}}

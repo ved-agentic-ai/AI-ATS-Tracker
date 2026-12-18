@@ -15,7 +15,12 @@ final class WinAnsi {
 
     private static final Map<Integer, String> MAP = Map.ofEntries(Map.entry((int) '→', "->"), Map.entry((int) '←', "<-"), Map.entry((int) '≈', "~"),
             Map.entry((int) '−', "-"), Map.entry((int) '‑', "-"), Map.entry((int) '‐', "-"), Map.entry((int) '≥', ">="), Map.entry((int) '≤', "<="),
-            Map.entry((int) '×', "x"), Map.entry((int) '✓', ""), Map.entry((int) '★', "*"), Map.entry(0x00A0, " "), Map.entry(0x202F, " "), Map.entry(0x2009, " "));
+            Map.entry((int) '×', "x"), Map.entry((int) '✓', ""), Map.entry((int) '★', "*"), Map.entry(0x00A0, " "), Map.entry(0x202F, " "), Map.entry(0x2009, " "),
+            // Letters with a stroke that NFD does not decompose (same list as desk-pdf.js): "Sławińska" → "Slawinska", not "S?awinska".
+            Map.entry((int) 'ł', "l"), Map.entry((int) 'Ł', "L"), Map.entry((int) 'đ', "d"), Map.entry((int) 'Đ', "D"), Map.entry((int) 'ħ', "h"),
+            Map.entry((int) 'Ħ', "H"), Map.entry((int) 'ı', "i"), Map.entry((int) 'ŀ', "l"), Map.entry((int) 'Ŀ', "L"), Map.entry((int) 'ŧ', "t"),
+            Map.entry((int) 'Ŧ', "T"), Map.entry((int) 'ŋ', "n"), Map.entry((int) 'Ŋ', "N"), Map.entry((int) 'ĸ', "k"), Map.entry((int) 'ſ', "s"),
+            Map.entry((int) 'ƀ', "b"), Map.entry((int) 'ɨ', "i"));
 
     static byte[] encode(String s) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();

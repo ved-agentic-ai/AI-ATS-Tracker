@@ -379,3 +379,26 @@ def test_layout_panel_fits_pages(app):
     app.page.click(".layout-panel >> text=Fit")
     app.page.wait_for_timeout(1500)
     assert app.errors == []
+
+
+def test_reply_tone_and_refine_my_own_draft(app):
+    """F-REPLY-TONE: a tone dropdown shapes the reply and is remembered; Refine my draft is enabled as soon as the
+    user types a draft (no suggestion needed first)."""
+    app.generate(JD)
+    app.page.click("role=tab[name=/Replies/]")
+    refine = app.page.get_by_role("button", name="Refine my draft")
+    assert refine.is_disabled()
+    app.page.fill("#reply-draft", "Hi, thanks for reaching out, I am interested. Is the role permanent?")
+    assert refine.is_enabled()                       # enabled while typing, before any suggestion
+    app.page.select_option("#reply-tone", "humble")
+    refine.click()
+    app.page.wait_for_timeout(600)
+    p = [x for x in app.prompts() if "reply to a recruiter" in x][-1]
+    assert "Refine this draft" in p and "Is the role permanent?" in p
+    assert "Tone: write it humble and modest" in p
+    app.page.wait_for_function("Object.values(window.__store).some(v => v && v.kind === 'job' && v.replyTone === 'humble')", timeout=5000)
+    app.page.select_option("#reply-tone", "")
+    app.page.click("text=Suggest a reply")
+    app.page.wait_for_timeout(600)
+    assert "Tone:" not in [x for x in app.prompts() if "reply to a recruiter" in x][-1]   # default prompt unchanged
+    assert app.errors == []
