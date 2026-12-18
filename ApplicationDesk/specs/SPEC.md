@@ -115,6 +115,7 @@ Priority: **M** must, **S** should, **C** could. Each acceptance criterion is te
 **F-DATA-01 (M) Never lose work.** Every change is saved immediately: to the user's Claude account (debounced 700 ms, one retry on transient errors) and to an IndexedDB mirror. If the cloud is unreachable at start, the mirror is used. The side panel shows the save state.
 **F-DATA-02 (M) Backup and restore.** One JSON file with every document (schema `specs/schemas/data/backup.schema.json`); restore merges into what is there and works in both modes.
 **F-DATA-03 (S) Download the app.** Inside Claude, Settings offers a clean copy of the app's own HTML for self-hosting.
+**F-STORE-02 (S) Storage always visible.** The header shows on every screen where the work is kept (Claude account, this browser, this computer, temporary, server database), amber when it would be lost. With the service on a laptop, Settings → Storage switches between a permanent database file on this computer (default) and temporary memory; the service restarts to apply it and the page reloads. Storage set by server configuration is shown but not switchable.
 **F-STORE-01 (S) Service storage.** When the page is served by the Application Desk service (it carries `<meta name="appdesk-server">`), documents are saved to the service (`/api/documents`, scoped to the signed-in user) instead of the Claude account; the IndexedDB mirror, save states and backup work the same. Without the marker nothing changes.
 
 ### 4.11 AI connection

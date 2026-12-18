@@ -173,13 +173,38 @@ function renderRail() {
   const nt = rail.querySelector(".folders"); if (nt) nt.scrollTop = scroll;
   updateSaveState();
 }
+// Where the work is being kept, in words the user understands (F-STORE-02). Shown in the header on every screen.
+// tone: "ok" (permanent), "warn" (temporary: lost on restart / not saved), "busy" (still loading)
+function storageInfo() {
+  const st = typeof window !== "undefined" ? window.__appdeskStorage : null;
+  if (typeof window !== "undefined" && window.__appdeskServer) {
+    if (!st) return { tone: "busy", text: "Service storage", title: "Checking where the service stores your data…" };
+    // A pending switch is marked with ↻ (the full sentence is in the tooltip and in Settings).
+    const mark = st.restartRequired ? " ↻" : "";
+    const next = st.restartRequired ? " After a restart it switches to " + (st.selected === "file" ? "permanent storage on this computer." : "temporary storage.") : "";
+    if (st.active === "file") return { tone: "ok", text: "Saved on this computer" + mark, title: "Permanent: saved in a database file in " + st.location + "." + next, detail: "Permanent: kept when the service restarts." + next };
+    if (st.active === "memory") return { tone: "warn", text: "Temporary · cleared on restart" + mark, title: "The service keeps your data in memory only; it is gone when the service stops." + (next || " Switch to permanent storage in Settings → Storage."), detail: "Everything is gone when the service stops." + (next || " Choose “On this computer” below to keep your work.") };
+    return { tone: "ok", text: "Saved in the server database", title: st.location || "Server database" };
+  }
+  if (Store.mode === "cloud") return { tone: "ok", text: "Saved to your Claude account", title: "Permanent: saved to your Claude account (and a copy in this browser)" };
+  if (Store.mode === "local") return { tone: "ok", text: "Saved in this browser", title: "Saved in this browser’s storage on this device. Use Settings → Backup to keep a copy." };
+  if (Store.mode === "loading") return { tone: "busy", text: "Loading…", title: "" };
+  return { tone: "warn", text: "Not saved", title: "This browser does not allow saving here. Download a backup in Settings." };
+}
+function storageChip() {
+  const i = storageInfo();
+  return h("button", { class: "tb-store " + i.tone, id: "tb-store", title: i.title, "aria-label": "Storage: " + i.text + ". " + i.title,
+    onclick: () => { S.view = "settings"; render(); setTimeout(() => { const el = $("#storage-card"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50); } },
+    icon("database", 15), h("span", { class: "tb-store-t", text: i.text }));
+}
+
 function updateSaveState() {
   const el = $("#save-state"); if (!el) return;
   el.textContent = "";
   let cls = "", txt;
   if (S.save.error) { cls = "err"; txt = S.save.error; }
   else if (!S.loaded) { cls = "busy"; txt = "Loading…"; }
-  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : "Saved to your account"; }
+  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : window.__appdeskServer ? (window.__appdeskStorage && window.__appdeskStorage.active === "memory" ? "Saved (temporary)" : "Saved to the service") : "Saved to your account"; }
   else if (Store.mode === "local") txt = "Saved in this browser";
   else { cls = "err"; txt = Store.mode === "unreachable" ? "Saved data unreachable" : "Changes aren’t saved here"; }
   if (Store.fromMirror && !S.save.error) { cls = "busy"; txt = "Showing your local copy"; }

@@ -42,7 +42,8 @@ curl -X POST localhost:8080/api/applications -H 'Content-Type: application/json'
 | `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` | — | Explicit provider settings (base URL for OpenAI-compatible, e.g. `http://localhost:11434/v1` for Ollama) |
 | `CLAUDE_CODE_AUTO_CONNECT` | `ask` | `ask` (UI asks), `always`, `never` |
 | `CLAUDE_CODE_PATH`, `CLAUDE_CODE_MODEL` | `claude`, — | CLI location and optional model alias |
-| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | in-memory H2 | PostgreSQL with profile `postgres` or `aws` |
+| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | local H2 (see below) | PostgreSQL with profile `postgres` or `aws` |
+| `APP_DATA_DIR` | `~/.application-desk` | Folder of the local database file and the storage choice |
 | `SPRING_PROFILES_ACTIVE` | — | `postgres` (local/self-hosted), `aws` (ECS + RDS), `cognito` (sign-in, with `aws`) |
 | `APP_SECURITY_MODE` | `local` | `local` (no sign-in, keep it on localhost) or `cognito` |
 | `COGNITO_ISSUER_URI`, `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET`, `COGNITO_LOGOUT_URL` | — | Cognito mode (set by Terraform / Secrets Manager) |
@@ -53,6 +54,11 @@ curl -X POST localhost:8080/api/applications -H 'Content-Type: application/json'
 | `RAG_EMBEDDING_PROVIDER` | `local` | `local` (offline hashing) or `openai-compatible` with `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_API_KEY` |
 
 Keys entered in the UI stay in the server's memory only.
+
+**Where your data is kept.** Without `DATABASE_URL`, the service saves everything (applications, status, recruiter
+replies, CVs, letters) in a database file in `~/.application-desk` (on Windows `C:\Users\<you>\.application-desk`), so it
+survives restarts. The app's header always shows the storage in use; **Settings → Storage** switches to *Temporary*
+(memory, cleared on restart) and back, restarting the service for you. Tests never touch this folder.
 
 ## Run with PostgreSQL in Docker
 

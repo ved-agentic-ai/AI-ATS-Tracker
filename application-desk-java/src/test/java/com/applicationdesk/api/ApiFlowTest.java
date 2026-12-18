@@ -101,6 +101,14 @@ class ApiFlowTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/documents/prefs")).andExpect(status().isNotFound());
         mvc.perform(put("/api/documents/bad").contentType(MediaType.APPLICATION_JSON).content("[1]")).andExpect(status().isBadRequest());
 
+        // Storage (F-STORE-02): tests run on the in-memory database; switching is allowed in local mode
+        mvc.perform(get("/api/storage")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value("memory")).andExpect(jsonPath("$.changeable").value(true));
+        mvc.perform(put("/api/storage").contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"memory\",\"restart\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.selected").value("memory")).andExpect(jsonPath("$.restartRequired").value(false));
+        mvc.perform(put("/api/storage").contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"floppy\",\"restart\":false}"))
+                .andExpect(status().isBadRequest());
+
         mvc.perform(post("/api/ai/connect").contentType(MediaType.APPLICATION_JSON).content("{\"provider\":\"DEMO\"}")).andExpect(status().isOk());
         mvc.perform(post("/api/ai/complete").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"promptId\":\"reply.draft\",\"json\":false,\"input\":[{\"role\":\"user\",\"content\":\"Write a short thank-you reply.\"}]}"))

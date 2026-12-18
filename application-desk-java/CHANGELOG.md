@@ -10,7 +10,10 @@
 - GitHub Actions `deploy.yml` (tests → image to ECR → terraform plan/apply → wait for ECS → smoke test) and a Terraform validate job in CI.
 - Tests: export golden and document checks, browser-bridge services, API flow for `/`, documents, `/me` and the relay; browser e2e for the bridge (asks before connecting, saves through the service, calls the model through the service).
 
+- Storage is always visible and switchable (F-STORE-02): header chip on every screen (amber when data would be lost); Settings → Storage chooses a permanent H2 file in `~/.application-desk` (new default) or temporary memory; `/api/storage`; the service restarts itself to apply the choice. Tests are pinned to an in-memory database.
+
 ### Changed
+- Local default database is a permanent H2 file instead of in-memory H2 (data survives restarts).
 - docker-compose binds the service and database to 127.0.0.1 (local mode has no sign-in).
 
 ## [2.2.0] - 2026-12-18 (Phase 2: advanced RAG and evaluation)
