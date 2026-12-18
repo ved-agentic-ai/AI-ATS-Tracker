@@ -8,7 +8,10 @@ var DESK = (function () {
   //   compact: smaller top/bottom page margins on continuation pages (about one more line block per page)
   let TOP = 42, BOTTOM = 790, KEEP = true;
   const WIN = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
-  const MAP = { "→": "->", "←": "<-", "≈": "~", "−": "-", "‑": "-", "‐": "-", "≥": ">=", "≤": "<=", "×": "x", "✓": "", "★": "*", "\u00A0": " ", "\u202F": " ", "\u2009": " " };
+  const MAP = { "→": "->", "←": "<-", "≈": "~", "−": "-", "‑": "-", "‐": "-", "≥": ">=", "≤": "<=", "×": "x", "✓": "", "★": "*", "\u00A0": " ", "\u202F": " ", "\u2009": " ",
+    // Latin letters with a stroke or other mark that Unicode does not decompose, so the accent fallback below can't
+    // reach them; without these, "Sławińska" printed as "S?awinska". Standard PDF fonts have no ł, so it becomes l.
+    "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ħ": "h", "Ħ": "H", "ı": "i", "ŀ": "l", "Ŀ": "L", "ŧ": "t", "Ŧ": "T", "ŋ": "n", "Ŋ": "N", "ĸ": "k", "ſ": "s", "ƀ": "b", "ɨ": "i" };
   function clean(s) {
     s = String(s == null ? "" : s);
     let o = "";
