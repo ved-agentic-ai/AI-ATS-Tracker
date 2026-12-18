@@ -1,5 +1,7 @@
 package com.applicationdesk.adapter.in.web;
 
+import com.applicationdesk.application.export.ExportFormat;
+import com.applicationdesk.application.port.in.ExportDocumentUseCase;
 import com.applicationdesk.application.port.in.FitCheckUseCase;
 import com.applicationdesk.application.port.in.GenerateApplicationUseCase;
 import com.applicationdesk.application.port.in.ImproveDocumentUseCase;
@@ -11,17 +13,12 @@ import com.applicationdesk.domain.model.Cv;
 import com.applicationdesk.domain.model.DocumentKind;
 import com.applicationdesk.domain.model.JobApplication;
 import com.applicationdesk.domain.model.ScoreEntry;
-import com.applicationdesk.domain.text.CvTextRenderer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,12 +42,15 @@ public class ApplicationController {
     private final ManageApplicationsUseCase apps;
     private final FitCheckUseCase fit;
     private final ImproveDocumentUseCase improve;
+    private final ExportDocumentUseCase exporter;
 
-    public ApplicationController(GenerateApplicationUseCase generation, ManageApplicationsUseCase apps, FitCheckUseCase fit, ImproveDocumentUseCase improve) {
+    public ApplicationController(GenerateApplicationUseCase generation, ManageApplicationsUseCase apps, FitCheckUseCase fit, ImproveDocumentUseCase improve,
+                                 ExportDocumentUseCase exporter) {
         this.generation = generation;
         this.apps = apps;
         this.fit = fit;
         this.improve = improve;
+        this.exporter = exporter;
     }
 
     @PostMapping
@@ -153,21 +153,10 @@ public class ApplicationController {
         return view(fit.answerGap(id, index, b.answer()));
     }
 
-    @GetMapping(value = "/{id}/{kind}/export", produces = MediaType.TEXT_PLAIN_VALUE)
-    @Operation(summary = "Download as plain text (F-EXP-03). PDF and Word follow in Phase 3.")
-    public ResponseEntity<byte[]> export(@PathVariable String id, @PathVariable String kind, @RequestParam(defaultValue = "txt") String format) {
-        if (!"txt".equalsIgnoreCase(format)) {
-            throw new IllegalArgumentException("Only format=txt is available in this version");
-        }
-        JobApplication j = apps.get(id);
-        DocumentKind k = kind(kind);
-        String text = k == DocumentKind.CV ? CvTextRenderer.cvToText(j.cv()) : CvTextRenderer.letterToText(j.letter());
-        String name = (j.cv().name().isBlank() ? "CV" : j.cv().name().replaceAll("[^\\p{L}\\p{N}]+", "_"))
-                + (k == DocumentKind.CV ? "_CV" : "_Cover_Letter") + ".txt";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString())
-                .contentType(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8))
-                .body(text.getBytes(StandardCharsets.UTF_8));
+    @GetMapping("/{id}/{kind}/export")
+    @Operation(summary = "Download as pdf (Application Desk design), docx, odt or txt (F-EXP-01..04)")
+    public ResponseEntity<byte[]> export(@PathVariable String id, @PathVariable String kind, @RequestParam(defaultValue = "pdf") String format) {
+        return Downloads.of(exporter.exportApplication(id, kind(kind), ExportFormat.parse(format)));
     }
 
     private ApplicationView view(JobApplication j) {

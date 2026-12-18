@@ -19,7 +19,9 @@ import com.applicationdesk.application.rag.ApplicationChunker;
 import com.applicationdesk.application.rag.KnowledgeBase;
 import com.applicationdesk.application.rag.ProjectChunker;
 import com.applicationdesk.application.rag.Retriever;
+import com.applicationdesk.application.export.DocumentExporter;
 import com.applicationdesk.application.service.ApplicationService;
+import com.applicationdesk.application.service.ExportService;
 import com.applicationdesk.application.service.ChatService;
 import com.applicationdesk.application.service.FitService;
 import com.applicationdesk.application.service.GenerationService;
@@ -181,6 +183,16 @@ public class CoreConfig {
     RepliesService repliesService(ApplicationService apps, JobApplicationRepository repo, CandidateProfileRepository profiles, KnowledgeBaseService kb,
                                   AiGateway ai, PromptFactory prompts, CurrentUser user, Clock clock) {
         return new RepliesService(apps, repo, profiles, kb, ai, prompts, user, clock);
+    }
+
+    @Bean
+    DocumentExporter documentExporter() {
+        return new DocumentExporter();
+    }
+
+    @Bean
+    ExportService exportService(ApplicationService apps, ProfileService profile, DocumentExporter exporter) {
+        return new ExportService(apps, profile, exporter);
     }
 
     @Bean
