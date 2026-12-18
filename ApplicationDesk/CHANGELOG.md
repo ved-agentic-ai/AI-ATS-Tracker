@@ -13,6 +13,8 @@ All notable changes to Application Desk. Format: [Keep a Changelog](https://keep
 - **Employer documents** (F-JOB-DOCS): attach PDFs, Word files or text the employer shared to a new or existing application. Every AI step (CV, letter, fit check, gap answers, replies, suggestions, chat) uses them as reference next to the posting; Ask your history searches them; each one can be viewed, removed, used as the posting, or counted in the ATS score.
 - Header shows where your work is saved on every screen (F-STORE-02); service bridge for the Java edition (F-STORE-01, F-AI-03).
 
+- PDFs print every character (Polish, Czech, Greek, Cyrillic…) by embedding Liberation Sans when needed; layout unchanged (F-EXP-UNICODE). Font files in `fonts/` (SIL OFL 1.1).
+
 ### Fixed
 - PDF: names with letters like ł printed a "?" (Sławińska → S?awinska). Letters with a stroke now map to their base letter (Slawinska), as accented letters already did; Word and ODT exports keep the exact letters. Same fix in the Java PDF writer.
 - Replies: Refine my draft stayed disabled after typing a draft until a suggestion had been made.

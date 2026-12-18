@@ -30,7 +30,33 @@ public final class DeskPdfRenderer {
 
     // ------------------------------------------------------------------ public API
 
+    /**
+     * Renders in the standard font first; if any text needed characters that font lacks and the Unicode font files are
+     * available, renders again with Liberation Sans embedded (F-EXP-UNICODE, as the browser renderer does).
+     */
+    private byte[] twoPass(java.util.function.Supplier<byte[]> render) {
+        byte[] out = render.get();
+        UnicodeFonts fonts = doc.sawUnicode() ? UnicodeFonts.get() : null;
+        if (fonts == null) {
+            return out;
+        }
+        PdfDocument.UNICODE.set(fonts);
+        try {
+            return render.get();
+        } finally {
+            PdfDocument.UNICODE.remove();
+        }
+    }
+
     public byte[] renderCv(Cv cv) {
+        return twoPass(() -> renderCvOnce(cv));
+    }
+
+    public byte[] renderLetter(Cv cv, CoverLetter lt) {
+        return twoPass(() -> renderLetterOnce(cv, lt));
+    }
+
+    private byte[] renderCvOnce(Cv cv) {
         start(cv.name() + " CV");
         double hb = header(cv);
         y = hb + 23.1;
@@ -248,7 +274,7 @@ public final class DeskPdfRenderer {
         return doc.toBytes();
     }
 
-    public byte[] renderLetter(Cv cv, CoverLetter lt) {
+    private byte[] renderLetterOnce(Cv cv, CoverLetter lt) {
         start(cv.name() + " cover letter");
         header(cv);
         line(0, 125, PW, NAVY, 1.3);

@@ -146,6 +146,17 @@
         <targetPath>schemas/ai</targetPath>
         <includes><include>*.schema.json</include></includes>
       </resource>
+      <!-- Unicode PDF fonts (Liberation Sans, SIL OFL): embedded by DeskPdfRenderer, and served at /fonts/ for the browser app -->
+      <resource>
+        <directory>${project.basedir}/../ApplicationDesk/fonts</directory>
+        <targetPath>fonts</targetPath>
+        <includes><include>*.ttf</include><include>OFL.txt</include></includes>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../ApplicationDesk/fonts</directory>
+        <targetPath>static/fonts</targetPath>
+        <includes><include>*.ttf</include><include>OFL.txt</include></includes>
+      </resource>
       <!-- The browser app itself (one built file), served at / with the service bridge switched on -->
       <resource>
         <directory>${project.basedir}/../ApplicationDesk</directory>

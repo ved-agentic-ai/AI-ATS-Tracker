@@ -17,6 +17,7 @@ This page explains the project in plain words: what is in it, how to run it, whi
 | `ApplicationDesk/` | **The app.** Everything you see and click: CV, cover letter, ATS score, fit check, replies, chat, employer documents, themes. Source code is in `ApplicationDesk/src/`. The build joins it into a single file, `ApplicationDesk/index.html`. | Yes, this is the product. |
 | `application-desk-java/` | **The Java / Spring Boot service.** A backend that serves the app above and gives it a database, the AI connection (Claude Code login or an API key), RAG search and a REST API. It also has the AWS deployment files (`deploy/aws`). | Only when you want to run on your PC with a database, or deploy to AWS. |
 | `ApplicationDesk/specs/` | The written spec: every feature has an ID (like `F-JOB-DOCS`) and a list of the tests that check it. | Read it when you need to explain the design, for example in an interview. |
+| `ApplicationDesk/fonts/` | Liberation Sans font files (free license, `OFL.txt`). Used only when a PDF has letters like ł, Greek or Cyrillic, so they print exactly. | Keep them next to `index.html`. |
 | `ApplicationDesk/prompts/` | All AI prompts as text files. The browser app and the Java service both use these same files. | Edit here when you want to change what Claude is asked. |
 | `src/`, `index.html`, `vite.config.js` (in the root) | The very first React prototype. Kept only for history. | No. |
 | `.github/workflows/` | Automatic checks on GitHub (tests) and the AWS deploy pipeline. | It runs on its own after you push. |

@@ -13,7 +13,7 @@ const cleanLayout = l => { const o = {}; if (l && l.flow) o.flow = true; if (l &
 
 async function cvPageCount(cv) {
   await loadScript(LIBS.jspdf);
-  return DESK.cvPages(window.jspdf.jsPDF, cv);
+  return DESK.cvPages(window.jspdf.jsPDF, cv, await pdfOpts("cv", cv));
 }
 
 // The smallest layout change that fits the CV on `pages` pages (or the tightest one, with fits = false).

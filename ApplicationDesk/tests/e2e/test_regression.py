@@ -402,3 +402,60 @@ def test_reply_tone_and_refine_my_own_draft(app):
     app.page.wait_for_timeout(600)
     assert "Tone:" not in [x for x in app.prompts() if "reply to a recruiter" in x][-1]   # default prompt unchanged
     assert app.errors == []
+
+
+def _served(route):
+    """Serve the built app and its fonts over http, as the Claude artifact and Vercel do (fonts load by relative URL)."""
+    url = route.request.url
+    if not url.startswith("http://appdesk.test/"):
+        return False
+    rel = url[len("http://appdesk.test/"):].split("#")[0].split("?")[0] or "index.html"
+    path = (pathlib.Path(__file__).parent / ".." / ".." / rel).resolve()
+    if not path.is_file():
+        route.fulfill(status=404, body="")
+        return True
+    ctype = "text/html" if rel.endswith(".html") else "font/ttf" if rel.endswith(".ttf") else "application/octet-stream"
+    route.fulfill(path=str(path), content_type=ctype)
+    return True
+
+
+def _pdf_text(app, tmp_path):
+    import base64
+    import subprocess
+    app.page.wait_for_function("window.__pdf", timeout=10000)
+    pdf = tmp_path / "out.pdf"
+    pdf.write_bytes(base64.b64decode(app.page.evaluate("window.__pdf")))
+    return subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True).stdout, pdf.read_bytes()
+
+
+def test_pdf_prints_every_character(make_app, tmp_path):
+    """F-EXP-UNICODE: a CV or letter with letters outside Western European (Polish, Czech, Greek, Cyrillic) embeds a
+    Unicode font and prints them exactly; a CV without them keeps the standard font (nothing embedded)."""
+    app = make_app(framed=True, route_extra=_served)
+    app.page.goto("http://appdesk.test/index.html#new")
+    app.page.wait_for_selector("#posting", timeout=8000)
+    app.page.fill("#posting", JD)
+    app.page.click("text=Generate CV, cover letter and fit check")
+    app.page.wait_for_selector('role=tab[name="Fit check"]', timeout=10000)
+
+    # Plain CV first: standard font, no embedded font file.
+    app.page.click("text=Preview and download CV")
+    app.page.click("text=PDF (as shown)")
+    text, raw = _pdf_text(app, tmp_path)
+    assert b"FontFile2" not in raw and b"/Helvetica" in raw
+
+    # Now a hiring manager and contact with special characters, in the letter.
+    app.page.evaluate("window.__pdf = null")
+    app.page.click("role=dialog >> [aria-label=Close]")
+    app.page.click('role=tab[name="Cover letter"]')
+    app.page.wait_for_timeout(300)
+    app.page.fill('input[data-path="toLine"]', "Anna Sławińska, Łódź · Ελένη · Иван Петров · Dvořák")
+    app.page.wait_for_timeout(500)
+    app.page.click("text=Preview and download letter")
+    app.page.click("text=PDF (as shown)")
+    text, raw = _pdf_text(app, tmp_path)
+    assert b"FontFile2" in raw and b"LiberationSans" in raw
+    for word in ["Sławińska", "Łódź", "Ελένη", "Иван", "Dvořák"]:
+        assert word in text, (word, text[:400])
+    assert "S?aw" not in text
+    assert app.errors == []

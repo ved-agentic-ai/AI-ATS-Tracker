@@ -31,7 +31,7 @@
     if (input.includes('ATS expert')) return { suggestions: [{ title: "Add SQL to summary", detail: "Mention SQL in the summary", evidence: "Skills list" }, { title: "Lead with Kafka", detail: "Move the Kafka bullet first", evidence: "Experience" }, { title: "Name AWS services", detail: "Name the AWS services used", evidence: "Projects" }], canAdd: ["SQL"], cannotAdd: ["Scala"] };
     return {};
   };
-  const downloads = Object.freeze({ save: async ({ filename, data }) => { window.__downloads.push([filename, data.size || data.length]); if (filename.endsWith('.html')) data.text().then(t => { window.__html = t; }); return 'saved'; } });
+  const downloads = Object.freeze({ save: async ({ filename, data }) => { window.__downloads.push([filename, data.size || data.length]); if (filename.endsWith('.html')) data.text().then(t => { window.__html = t; }); if (filename.endsWith('.pdf')) data.arrayBuffer().then(b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); window.__pdf = btoa(s); }); return 'saved'; } });
   const caps = { db, user: Object.freeze({ id: async () => 'u1' }), sample, downloads };
   window.claude = Object.freeze({ use: n => new Promise(r => setTimeout(() => { ensure(); r(caps[n] || null); }, 30)) });
 })();
