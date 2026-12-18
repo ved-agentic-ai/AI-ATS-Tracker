@@ -54,6 +54,11 @@
       "type": "string",
       "description": "The posting as pasted"
     },
+    "statusLog": {
+      "type": "array",
+      "description": "F-STATUS-NOTE: every status change, with an optional note",
+      "items": { "type": "object", "required": ["from", "to", "at"], "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "at": { "type": "integer" }, "note": { "type": "string" } } }
+    },
     "postingBeforeDoc": { "type": "string", "description": "Posting text before a document was marked as the posting (restored on unmark)" },
     "docs": {
       "type": "array",

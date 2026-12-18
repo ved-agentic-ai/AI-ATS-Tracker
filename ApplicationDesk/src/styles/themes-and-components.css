@@ -363,3 +363,29 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 label.btn.disabled { opacity: .5; pointer-events: none; }
 .store-tag.ref { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
 .edoc.is-posting { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 14%, transparent); }
+
+/* ---------- ATS suggestions: multi-select, applied marks (F-ATS-MULTI) ---------- */
+.sugg-box > summary { cursor: pointer; padding: 4px 0; }
+.sugg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.sugg-bar .check, .sugg .sugg-check { cursor: pointer; }
+.sugg { align-items: flex-start; }
+.sugg .sugg-check { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--teal); }
+.sugg.selected { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 15%, transparent); }
+.sugg.applied { opacity: .72; background: color-mix(in srgb, #2f9e6b 7%, var(--surface)); border-color: color-mix(in srgb, #2f9e6b 40%, var(--line)); }
+.sugg.applied strong { text-decoration: line-through; text-decoration-color: color-mix(in srgb, #2f9e6b 60%, transparent); }
+.sugg-done { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: #2f9e6b; color: #fff; font-size: 13px; font-weight: 700; flex: none; margin-top: 1px; }
+.applied-note { color: #2f9e6b; margin-top: 3px; }
+/* ---------- page layout panel (F-CV-LAYOUT) ---------- */
+.layout-panel > summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.layout-panel .check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.layout-panel select { width: auto; flex: none; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+/* ---------- chat edits (F-CHAT-EDIT) ---------- */
+.msg-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+/* ---------- status notes (F-STATUS-NOTE) ---------- */
+.small-modal { max-width: 520px; width: calc(100% - 32px); }
+.status-hist { margin-top: 6px; font-size: 13px; }
+.status-hist > summary { cursor: pointer; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.status-hist ol { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.status-hist li .btn { margin-top: 4px; }
+.job-note { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 2px; }
+.layout-panel .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

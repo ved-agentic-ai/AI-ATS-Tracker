@@ -56,6 +56,7 @@ async function renderPreview() {
     }
     if (seq !== previewSeq || !document.body.contains(box)) return;
     box.textContent = ""; pages.forEach(c => box.append(c));
+    if (kind === "cv" && !isM) { S.ui.pageCount = pdf.numPages; const pc = $("#cv-pages"); if (pc) pc.textContent = " · " + pdf.numPages + " page" + (pdf.numPages > 1 ? "s" : ""); }
   } catch (e) {
     if (seq === previewSeq) { box.textContent = ""; box.append(h("p", { class: "muted small", text: "The preview couldn’t load. You can still download the PDF." })); }
   }

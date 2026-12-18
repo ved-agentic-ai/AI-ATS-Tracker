@@ -64,6 +64,7 @@
         "src/ui/icons.js",
         "src/features/language.js",
         "src/features/employer-docs.js",
+        "src/features/cv-layout.js",
         "src/ui/themes.js",
         "src/app/boot.js"
       ]
