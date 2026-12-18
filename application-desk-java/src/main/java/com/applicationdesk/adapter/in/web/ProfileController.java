@@ -1,5 +1,6 @@
 package com.applicationdesk.adapter.in.web;
 
+import com.applicationdesk.application.port.in.ExportDocumentUseCase;
 import com.applicationdesk.application.port.in.KnowledgeBaseUseCase;
 import com.applicationdesk.application.port.in.ProfileUseCase;
 import com.applicationdesk.application.rag.Chunk;
@@ -29,10 +30,18 @@ public class ProfileController {
 
     private final ProfileUseCase profile;
     private final KnowledgeBaseUseCase knowledge;
+    private final ExportDocumentUseCase exporter;
 
-    public ProfileController(ProfileUseCase profile, KnowledgeBaseUseCase knowledge) {
+    public ProfileController(ProfileUseCase profile, KnowledgeBaseUseCase knowledge, ExportDocumentUseCase exporter) {
         this.profile = profile;
         this.knowledge = knowledge;
+        this.exporter = exporter;
+    }
+
+    @GetMapping("/api/profile/{kind}/export")
+    @Operation(summary = "Download the master CV or master cover letter (pdf, docx, odt, txt)")
+    public org.springframework.http.ResponseEntity<byte[]> exportMaster(@PathVariable String kind, @RequestParam(defaultValue = "pdf") String format) {
+        return Downloads.of(exporter.exportMaster(ApplicationController.kind(kind), com.applicationdesk.application.export.ExportFormat.parse(format)));
     }
 
     @GetMapping("/api/profile")

@@ -1,0 +1,16 @@
+{
+ "letter": {
+  "date": "15 January 2026",
+  "toLabel": "Hiring Team",
+  "toLine": "Acme AB, Stockholm",
+  "re": "Re: Application for Lead Java Developer",
+  "salutation": "Dear Hiring Team,",
+  "paragraphs": [
+   "I build **Java** services.",
+   "**Streaming.** Kafka at 35,000 events a day."
+  ],
+  "closing": "Sincerely,"
+ },
+ "cvText": "ALEX EXAMPLE\r\nSenior Java Developer\r\nEmail: alex@example.com  |  Phone: +46 70 000 00 00  |  Location: Stockholm, Sweden\r\n\r\nSUMMARY\r\n-------\r\nSenior backend engineer with eight years of Java and Spring Boot in banking and payments, building event-driven services on AWS with Apache Kafka and PostgreSQL.\r\n\r\nWORK EXPERIENCE\r\n---------------\r\n\r\nSenior Java Developer, Example Consulting AB | 2018 – Present, Stockholm, Sweden\r\nIT services for Nordic banks\r\n- Data Streaming: Tuned Apache Kafka consumers for a payments platform, cutting end-to-end latency by 40%.\r\n- APIs: Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.\r\n- Mentoring: Coached two junior developers and ran weekly code reviews.\r\n- Delivery: Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines.\r\n\r\nJava Developer, Example Bank | 2015 – 2018, Pune, India\r\nRetail bank\r\n- Core banking: Maintained Java and SQL batch jobs processing 2 million transactions a night.\r\n- Quality: Raised unit-test coverage from 35% to 70% with JUnit.\r\n\r\nSELECTED PROJECTS\r\n-----------------\r\n\r\nScreening Gateway API\r\n- Spring Boot facade with a 3-second budget for mainframe calls.\r\n\r\nTECHNICAL SKILLS\r\n----------------\r\nProgramming: Java, SQL, Python (basic)\r\nFrameworks: Spring Boot, Spring Security, JUnit\r\nCloud & DevOps: AWS, Docker, OpenShift, Jenkins, Git\r\nData: Apache Kafka, PostgreSQL, Oracle\r\n\r\nCERTIFICATIONS\r\n--------------\r\n- AWS Certified Developer – Associate — Amazon Web Services, 2024\r\n\r\nEDUCATION\r\n---------\r\nMCA, Example University\r\n\r\nLANGUAGES\r\n---------\r\nEnglish (Fluent), Swedish (Basic (A2))\r\n",
+ "letterText": "ALEX EXAMPLE\r\nSenior Java Developer\r\nalex@example.com  |  +46 70 000 00 00  |  Stockholm, Sweden\r\n\r\n15 January 2026\r\nHiring Team\r\nAcme AB, Stockholm\r\n\r\nRe: Application for Lead Java Developer\r\n\r\nDear Hiring Team,\r\nI build Java services.\r\nStreaming. Kafka at 35,000 events a day.\r\nSincerely,\r\n\r\nAlex Example\r\n"
+}

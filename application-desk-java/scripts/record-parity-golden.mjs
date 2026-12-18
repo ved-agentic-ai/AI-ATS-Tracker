@@ -11,8 +11,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const web = join(here, "..", "..", "ApplicationDesk");
 const out = join(here, "..", "src", "test", "resources", "parity");
 const ctx = vm.createContext({ console });
-for (const f of ["src/domain/ats-engine.js", "src/export/desk-pdf.js", "src/ai/rag.js"]) vm.runInContext(readFileSync(join(web, f), "utf8"), ctx, { filename: f });
-vm.runInContext(`globalThis.__x = { analyzeATS, extractJobKeywords, cvToText: DESK.cvToText, projectChunks, retrieve };`, ctx);
+for (const f of ["src/domain/ats-engine.js", "src/export/desk-pdf.js", "src/ai/rag.js", "src/export/blocks.js", "src/export/exporters.js"]) vm.runInContext(readFileSync(join(web, f), "utf8"), ctx, { filename: f });
+vm.runInContext(`globalThis.__x = { analyzeATS, extractJobKeywords, cvToText: DESK.cvToText, projectChunks, retrieve, cvBlocks, letterBlocks, blocksToText };`, ctx);
 const X = ctx.__x;
 const J = o => JSON.parse(JSON.stringify(o));
 
@@ -39,3 +39,9 @@ const queries = cases.retrieval.map(r => r.q).concat(["Kafka Java SQL Spring", "
 const retrieval = queries.flatMap(q => [3, 8].map(k => ({ q, k, budget: 1500, refs: J(X.retrieve(q, chunks, k, 1500).map(c => c.title)) })));
 writeFileSync(join(out, "rag-golden.json"), JSON.stringify({ notes, chunks: J(chunks), retrieval }, null, 1) + "\n");
 console.log("ats cases:", ats.length, "chunks:", chunks.length, "retrieval cases:", retrieval.length);
+
+// Plain-text export of the reference candidate's CV and a letter (export parity).
+const letter = { date: "15 January 2026", toLabel: "Hiring Team", toLine: "Acme AB, Stockholm", re: "Re: Application for Lead Java Developer",
+  salutation: "Dear Hiring Team,", paragraphs: ["I build **Java** services.", "**Streaming.** Kafka at 35,000 events a day."], closing: "Sincerely," };
+writeFileSync(join(out, "export-golden.json"), JSON.stringify({ letter, cvText: X.blocksToText(X.cvBlocks(cand.cv)), letterText: X.blocksToText(X.letterBlocks(cand.cv, letter)) }, null, 1) + "\n");
+console.log("export golden written");

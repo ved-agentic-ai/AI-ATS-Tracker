@@ -1,0 +1,40 @@
+package com.applicationdesk.application.export;
+
+import java.io.ByteArrayOutputStream;
+import java.text.Normalizer;
+import java.util.Map;
+
+/**
+ * Maps Unicode text to WinAnsi (cp1252) bytes for the standard PDF fonts, with the same fallbacks as the browser
+ * renderer's {@code clean()}: arrows and math signs become ASCII, accented letters outside Latin-1 lose the accent
+ * (ő → o), anything else becomes "?". Nordic letters (å ä ö æ ø) are Latin-1 and print as they are.
+ */
+final class WinAnsi {
+    private WinAnsi() {
+    }
+
+    private static final Map<Integer, String> MAP = Map.ofEntries(Map.entry((int) '→', "->"), Map.entry((int) '←', "<-"), Map.entry((int) '≈', "~"),
+            Map.entry((int) '−', "-"), Map.entry((int) '‑', "-"), Map.entry((int) '‐', "-"), Map.entry((int) '≥', ">="), Map.entry((int) '≤', "<="),
+            Map.entry((int) '×', "x"), Map.entry((int) '✓', ""), Map.entry((int) '★', "*"), Map.entry(0x00A0, " "), Map.entry(0x202F, " "), Map.entry(0x2009, " "));
+
+    static byte[] encode(String s) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        String text = s == null ? "" : s;
+        text.codePoints().forEach(c -> {
+            if (c < 256 && c != 0xAD) {
+                out.write(c);
+            } else if (c < 0x10000 && HelveticaMetrics.WIN_ANSI_EXTRAS.containsKey((char) c)) {
+                out.write(HelveticaMetrics.WIN_ANSI_EXTRAS.get((char) c));
+            } else if (MAP.containsKey(c)) {
+                out.writeBytes(MAP.get(c).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+            } else if (c == 0xAD) {
+                // soft hyphen: drop
+            } else {
+                String base = Normalizer.normalize(new String(Character.toChars(c)), Normalizer.Form.NFD);
+                int b = base.isEmpty() ? '?' : base.codePointAt(0);
+                out.write(b < 256 ? b : '?');
+            }
+        });
+        return out.toByteArray();
+    }
+}

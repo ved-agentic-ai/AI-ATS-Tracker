@@ -73,7 +73,10 @@ class ApiFlowTest {
                 .andExpect(status().isOk());
         mvc.perform(post("/api/history/chat").contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"Who asked about relocation?\"}"))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/applications/" + id + "/cv/export")).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(containsString("Alex Example")));
+        mvc.perform(get("/api/applications/" + id + "/cv/export").param("format", "txt")).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(containsString("ALEX EXAMPLE")));
+        mvc.perform(get("/api/applications/" + id + "/letter/export")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Content-Type", "application/pdf"));
+        mvc.perform(get("/api/profile/cv/export").param("format", "docx")).andExpect(status().isOk());
 
         mvc.perform(get("/api/evaluation/retrieval").param("k", "3")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[1].strategy").value(containsString("hybrid"))).andExpect(jsonPath("$[1].overall.recall").value(greaterThan(0.85)));
