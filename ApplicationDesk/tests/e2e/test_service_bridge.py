@@ -35,8 +35,10 @@ def service_fake(calls, docs, state):
             reply(route, {"connected": state["connected"], "provider": None, "model": None,
                           "description": "Claude Code · your login" if state["connected"] else "not connected"})
         elif path == "/api/ai/detect":
-            reply(route, {"claudeCodeInstalled": True, "claudeCodeVersion": "2.1.0", "anthropicKeyInEnv": False,
-                          "openAiKeyInEnv": False, "autoConnect": "ask"})
+            installed = state.get("installed", True)
+            reply(route, {"claudeCodeInstalled": installed, "claudeCodeVersion": "2.1.0" if installed else None, "anthropicKeyInEnv": False,
+                          "openAiKeyInEnv": False, "autoConnect": "ask",
+                          "claudeCodePath": "C:/Users/alex/AppData/Roaming/npm/claude.cmd" if installed else None})
         elif path == "/api/ai/connect":
             state["connected"] = True
             reply(route, {"connected": True, "provider": "CLAUDE_CODE", "model": "", "description": "Claude Code · your login"})
@@ -126,6 +128,26 @@ def test_header_shows_storage_and_settings_switches_it(make_app):
     assert json.loads(put[2]) == {"mode": "file", "restart": True}
     assert state.get("restarts") == 1
     assert "ok" in page.locator("#tb-store").get_attribute("class")
+    assert not app.errors, app.errors
+
+
+def test_settings_connects_claude_code_and_explains_when_missing(make_app):
+    calls, docs, state = [], {}, {"connected": False, "installed": False, "storage": {
+        "active": "file", "selected": "file", "changeable": True, "location": "C:/Users/alex/.application-desk", "restartRequired": False}}
+    app = make_app(framed=False, route_extra=service_fake(calls, docs, state))
+    page = app.page
+    page.goto(BASE + "#settings")
+    button = page.get_by_role("button", name="Connect Claude Code (your Claude login)")
+    button.wait_for(timeout=8000)
+    assert page.locator('role=dialog[name="Connect Claude Code"]').count() == 0   # nothing found: no prompt
+    button.click()
+    page.wait_for_selector("text=Claude Code was not found", timeout=5000)
+    assert "CLAUDE_CODE_PATH" in page.inner_text("#connect")
+
+    state["installed"] = True                                   # user installs / logs in, tries again
+    page.get_by_role("button", name="Connect Claude Code (your Claude login)").click()
+    page.wait_for_selector("text=Now using: Application Desk service", timeout=10000)
+    assert [c for c in calls if c[1] == "/api/ai/connect"][-1][2] == '{"provider":"CLAUDE_CODE"}'
     assert not app.errors, app.errors
 
 

@@ -12,6 +12,10 @@
 
 - Storage is always visible and switchable (F-STORE-02): header chip on every screen (amber when data would be lost); Settings → Storage chooses a permanent H2 file in `~/.application-desk` (new default) or temporary memory; `/api/storage`; the service restarts itself to apply the choice. Tests are pinned to an in-memory database.
 
+### Fixed
+- Claude Code was not detected on Windows: Java's ProcessBuilder only finds `.exe` on PATH, but npm installs `claude.cmd` and the native installer uses `%USERPROFILE%\.local\bin`. `ClaudeCodeLocator` now searches like a terminal (PATH + PATHEXT + usual install folders) and starts `.cmd` through `cmd.exe /c`; `/api/ai/detect` reports where it was found.
+- Settings (served by the service) has a **Connect Claude Code** button that explains why when it cannot connect.
+
 ### Changed
 - Local default database is a permanent H2 file instead of in-memory H2 (data survives restarts).
 - docker-compose binds the service and database to 127.0.0.1 (local mode has no sign-in).
