@@ -42,6 +42,23 @@ app:
       executable: ${CLAUDE_CODE_PATH:claude}
       model: ${CLAUDE_CODE_MODEL:}
       auto-connect: ${CLAUDE_CODE_AUTO_CONNECT:ask}   # ask | always | never
+  rag:
+    mode: ${RAG_MODE:hybrid}             # bm25 (same as the browser app) | dense | hybrid
+    reranker: ${RAG_RERANKER:none}       # none | lexical | llm
+    mmr-lambda: ${RAG_MMR_LAMBDA:1.0}    # 1.0 = off; ~0.7 adds diversity
+    multi-query: ${RAG_MULTI_QUERY:false}
+    candidates: 30
+    min-similarity: 0.05
+    embedding:
+      provider: ${RAG_EMBEDDING_PROVIDER:local}   # local (offline hashing) | openai-compatible
+      model: ${RAG_EMBEDDING_MODEL:}
+      base-url: ${RAG_EMBEDDING_BASE_URL:}
+      api-key: ${RAG_EMBEDDING_API_KEY:}
+      dimensions: ${RAG_EMBEDDING_DIMENSIONS:1024}
+    evaluation:
+      faithfulness-gate: 0.9
+      context-recall-gate: 0.85
+      retrieval-recall-gate: 0.85
 
 management:
   endpoints:

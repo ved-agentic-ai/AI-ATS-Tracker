@@ -60,9 +60,12 @@ public class ChatService implements ChatUseCase {
         JobApplication j = apps.get(id);
         j.addChatTurn(new ChatTurn(ChatTurn.Role.USER, q, clock.instant()), clock.instant());
         String notes = profiles.find(user.id()).map(CandidateProfile::notes).orElse("");
-        String ctx = prompts.chatApplicationContext(j, notes, q, knowledge.projectEvidence());
+        List<Chunk> evidence = knowledge.projectEvidence();
+        String ctx = prompts.chatApplicationContext(j, notes, q, evidence);
         String answer = ai.conversation(PromptIds.CHAT_APPLICATION, PromptFactory.chatTurns(ctx, j.chat()));
-        ChatTurn reply = new ChatTurn(ChatTurn.Role.ASSISTANT, answer, clock.instant());
+        // Citations: the same retrieval the prompt used (deterministic), reported back to the user.
+        List<String> sources = knowledge.retrieverSearchIn(q, evidence, 6).stream().map(Chunk::title).toList();
+        ChatTurn reply = new ChatTurn(ChatTurn.Role.ASSISTANT, answer, clock.instant(), sources);
         j.addChatTurn(reply, clock.instant());
         repo.save(j);
         return reply;
@@ -79,7 +82,7 @@ public class ChatService implements ChatUseCase {
         List<Chunk> hits = knowledge.retrieverSearch(query, HISTORY_K, HISTORY_BUDGET);
         String ctx = prompts.chatHistoryContext(clock.instant(), apps.list(), hits);
         String answer = ai.conversation(PromptIds.CHAT_HISTORY, PromptFactory.chatTurns(ctx, turns));
-        ChatTurn reply = new ChatTurn(ChatTurn.Role.ASSISTANT, answer, clock.instant());
+        ChatTurn reply = new ChatTurn(ChatTurn.Role.ASSISTANT, answer, clock.instant(), hits.stream().map(Chunk::title).distinct().limit(8).toList());
         turns.add(reply);
         historyRepo.save(user.id(), turns.subList(Math.max(0, turns.size() - 200), turns.size()));
         return reply;

@@ -98,6 +98,11 @@ public class KnowledgeBaseService implements KnowledgeBaseUseCase {
         return kb.retriever().retrieve(query, historyCorpus(), k, budget);
     }
 
+    /** Retrieval over a given evidence list with the prompt budget (citations for chat answers). */
+    public List<Chunk> retrieverSearchIn(String query, List<Chunk> evidence, int k) {
+        return kb.retriever().retrieve(query, evidence, k, KnowledgeBase.PROMPT_BUDGET);
+    }
+
     /** Evidence for generation prompts: switched-on project notes only. */
     public List<Chunk> projectEvidence() {
         return notes.findAll(user.id()).stream().filter(ProjectNote::useInRetrieval).flatMap(n -> projectChunker.chunk(n).stream()).toList();

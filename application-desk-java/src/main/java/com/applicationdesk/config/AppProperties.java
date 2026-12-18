@@ -8,12 +8,47 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * on AWS, from Secrets Manager injected as environment variables by ECS; they never live in the repository.
  */
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(Ai ai, String timeZone, Security security) {
+public record AppProperties(Ai ai, String timeZone, Security security, Rag rag) {
 
     public AppProperties {
         ai = ai == null ? new Ai(null, null, null, null, null, null) : ai;
         timeZone = timeZone == null || timeZone.isBlank() ? "Europe/Stockholm" : timeZone;
         security = security == null ? new Security(null) : security;
+        rag = rag == null ? new Rag(null, null, 1.0, false, 30, 0.05, null, null) : rag;
+    }
+
+    /**
+     * Retrieval pipeline (Phase 2). Defaults: hybrid BM25 + dense with RRF, no reranker, no MMR, no multi-query,
+     * local hashing embeddings: the best pipeline in the offline benchmark that needs no paid calls (specs/RAG.md §5).
+     */
+    public record Rag(String mode, String reranker, double mmrLambda, boolean multiQuery, int candidates, double minSimilarity,
+                      Embedding embedding, Evaluation evaluation) {
+        public Rag {
+            mode = mode == null || mode.isBlank() ? "hybrid" : mode;
+            reranker = reranker == null || reranker.isBlank() ? "none" : reranker;
+            mmrLambda = mmrLambda <= 0 ? 1.0 : mmrLambda;
+            candidates = candidates <= 0 ? 30 : candidates;
+            minSimilarity = minSimilarity <= 0 ? 0.05 : minSimilarity;
+            embedding = embedding == null ? new Embedding(null, null, null, null, 0) : embedding;
+            evaluation = evaluation == null ? new Evaluation(0, 0, 0) : evaluation;
+        }
+    }
+
+    /** @param provider local (hashing, offline) | openai-compatible (OpenAI, Ollama, Gemini, Bedrock gateway) */
+    public record Embedding(String provider, String model, String baseUrl, String apiKey, int dimensions) {
+        public Embedding {
+            provider = provider == null || provider.isBlank() ? "local" : provider;
+            dimensions = dimensions <= 0 ? 1024 : dimensions;
+        }
+    }
+
+    /** Quality gates for the RAG evaluation report. */
+    public record Evaluation(double faithfulnessGate, double contextRecallGate, double retrievalRecallGate) {
+        public Evaluation {
+            faithfulnessGate = faithfulnessGate <= 0 ? 0.9 : faithfulnessGate;
+            contextRecallGate = contextRecallGate <= 0 ? 0.85 : contextRecallGate;
+            retrievalRecallGate = retrievalRecallGate <= 0 ? 0.85 : retrievalRecallGate;
+        }
     }
 
     /**

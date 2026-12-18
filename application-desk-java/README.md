@@ -43,6 +43,10 @@ curl -X POST localhost:8080/api/applications -H 'Content-Type: application/json'
 | `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | in-memory H2 | PostgreSQL with profile `postgres` or `aws` |
 | `SPRING_PROFILES_ACTIVE` | — | `postgres` (local/self-hosted), `aws` (ECS + RDS) |
 | `APP_TIME_ZONE` | `Europe/Stockholm` | Dates in prompts and history |
+| `RAG_MODE` | `hybrid` | `bm25` (same evidence as the browser app), `dense`, `hybrid` |
+| `RAG_RERANKER` | `none` | `none`, `lexical`, `llm` |
+| `RAG_MMR_LAMBDA`, `RAG_MULTI_QUERY` | `1.0`, `false` | Diversity (≈0.7 to enable) and multi-query rewriting |
+| `RAG_EMBEDDING_PROVIDER` | `local` | `local` (offline hashing) or `openai-compatible` with `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_API_KEY` |
 
 Keys entered in the UI stay in the server's memory only.
 
@@ -61,11 +65,19 @@ mvn verify     # unit, parity, architecture, adapter and end-to-end API tests + 
 
 | Suite | What it proves |
 |---|---|
+| `rag/*` | RAG strategies, retrieval benchmark with gates (hybrid vs BM25), RAGAS metric math and end-to-end evaluation |
 | `parity/*` | ATS scores, CV text, chunks, BM25 rankings and **every prompt** are identical to the browser app |
 | `domain/*`, `application/*` | Business rules and use cases (in-memory ports, scripted model) |
 | `adapter/*` | Anthropic wire contract; Claude Code CLI adapter with a stand-in script |
 | `architecture/*` | Hexagonal dependency rule and framework-free core (ArchUnit) |
 | `api/*` | Whole user journey over HTTP with H2, Flyway and the demo model |
+
+## Evaluate the RAG system
+
+```bash
+curl localhost:8080/api/evaluation/retrieval            # retrieval metrics, no model calls
+curl -X POST 'localhost:8080/api/evaluation/rag?limit=5' # RAGAS: faithfulness, answer relevancy, context precision/recall
+```
 
 ## Documentation
 
