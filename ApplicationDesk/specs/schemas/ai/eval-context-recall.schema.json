@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eval-context-recall",
+  "title": "eval.context-recall output",
+  "type": "object",
+  "required": [
+    "statements"
+  ],
+  "properties": {
+    "statements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "statement",
+          "attributed"
+        ],
+        "properties": {
+          "statement": {
+            "type": "string"
+          },
+          "attributed": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

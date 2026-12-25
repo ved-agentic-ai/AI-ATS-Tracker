@@ -1,0 +1,757 @@
+{
+ "candidateCvText": "Alex Example Senior Java Developer alex@example.com +46 70 000 00 00 Stockholm, Sweden\nSenior backend engineer with eight years of Java and Spring Boot in banking and payments, building event-driven services on AWS with Apache Kafka and PostgreSQL.\nSenior Java Developer Example Consulting AB Stockholm, Sweden IT services for Nordic banks\nData Streaming: Tuned Apache Kafka consumers for a payments platform, cutting end-to-end latency by 40%.\nAPIs: Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.\nMentoring: Coached two junior developers and ran weekly code reviews.\nDelivery: Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines.\nJava Developer Example Bank Pune, India Retail bank\nCore banking: Maintained Java and SQL batch jobs processing 2 million transactions a night.\nQuality: Raised unit-test coverage from 35% to 70% with JUnit.\nScreening Gateway API \nSpring Boot facade with a 3-second budget for mainframe calls.\nProgramming: Java, SQL, Python (basic)\nFrameworks: Spring Boot, Spring Security, JUnit\nCloud & DevOps: AWS, Docker, OpenShift, Jenkins, Git\nData: Apache Kafka, PostgreSQL, Oracle\nAWS Certified Developer – Associate\nMCA Example University\nEnglish (Fluent)\nSwedish (Basic (A2))\n",
+ "cases": [
+  {
+   "case": "en-lead-java",
+   "doc": "candidate",
+   "posting": "Panorama Solution is hiring a Lead Java Developer in Trondheim, Norway. You will design Java 21 and Spring Boot microservices on AWS, stream events with Kafka and model data in PostgreSQL. You will lead a small team (20% of your time) and mentor developers. Requirements: 7+ years of Java, Spring Boot, Kafka, AWS, SQL, Docker and Kubernetes. Communication and leadership skills. Nice to have: Terraform, GitHub Actions.",
+   "text": "Alex Example Senior Java Developer alex@example.com +46 70 000 00 00 Stockholm, Sweden\nSenior backend engineer with eight years of Java and Spring Boot in banking and payments, building event-driven services on AWS with Apache Kafka and PostgreSQL.\nSenior Java Developer Example Consulting AB Stockholm, Sweden IT services for Nordic banks\nData Streaming: Tuned Apache Kafka consumers for a payments platform, cutting end-to-end latency by 40%.\nAPIs: Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.\nMentoring: Coached two junior developers and ran weekly code reviews.\nDelivery: Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines.\nJava Developer Example Bank Pune, India Retail bank\nCore banking: Maintained Java and SQL batch jobs processing 2 million transactions a night.\nQuality: Raised unit-test coverage from 35% to 70% with JUnit.\nScreening Gateway API \nSpring Boot facade with a 3-second budget for mainframe calls.\nProgramming: Java, SQL, Python (basic)\nFrameworks: Spring Boot, Spring Security, JUnit\nCloud & DevOps: AWS, Docker, OpenShift, Jenkins, Git\nData: Apache Kafka, PostgreSQL, Oracle\nAWS Certified Developer – Associate\nMCA Example University\nEnglish (Fluent)\nSwedish (Basic (A2))\n",
+   "keywords": {
+    "hardSkills": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "GitHub Actions",
+     "Microservices",
+     "Spring"
+    ],
+    "softSkills": [
+     "Leadership",
+     "Communication"
+    ],
+    "generalKeywords": [
+     "lead",
+     "boot"
+    ]
+   },
+   "result": {
+    "overallScore": 69,
+    "keywordScore": 52,
+    "hardSkillsScore": 73,
+    "softSkillsScore": 0,
+    "formatScore": 100,
+    "marketScore": 80,
+    "hardHit": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Docker",
+     "Kubernetes",
+     "Spring"
+    ],
+    "hardMiss": [
+     "Terraform",
+     "GitHub Actions",
+     "Microservices"
+    ],
+    "softHit": [],
+    "softMiss": [
+     "Leadership",
+     "Communication"
+    ],
+    "genHit": [
+     "boot"
+    ],
+    "genMiss": [
+     "lead"
+    ]
+   }
+  },
+  {
+   "case": "en-lead-java",
+   "doc": "weak",
+   "posting": "Panorama Solution is hiring a Lead Java Developer in Trondheim, Norway. You will design Java 21 and Spring Boot microservices on AWS, stream events with Kafka and model data in PostgreSQL. You will lead a small team (20% of your time) and mentor developers. Requirements: 7+ years of Java, Spring Boot, Kafka, AWS, SQL, Docker and Kubernetes. Communication and leadership skills. Nice to have: Terraform, GitHub Actions.",
+   "text": "Graphic designer. Photoshop, Illustrator and InDesign. Branding for retail clients.",
+   "keywords": {
+    "hardSkills": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "GitHub Actions",
+     "Microservices",
+     "Spring"
+    ],
+    "softSkills": [
+     "Leadership",
+     "Communication"
+    ],
+    "generalKeywords": [
+     "lead",
+     "boot"
+    ]
+   },
+   "result": {
+    "overallScore": 14,
+    "keywordScore": 0,
+    "hardSkillsScore": 0,
+    "softSkillsScore": 0,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [],
+    "hardMiss": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "GitHub Actions",
+     "Microservices",
+     "Spring"
+    ],
+    "softHit": [],
+    "softMiss": [
+     "Leadership",
+     "Communication"
+    ],
+    "genHit": [],
+    "genMiss": [
+     "lead",
+     "boot"
+    ]
+   }
+  },
+  {
+   "case": "en-lead-java",
+   "doc": "letter",
+   "posting": "Panorama Solution is hiring a Lead Java Developer in Trondheim, Norway. You will design Java 21 and Spring Boot microservices on AWS, stream events with Kafka and model data in PostgreSQL. You will lead a small team (20% of your time) and mentor developers. Requirements: 7+ years of Java, Spring Boot, Kafka, AWS, SQL, Docker and Kubernetes. Communication and leadership skills. Nice to have: Terraform, GitHub Actions.",
+   "text": "Re: Application for Lead Java Developer\nDear Hiring Team,\nI build Java and Kafka services on AWS with Spring Boot.\nI mentor developers.",
+   "keywords": {
+    "hardSkills": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "GitHub Actions",
+     "Microservices",
+     "Spring"
+    ],
+    "softSkills": [
+     "Leadership",
+     "Communication"
+    ],
+    "generalKeywords": [
+     "lead",
+     "boot"
+    ]
+   },
+   "result": {
+    "overallScore": 44,
+    "keywordScore": 48,
+    "hardSkillsScore": 36,
+    "softSkillsScore": 0,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [
+     "Java",
+     "Kafka",
+     "AWS",
+     "Spring"
+    ],
+    "hardMiss": [
+     "SQL",
+     "PostgreSQL",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "GitHub Actions",
+     "Microservices"
+    ],
+    "softHit": [],
+    "softMiss": [
+     "Leadership",
+     "Communication"
+    ],
+    "genHit": [
+     "lead",
+     "boot"
+    ],
+    "genMiss": []
+   }
+  },
+  {
+   "case": "sv-backend",
+   "doc": "candidate",
+   "posting": "Vi söker en Senior Javautvecklare till vårt team i Stockholm. Du kommer att arbeta med Java och Spring Boot i en molnbaserad miljö på AWS.\n\nKrav:\n- Minst 5 års erfarenhet av Java och Spring Boot\n- Erfarenhet av Kafka och AWS\n- SQL och PostgreSQL\n- Flytande svenska och engelska\n\nMeriterande: Kubernetes och Terraform. Vi erbjuder en flexibel arbetsplats och goda utvecklingsmöjligheter för dig som vill växa med oss.",
+   "text": "Alex Example Senior Java Developer alex@example.com +46 70 000 00 00 Stockholm, Sweden\nSenior backend engineer with eight years of Java and Spring Boot in banking and payments, building event-driven services on AWS with Apache Kafka and PostgreSQL.\nSenior Java Developer Example Consulting AB Stockholm, Sweden IT services for Nordic banks\nData Streaming: Tuned Apache Kafka consumers for a payments platform, cutting end-to-end latency by 40%.\nAPIs: Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.\nMentoring: Coached two junior developers and ran weekly code reviews.\nDelivery: Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines.\nJava Developer Example Bank Pune, India Retail bank\nCore banking: Maintained Java and SQL batch jobs processing 2 million transactions a night.\nQuality: Raised unit-test coverage from 35% to 70% with JUnit.\nScreening Gateway API \nSpring Boot facade with a 3-second budget for mainframe calls.\nProgramming: Java, SQL, Python (basic)\nFrameworks: Spring Boot, Spring Security, JUnit\nCloud & DevOps: AWS, Docker, OpenShift, Jenkins, Git\nData: Apache Kafka, PostgreSQL, Oracle\nAWS Certified Developer – Associate\nMCA Example University\nEnglish (Fluent)\nSwedish (Basic (A2))\n",
+   "keywords": {
+    "hardSkills": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Kubernetes",
+     "Terraform",
+     "Spring"
+    ],
+    "softSkills": [],
+    "generalKeywords": [
+     "boot",
+     "erfarenhet"
+    ]
+   },
+   "result": {
+    "overallScore": 82,
+    "keywordScore": 74,
+    "hardSkillsScore": 88,
+    "softSkillsScore": 75,
+    "formatScore": 100,
+    "marketScore": 80,
+    "hardHit": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Kubernetes",
+     "Spring"
+    ],
+    "hardMiss": [
+     "Terraform"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [
+     "boot"
+    ],
+    "genMiss": [
+     "erfarenhet"
+    ]
+   }
+  },
+  {
+   "case": "sv-backend",
+   "doc": "weak",
+   "posting": "Vi söker en Senior Javautvecklare till vårt team i Stockholm. Du kommer att arbeta med Java och Spring Boot i en molnbaserad miljö på AWS.\n\nKrav:\n- Minst 5 års erfarenhet av Java och Spring Boot\n- Erfarenhet av Kafka och AWS\n- SQL och PostgreSQL\n- Flytande svenska och engelska\n\nMeriterande: Kubernetes och Terraform. Vi erbjuder en flexibel arbetsplats och goda utvecklingsmöjligheter för dig som vill växa med oss.",
+   "text": "Graphic designer. Photoshop, Illustrator and InDesign. Branding for retail clients.",
+   "keywords": {
+    "hardSkills": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Kubernetes",
+     "Terraform",
+     "Spring"
+    ],
+    "softSkills": [],
+    "generalKeywords": [
+     "boot",
+     "erfarenhet"
+    ]
+   },
+   "result": {
+    "overallScore": 19,
+    "keywordScore": 15,
+    "hardSkillsScore": 0,
+    "softSkillsScore": 75,
+    "formatScore": 40,
+    "marketScore": 40,
+    "hardHit": [],
+    "hardMiss": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Kubernetes",
+     "Terraform",
+     "Spring"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [],
+    "genMiss": [
+     "boot",
+     "erfarenhet"
+    ]
+   }
+  },
+  {
+   "case": "sv-backend",
+   "doc": "letter",
+   "posting": "Vi söker en Senior Javautvecklare till vårt team i Stockholm. Du kommer att arbeta med Java och Spring Boot i en molnbaserad miljö på AWS.\n\nKrav:\n- Minst 5 års erfarenhet av Java och Spring Boot\n- Erfarenhet av Kafka och AWS\n- SQL och PostgreSQL\n- Flytande svenska och engelska\n\nMeriterande: Kubernetes och Terraform. Vi erbjuder en flexibel arbetsplats och goda utvecklingsmöjligheter för dig som vill växa med oss.",
+   "text": "Re: Application for Lead Java Developer\nDear Hiring Team,\nI build Java and Kafka services on AWS with Spring Boot.\nI mentor developers.",
+   "keywords": {
+    "hardSkills": [
+     "Java",
+     "SQL",
+     "PostgreSQL",
+     "Kafka",
+     "AWS",
+     "Kubernetes",
+     "Terraform",
+     "Spring"
+    ],
+    "softSkills": [],
+    "generalKeywords": [
+     "boot",
+     "erfarenhet"
+    ]
+   },
+   "result": {
+    "overallScore": 49,
+    "keywordScore": 55,
+    "hardSkillsScore": 50,
+    "softSkillsScore": 75,
+    "formatScore": 40,
+    "marketScore": 40,
+    "hardHit": [
+     "Java",
+     "Kafka",
+     "AWS",
+     "Spring"
+    ],
+    "hardMiss": [
+     "SQL",
+     "PostgreSQL",
+     "Kubernetes",
+     "Terraform"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [
+     "boot"
+    ],
+    "genMiss": [
+     "erfarenhet"
+    ]
+   }
+  },
+  {
+   "case": "fi-data",
+   "doc": "candidate",
+   "posting": "Etsimme kokenutta data-insinööriä Helsinkiin. Työssä rakennat dataputkia Pythonilla ja Sparkilla, käytät Airflow'ta ja Snowflakea sekä työskentelet AWS-ympäristössä. Vaatimukset: vähintään 4 vuoden kokemus Pythonista ja SQL:stä, kokemus Kafkasta on eduksi. Suomen kielen taito on välttämätön. Tarjoamme joustavan työympäristön ja mahdollisuuden kehittyä.",
+   "text": "Alex Example Senior Java Developer alex@example.com +46 70 000 00 00 Stockholm, Sweden\nSenior backend engineer with eight years of Java and Spring Boot in banking and payments, building event-driven services on AWS with Apache Kafka and PostgreSQL.\nSenior Java Developer Example Consulting AB Stockholm, Sweden IT services for Nordic banks\nData Streaming: Tuned Apache Kafka consumers for a payments platform, cutting end-to-end latency by 40%.\nAPIs: Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.\nMentoring: Coached two junior developers and ran weekly code reviews.\nDelivery: Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines.\nJava Developer Example Bank Pune, India Retail bank\nCore banking: Maintained Java and SQL batch jobs processing 2 million transactions a night.\nQuality: Raised unit-test coverage from 35% to 70% with JUnit.\nScreening Gateway API \nSpring Boot facade with a 3-second budget for mainframe calls.\nProgramming: Java, SQL, Python (basic)\nFrameworks: Spring Boot, Spring Security, JUnit\nCloud & DevOps: AWS, Docker, OpenShift, Jenkins, Git\nData: Apache Kafka, PostgreSQL, Oracle\nAWS Certified Developer – Associate\nMCA Example University\nEnglish (Fluent)\nSwedish (Basic (A2))\n",
+   "keywords": {
+    "hardSkills": [
+     "SQL",
+     "Airflow",
+     "AWS"
+    ],
+    "softSkills": [],
+    "generalKeywords": [
+     "kokemus"
+    ]
+   },
+   "result": {
+    "overallScore": 66,
+    "keywordScore": 49,
+    "hardSkillsScore": 67,
+    "softSkillsScore": 75,
+    "formatScore": 100,
+    "marketScore": 80,
+    "hardHit": [
+     "SQL",
+     "AWS"
+    ],
+    "hardMiss": [
+     "Airflow"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [],
+    "genMiss": [
+     "kokemus"
+    ]
+   }
+  },
+  {
+   "case": "fi-data",
+   "doc": "weak",
+   "posting": "Etsimme kokenutta data-insinööriä Helsinkiin. Työssä rakennat dataputkia Pythonilla ja Sparkilla, käytät Airflow'ta ja Snowflakea sekä työskentelet AWS-ympäristössä. Vaatimukset: vähintään 4 vuoden kokemus Pythonista ja SQL:stä, kokemus Kafkasta on eduksi. Suomen kielen taito on välttämätön. Tarjoamme joustavan työympäristön ja mahdollisuuden kehittyä.",
+   "text": "Graphic designer. Photoshop, Illustrator and InDesign. Branding for retail clients.",
+   "keywords": {
+    "hardSkills": [
+     "SQL",
+     "Airflow",
+     "AWS"
+    ],
+    "softSkills": [],
+    "generalKeywords": [
+     "kokemus"
+    ]
+   },
+   "result": {
+    "overallScore": 20,
+    "keywordScore": 15,
+    "hardSkillsScore": 0,
+    "softSkillsScore": 75,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [],
+    "hardMiss": [
+     "SQL",
+     "Airflow",
+     "AWS"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [],
+    "genMiss": [
+     "kokemus"
+    ]
+   }
+  },
+  {
+   "case": "fi-data",
+   "doc": "letter",
+   "posting": "Etsimme kokenutta data-insinööriä Helsinkiin. Työssä rakennat dataputkia Pythonilla ja Sparkilla, käytät Airflow'ta ja Snowflakea sekä työskentelet AWS-ympäristössä. Vaatimukset: vähintään 4 vuoden kokemus Pythonista ja SQL:stä, kokemus Kafkasta on eduksi. Suomen kielen taito on välttämätön. Tarjoamme joustavan työympäristön ja mahdollisuuden kehittyä.",
+   "text": "Re: Application for Lead Java Developer\nDear Hiring Team,\nI build Java and Kafka services on AWS with Spring Boot.\nI mentor developers.",
+   "keywords": {
+    "hardSkills": [
+     "SQL",
+     "Airflow",
+     "AWS"
+    ],
+    "softSkills": [],
+    "generalKeywords": [
+     "kokemus"
+    ]
+   },
+   "result": {
+    "overallScore": 36,
+    "keywordScore": 32,
+    "hardSkillsScore": 33,
+    "softSkillsScore": 75,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [
+     "AWS"
+    ],
+    "hardMiss": [
+     "SQL",
+     "Airflow"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [],
+    "genMiss": [
+     "kokemus"
+    ]
+   }
+  },
+  {
+   "case": "en-frontend",
+   "doc": "candidate",
+   "posting": "We are looking for a Frontend Engineer to join our product team in Copenhagen. You will build accessible interfaces with React, TypeScript and Next.js, write tests with Jest and Playwright, and work closely with designers in Figma. Requirements: 4+ years with React and TypeScript, strong CSS, WCAG accessibility, REST and GraphQL APIs. Collaboration and ownership matter to us.",
+   "text": "Alex Example Senior Java Developer alex@example.com +46 70 000 00 00 Stockholm, Sweden\nSenior backend engineer with eight years of Java and Spring Boot in banking and payments, building event-driven services on AWS with Apache Kafka and PostgreSQL.\nSenior Java Developer Example Consulting AB Stockholm, Sweden IT services for Nordic banks\nData Streaming: Tuned Apache Kafka consumers for a payments platform, cutting end-to-end latency by 40%.\nAPIs: Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.\nMentoring: Coached two junior developers and ran weekly code reviews.\nDelivery: Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines.\nJava Developer Example Bank Pune, India Retail bank\nCore banking: Maintained Java and SQL batch jobs processing 2 million transactions a night.\nQuality: Raised unit-test coverage from 35% to 70% with JUnit.\nScreening Gateway API \nSpring Boot facade with a 3-second budget for mainframe calls.\nProgramming: Java, SQL, Python (basic)\nFrameworks: Spring Boot, Spring Security, JUnit\nCloud & DevOps: AWS, Docker, OpenShift, Jenkins, Git\nData: Apache Kafka, PostgreSQL, Oracle\nAWS Certified Developer – Associate\nMCA Example University\nEnglish (Fluent)\nSwedish (Basic (A2))\n",
+   "keywords": {
+    "hardSkills": [
+     "React",
+     "TypeScript",
+     "GraphQL",
+     "REST",
+     "CSS",
+     "Next.js",
+     "Jest",
+     "Playwright",
+     "Figma",
+     "WCAG",
+     "Accessibility"
+    ],
+    "softSkills": [
+     "Collaboration",
+     "Ownership"
+    ],
+    "generalKeywords": []
+   },
+   "result": {
+    "overallScore": 41,
+    "keywordScore": 26,
+    "hardSkillsScore": 9,
+    "softSkillsScore": 0,
+    "formatScore": 100,
+    "marketScore": 80,
+    "hardHit": [
+     "REST"
+    ],
+    "hardMiss": [
+     "React",
+     "TypeScript",
+     "GraphQL",
+     "CSS",
+     "Next.js",
+     "Jest",
+     "Playwright",
+     "Figma",
+     "WCAG",
+     "Accessibility"
+    ],
+    "softHit": [],
+    "softMiss": [
+     "Collaboration",
+     "Ownership"
+    ],
+    "genHit": [],
+    "genMiss": []
+   }
+  },
+  {
+   "case": "en-frontend",
+   "doc": "weak",
+   "posting": "We are looking for a Frontend Engineer to join our product team in Copenhagen. You will build accessible interfaces with React, TypeScript and Next.js, write tests with Jest and Playwright, and work closely with designers in Figma. Requirements: 4+ years with React and TypeScript, strong CSS, WCAG accessibility, REST and GraphQL APIs. Collaboration and ownership matter to us.",
+   "text": "Graphic designer. Photoshop, Illustrator and InDesign. Branding for retail clients.",
+   "keywords": {
+    "hardSkills": [
+     "React",
+     "TypeScript",
+     "GraphQL",
+     "REST",
+     "CSS",
+     "Next.js",
+     "Jest",
+     "Playwright",
+     "Figma",
+     "WCAG",
+     "Accessibility"
+    ],
+    "softSkills": [
+     "Collaboration",
+     "Ownership"
+    ],
+    "generalKeywords": []
+   },
+   "result": {
+    "overallScore": 23,
+    "keywordScore": 21,
+    "hardSkillsScore": 0,
+    "softSkillsScore": 0,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [],
+    "hardMiss": [
+     "React",
+     "TypeScript",
+     "GraphQL",
+     "REST",
+     "CSS",
+     "Next.js",
+     "Jest",
+     "Playwright",
+     "Figma",
+     "WCAG",
+     "Accessibility"
+    ],
+    "softHit": [],
+    "softMiss": [
+     "Collaboration",
+     "Ownership"
+    ],
+    "genHit": [],
+    "genMiss": []
+   }
+  },
+  {
+   "case": "en-frontend",
+   "doc": "letter",
+   "posting": "We are looking for a Frontend Engineer to join our product team in Copenhagen. You will build accessible interfaces with React, TypeScript and Next.js, write tests with Jest and Playwright, and work closely with designers in Figma. Requirements: 4+ years with React and TypeScript, strong CSS, WCAG accessibility, REST and GraphQL APIs. Collaboration and ownership matter to us.",
+   "text": "Re: Application for Lead Java Developer\nDear Hiring Team,\nI build Java and Kafka services on AWS with Spring Boot.\nI mentor developers.",
+   "keywords": {
+    "hardSkills": [
+     "React",
+     "TypeScript",
+     "GraphQL",
+     "REST",
+     "CSS",
+     "Next.js",
+     "Jest",
+     "Playwright",
+     "Figma",
+     "WCAG",
+     "Accessibility"
+    ],
+    "softSkills": [
+     "Collaboration",
+     "Ownership"
+    ],
+    "generalKeywords": []
+   },
+   "result": {
+    "overallScore": 23,
+    "keywordScore": 21,
+    "hardSkillsScore": 0,
+    "softSkillsScore": 0,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [],
+    "hardMiss": [
+     "React",
+     "TypeScript",
+     "GraphQL",
+     "REST",
+     "CSS",
+     "Next.js",
+     "Jest",
+     "Playwright",
+     "Figma",
+     "WCAG",
+     "Accessibility"
+    ],
+    "softHit": [],
+    "softMiss": [
+     "Collaboration",
+     "Ownership"
+    ],
+    "genHit": [],
+    "genMiss": []
+   }
+  },
+  {
+   "case": "no-platform",
+   "doc": "candidate",
+   "posting": "Vi søker en plattformingeniør til vårt team i Oslo. Du vil jobbe med Kubernetes, Terraform og Azure, og bygge CI/CD med GitHub Actions. Krav: erfaring med Docker, Kubernetes og Linux, gjerne Go eller Python. Du må snakke norsk eller et annet skandinavisk språk. Vi tilbyr gode betingelser og et inkluderende miljø.",
+   "text": "Alex Example Senior Java Developer alex@example.com +46 70 000 00 00 Stockholm, Sweden\nSenior backend engineer with eight years of Java and Spring Boot in banking and payments, building event-driven services on AWS with Apache Kafka and PostgreSQL.\nSenior Java Developer Example Consulting AB Stockholm, Sweden IT services for Nordic banks\nData Streaming: Tuned Apache Kafka consumers for a payments platform, cutting end-to-end latency by 40%.\nAPIs: Built Spring Boot REST services on AWS (Lambda, S3, RDS PostgreSQL) used by 12 internal teams.\nMentoring: Coached two junior developers and ran weekly code reviews.\nDelivery: Containerised services with Docker and deployed them to OpenShift (Kubernetes) through Jenkins pipelines.\nJava Developer Example Bank Pune, India Retail bank\nCore banking: Maintained Java and SQL batch jobs processing 2 million transactions a night.\nQuality: Raised unit-test coverage from 35% to 70% with JUnit.\nScreening Gateway API \nSpring Boot facade with a 3-second budget for mainframe calls.\nProgramming: Java, SQL, Python (basic)\nFrameworks: Spring Boot, Spring Security, JUnit\nCloud & DevOps: AWS, Docker, OpenShift, Jenkins, Git\nData: Apache Kafka, PostgreSQL, Oracle\nAWS Certified Developer – Associate\nMCA Example University\nEnglish (Fluent)\nSwedish (Basic (A2))\n",
+   "keywords": {
+    "hardSkills": [
+     "Python",
+     "Go",
+     "Azure",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "CI/CD",
+     "GitHub Actions",
+     "Linux"
+    ],
+    "softSkills": [],
+    "generalKeywords": []
+   },
+   "result": {
+    "overallScore": 59,
+    "keywordScore": 53,
+    "hardSkillsScore": 33,
+    "softSkillsScore": 75,
+    "formatScore": 100,
+    "marketScore": 80,
+    "hardHit": [
+     "Python",
+     "Docker",
+     "Kubernetes"
+    ],
+    "hardMiss": [
+     "Go",
+     "Azure",
+     "Terraform",
+     "CI/CD",
+     "GitHub Actions",
+     "Linux"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [],
+    "genMiss": []
+   }
+  },
+  {
+   "case": "no-platform",
+   "doc": "weak",
+   "posting": "Vi søker en plattformingeniør til vårt team i Oslo. Du vil jobbe med Kubernetes, Terraform og Azure, og bygge CI/CD med GitHub Actions. Krav: erfaring med Docker, Kubernetes og Linux, gjerne Go eller Python. Du må snakke norsk eller et annet skandinavisk språk. Vi tilbyr gode betingelser og et inkluderende miljø.",
+   "text": "Graphic designer. Photoshop, Illustrator and InDesign. Branding for retail clients.",
+   "keywords": {
+    "hardSkills": [
+     "Python",
+     "Go",
+     "Azure",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "CI/CD",
+     "GitHub Actions",
+     "Linux"
+    ],
+    "softSkills": [],
+    "generalKeywords": []
+   },
+   "result": {
+    "overallScore": 30,
+    "keywordScore": 36,
+    "hardSkillsScore": 0,
+    "softSkillsScore": 75,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [],
+    "hardMiss": [
+     "Python",
+     "Go",
+     "Azure",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "CI/CD",
+     "GitHub Actions",
+     "Linux"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [],
+    "genMiss": []
+   }
+  },
+  {
+   "case": "no-platform",
+   "doc": "letter",
+   "posting": "Vi søker en plattformingeniør til vårt team i Oslo. Du vil jobbe med Kubernetes, Terraform og Azure, og bygge CI/CD med GitHub Actions. Krav: erfaring med Docker, Kubernetes og Linux, gjerne Go eller Python. Du må snakke norsk eller et annet skandinavisk språk. Vi tilbyr gode betingelser og et inkluderende miljø.",
+   "text": "Re: Application for Lead Java Developer\nDear Hiring Team,\nI build Java and Kafka services on AWS with Spring Boot.\nI mentor developers.",
+   "keywords": {
+    "hardSkills": [
+     "Python",
+     "Go",
+     "Azure",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "CI/CD",
+     "GitHub Actions",
+     "Linux"
+    ],
+    "softSkills": [],
+    "generalKeywords": []
+   },
+   "result": {
+    "overallScore": 30,
+    "keywordScore": 36,
+    "hardSkillsScore": 0,
+    "softSkillsScore": 75,
+    "formatScore": 40,
+    "marketScore": 50,
+    "hardHit": [],
+    "hardMiss": [
+     "Python",
+     "Go",
+     "Azure",
+     "Docker",
+     "Kubernetes",
+     "Terraform",
+     "CI/CD",
+     "GitHub Actions",
+     "Linux"
+    ],
+    "softHit": [],
+    "softMiss": [],
+    "genHit": [],
+    "genMiss": []
+   }
+  }
+ ]
+}

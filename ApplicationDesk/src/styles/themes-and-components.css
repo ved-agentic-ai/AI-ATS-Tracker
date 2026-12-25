@@ -323,3 +323,72 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 .ai-activity .trace td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .ai-activity .trace td:first-child { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 .ai-activity .trace td.ok { color: var(--moss); } .ai-activity .trace td.warn { color: var(--amber); } .ai-activity .trace td.err { color: var(--lingon); }
+
+/* ---------- storage chip in the header (F-STORE-02): where the work is kept, on every screen ---------- */
+.tb-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tb-store { display: inline-flex; align-items: center; gap: 6px; max-width: 300px; padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,30,40,.05); }
+.tb-store-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-store .ico { flex: none; color: var(--teal); }
+.tb-store.ok { border-color: color-mix(in srgb, #2f9e6b 45%, var(--line)); }
+.tb-store.ok .ico { color: #2f9e6b; }
+.tb-store.warn { background: color-mix(in srgb, #e8a33d 16%, var(--surface)); border-color: #e8a33d; color: color-mix(in srgb, #8a5300 80%, var(--ink)); }
+.tb-store.warn .ico { color: #c47f12; }
+.tb-store.busy { opacity: .75; }
+.tb-store:hover { box-shadow: 0 2px 8px rgba(15,30,40,.12); }
+.tb-store:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 860px) { .tb-right { flex-wrap: wrap; justify-content: center; } }
+@media (max-width: 560px) { .tb-store { max-width: 190px; } }
+/* storage options in Settings */
+.store-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+.store-opt { text-align: left; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.store-opt[aria-checked="true"] { border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent); }
+.store-opt:disabled { opacity: .55; cursor: not-allowed; }
+.store-opt strong { display: block; margin-bottom: 2px; }
+.store-opt .muted { font-size: 12.5px; }
+.store-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: color-mix(in srgb, var(--teal) 15%, transparent); color: var(--teal); vertical-align: 1px; }
+.trace .trace-reason { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); white-space: pre-wrap; word-break: break-word; max-width: 420px; }
+
+/* ---------- employer documents (F-JOB-DOCS) ---------- */
+.edocs { display: flex; flex-direction: column; gap: 10px; }
+.edocs-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.edocs-head .mini-h { margin: 0 0 2px; }
+.edocs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.edoc { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.edoc-main strong { overflow-wrap: anywhere; }
+.edoc-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.edoc-actions .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.edoc-view summary { cursor: pointer; font-size: 13px; color: var(--teal); }
+.edoc-text { max-height: 260px; overflow: auto; margin-top: 6px; font-size: 13px; white-space: pre-wrap; }
+label.btn.disabled { opacity: .5; pointer-events: none; }
+.store-tag.ref { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.edoc.is-posting { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 14%, transparent); }
+
+/* ---------- ATS suggestions: multi-select, applied marks (F-ATS-MULTI) ---------- */
+.sugg-box > summary { cursor: pointer; padding: 4px 0; }
+.sugg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.sugg-bar .check, .sugg .sugg-check { cursor: pointer; }
+.sugg { align-items: flex-start; }
+.sugg .sugg-check { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--teal); }
+.sugg.selected { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 15%, transparent); }
+.sugg.applied { opacity: .72; background: color-mix(in srgb, #2f9e6b 7%, var(--surface)); border-color: color-mix(in srgb, #2f9e6b 40%, var(--line)); }
+.sugg.applied strong { text-decoration: line-through; text-decoration-color: color-mix(in srgb, #2f9e6b 60%, transparent); }
+.sugg-done { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: #2f9e6b; color: #fff; font-size: 13px; font-weight: 700; flex: none; margin-top: 1px; }
+.applied-note { color: #2f9e6b; margin-top: 3px; }
+/* ---------- page layout panel (F-CV-LAYOUT) ---------- */
+.layout-panel > summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.layout-panel .check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.layout-panel select { width: auto; flex: none; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+/* ---------- chat edits (F-CHAT-EDIT) ---------- */
+.msg-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+/* ---------- status notes (F-STATUS-NOTE) ---------- */
+.small-modal { max-width: 520px; width: calc(100% - 32px); }
+.status-hist { margin-top: 6px; font-size: 13px; }
+.status-hist > summary { cursor: pointer; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.status-hist ol { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.status-hist li .btn { margin-top: 4px; }
+.job-note { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 2px; }
+.layout-panel .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* ---------- reply tone (F-REPLY-TONE) ---------- */
+.reply-opts { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.reply-opts .tone-field select { min-width: 220px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }

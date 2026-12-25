@@ -1,0 +1,108 @@
+name: Deploy to AWS
+
+# Build → test → image to ECR → terraform apply (new image tag) → wait for ECS → smoke test.
+# Credentials come from GitHub OIDC (no stored AWS keys). The "production" environment can require a reviewer.
+#
+# Repository settings needed (Settings → Secrets and variables → Actions → Variables):
+#   AWS_REGION, AWS_DEPLOY_ROLE_ARN (Terraform output github_deploy_role_arn),
+#   TF_STATE_BUCKET, TF_STATE_KEY, TF_VARS (the content of terraform.tfvars; no secrets in it)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write          # OIDC token for AWS
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Tests (browser app + Java service)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser app build check, unit tests, offline evals
+        working-directory: ApplicationDesk
+        run: npm run build:check && npm run test:unit && npm run eval
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: mvn verify
+        working-directory: application-desk-java
+        run: mvn -B verify
+
+  image:
+    name: Build and push image
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push (tag = commit SHA; the repository is immutable)
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/application-desk:${{ steps.meta.outputs.tag }}
+        run: |
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then echo "image exists"; exit 0; fi
+          docker build -f application-desk-java/Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+
+  deploy:
+    name: Terraform apply and roll out
+    needs: image
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: application-desk-java/deploy/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: terraform init
+        run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=${{ vars.TF_STATE_KEY }}"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+      - name: terraform plan
+        env:
+          TF_VARS: ${{ vars.TF_VARS }}
+        run: |
+          printf '%s\n' "$TF_VARS" > terraform.tfvars
+          terraform plan -input=false -var "image_tag=${{ needs.image.outputs.tag }}" -out=release.tfplan
+      - name: terraform apply
+        run: terraform apply -input=false release.tfplan
+      - name: Wait until the new tasks are healthy
+        run: |
+          aws ecs wait services-stable --cluster "$(terraform output -raw ecs_cluster)" --services "$(terraform output -raw ecs_service)"
+      - name: Smoke test
+        run: |
+          URL="$(terraform output -raw app_url)"
+          curl -fsS "$URL/actuator/health/readiness" | grep -q '"UP"'
+          # Signed-out requests must be refused: pages redirect to Cognito, the API answers 401.
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/me")" = "401"
+          echo "Deployed ${{ needs.image.outputs.tag }} to $URL"

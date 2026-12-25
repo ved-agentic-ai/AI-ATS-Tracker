@@ -8,7 +8,9 @@ function englishRatio(text) {
   return w.filter(x => EN_WORDS.has(x)).length / w.length;
 }
 const looksEnglish = t => englishRatio(t) >= 0.07;
-const postingForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
+const postingOnlyForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
+// Plus any employer document the user marked "Count in ATS score" (F-JOB-DOCS).
+const postingForATS = j => { const extra = atsDocsText(j); return extra ? postingOnlyForATS(j) + "\n\n" + extra : postingOnlyForATS(j); };
 const LANG_NOTE = PROMPTS["rules.language-note"].body;
 async function translatePosting(text, signal) {
   const r = await AIService.json("posting.translate", renderPrompt("posting.translate", { posting: String(text).slice(0, 30000) }), { signal });

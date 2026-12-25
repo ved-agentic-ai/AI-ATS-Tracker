@@ -36,6 +36,7 @@ function exportModal() {
         h("div", { id: "preview", class: "pdf-preview", "data-kind": x.kind, "data-src": job ? "job" : "master" }, h("p", { class: "muted small", text: "Rendering preview…" })),
         h("div", { class: "dl-side" },
           h("p", { class: "small", style: "margin:0", text: "Check the preview, then pick a format." }),
+          S.ui.pdfFontMissing ? h("p", { class: "notice warn small", style: "margin:0", text: "The font for special letters (ł, Greek, Cyrillic…) couldn’t be loaded here, so the PDF uses the closest letters. Word and ODT keep every letter exactly." }) : null,
           h("button", { class: "btn primary", onclick: () => exportAs("pdf", x.kind, job) }, "PDF (as shown)"),
           h("button", { class: "btn", onclick: () => exportAs("docx", x.kind, job) }, "Word (.docx)"),
           h("button", { class: "btn", disabled: odtBlocked, title: odtBlocked ? "Available in the self-hosted app" : null, onclick: () => exportAs("odt", x.kind, job) }, "OpenDocument (.odt)"),

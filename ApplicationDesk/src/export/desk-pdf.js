@@ -1,11 +1,44 @@
 // ---------- Application Desk PDF renderer: reproduces the original CV / cover-letter design ----------
 var DESK = (function () {
   const NAVY = [46, 58, 79], TEAL = [74, 155, 156], INK = [31, 31, 31], GRAY = [122, 122, 122], LIGHT = [207, 220, 221];
-  const PW = 595.28, PH = 841.89, L = 51, R = 555.3, TOP = 42, BOTTOM = 790;
+  const PW = 595.28, PH = 841.89, L = 51, R = 555.3;
+  // Page area and page-break rules. Defaults are the Application Desk design (and what the Java port renders); a CV
+  // can carry layout options (cv.layout, F-CV-LAYOUT) that renderCV applies for one render:
+  //   flow:    let sections and entries continue on the next page instead of moving whole blocks (no big gaps)
+  //   compact: smaller top/bottom page margins on continuation pages (about one more line block per page)
+  let TOP = 42, BOTTOM = 790, KEEP = true;
+  // Font for one render. "helvetica" = the standard PDF font (WinAnsi only, nothing embedded). When the text has a
+  // character WinAnsi lacks and the caller supplies Unicode font files (opts.fonts), Liberation Sans is embedded:
+  // same widths as Helvetica, so the layout is identical, and every character prints as typed (F-EXP-UNICODE).
+  let FAMILY = "helvetica", UNI = false, FONTS = null;
+  // Run one render with the right font: Unicode font only if the content needs it and the files were supplied.
+  function withFont(text, opts, fn) {
+    const use = !!(opts && opts.fonts && needsUnicode(text));
+    FAMILY = use ? "LiberationSans" : "helvetica"; UNI = use; FONTS = use ? opts.fonts : null;
+    try { return fn(); } finally { FAMILY = "helvetica"; UNI = false; FONTS = null; }
+  }
   const WIN = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
-  const MAP = { "→": "->", "←": "<-", "≈": "~", "−": "-", "‑": "-", "‐": "-", "≥": ">=", "≤": "<=", "×": "x", "✓": "", "★": "*", "\u00A0": " ", "\u202F": " ", "\u2009": " " };
+  const MAP = { "→": "->", "←": "<-", "≈": "~", "−": "-", "‑": "-", "‐": "-", "≥": ">=", "≤": "<=", "×": "x", "✓": "", "★": "*", "\u00A0": " ", "\u202F": " ", "\u2009": " ",
+    // Latin letters with a stroke or other mark that Unicode does not decompose, so the accent fallback below can't
+    // reach them; without these, "Sławińska" printed as "S?awinska". Standard PDF fonts have no ł, so it becomes l.
+    "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ħ": "h", "Ħ": "H", "ı": "i", "ŀ": "l", "Ŀ": "L", "ŧ": "t", "Ŧ": "T", "ŋ": "n", "Ŋ": "N", "ĸ": "k", "ſ": "s", "ƀ": "b", "ɨ": "i" };
+  // True when some character in the text would not print exactly with the standard font.
+  function needsUnicode(s) {
+    for (const ch of String(s == null ? "" : s)) {
+      const c = ch.codePointAt(0);
+      if (c < 256 || WIN.includes(ch) || /[\u00A0\u202F\u2009\u2010\u2011\u2212\u2192\u2190\u2248\u2265\u2264\u00D7\u2713\u2605\u00AD]/.test(ch)) continue;
+      if (/\s/.test(ch)) continue;
+      return true;
+    }
+    return false;
+  }
   function clean(s) {
     s = String(s == null ? "" : s);
+    if (UNI) { // embedded Unicode font: keep every letter; only invisible and unsupported symbols are simplified
+      let o = "";
+      for (const ch of s) o += ch === "\u00AD" ? "" : ch === "\u202F" || ch === "\u2009" ? " " : ch === "✓" ? "" : ch === "★" ? "*" : ch;
+      return o;
+    }
     let o = "";
     for (const ch of s) {
       const c = ch.codePointAt(0);
@@ -21,16 +54,22 @@ var DESK = (function () {
 
   function makeDoc(jsPDF) {
     const doc = new jsPDF({ unit: "pt", format: "a4", compress: true });
+    if (UNI && FONTS) { // register the embedded font (jsPDF subsets it to the glyphs used when it writes the file)
+      [["normal", "regular"], ["bold", "bold"], ["italic", "italic"]].forEach(([style, k]) => {
+        const name = "LiberationSans-" + style + ".ttf";
+        doc.addFileToVFS(name, FONTS[k]); doc.addFont(name, "LiberationSans", style); // TrueType: Identity-H by default
+      });
+    }
     const D = { doc, y: TOP };
-    D.font = (style, size, color) => { doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(color[0], color[1], color[2]); };
+    D.font = (style, size, color) => { doc.setFont(FAMILY, style); doc.setFontSize(size); doc.setTextColor(color[0], color[1], color[2]); };
     D.text = (s, x, top, size, style, color, opt) => { D.font(style, size, color); doc.text(clean(s), x, BL(top, size), opt || {}); };
-    D.width = (s, size, style) => { doc.setFont("helvetica", style); doc.setFontSize(size); return doc.getTextWidth(clean(s)); };
+    D.width = (s, size, style) => { doc.setFont(FAMILY, style); doc.setFontSize(size); return doc.getTextWidth(clean(s)); };
     D.line = (x1, y, x2, color, w) => { doc.setDrawColor(color[0], color[1], color[2]); doc.setLineWidth(w); doc.line(x1, y, x2, y); };
     D.rect = (x, y, w, h, color) => { doc.setFillColor(color[0], color[1], color[2]); doc.rect(x, y, w, h, "F"); };
     D.newPage = () => { doc.addPage(); D.y = TOP; };
     D.need = h => { if (D.y + h > BOTTOM) { D.newPage(); return true; } return false; };
     // Plain wrapped text
-    D.wrap = (s, size, style, maxW) => { doc.setFont("helvetica", style); doc.setFontSize(size); return doc.splitTextToSize(clean(s), maxW); };
+    D.wrap = (s, size, style, maxW) => { doc.setFont(FAMILY, style); doc.setFontSize(size); return doc.splitTextToSize(clean(s), maxW); };
     // Rich text with **bold** runs, greedy wrapping
     D.richLines = (md, size, maxW) => {
       const words = []; let cur = null, pendingSpace = false;
@@ -95,7 +134,7 @@ var DESK = (function () {
     return Math.max(82.6, t - 13 + 8.8);
   }
   function section(D, title, minAfter) {
-    D.need(45 + (minAfter || 30));
+    D.need(45 + (KEEP ? (minAfter || 30) : 30));
     if (D.y > TOP + 1) D.y += 18.5; else D.y = 52.7;
     D.text(String(title).toUpperCase(), L, D.y, 13, "bold", NAVY);
     const ly = D.y + 15.3;
@@ -125,7 +164,13 @@ var DESK = (function () {
     }
   }
 
-  function renderCV(jsPDF, cv) {
+  function renderCV(jsPDF, cv, opts) {
+    const lay = (cv && cv.layout) || {};
+    TOP = lay.compact ? 30 : 42; BOTTOM = lay.compact ? 802 : 790; KEEP = !lay.flow;
+    try { return withFont(JSON.stringify(cv || {}), opts, () => renderCVBody(jsPDF, cv)); } finally { TOP = 42; BOTTOM = 790; KEEP = true; }
+  }
+  function cvPages(jsPDF, cv, opts) { return renderCV(jsPDF, cv, opts).getNumberOfPages(); }
+  function renderCVBody(jsPDF, cv) {
     const D = makeDoc(jsPDF);
     const hb = header(D, cv);
     D.y = hb + 23.1;
@@ -140,11 +185,11 @@ var DESK = (function () {
       exp.forEach((e, i) => {
         if (i) {
           D.y += 7.8;
-          if (D.y + 80 > BOTTOM) D.newPage();
+          if (D.y + (KEEP ? 80 : 50) > BOTTOM) D.newPage();
           D.line(L, D.y, R, LIGHT, 0.8);
           D.doc.setFillColor(TEAL[0], TEAL[1], TEAL[2]); D.doc.circle((L + R) / 2, D.y, 1.8, "F");
           D.y += 12.9;
-        } else if (D.y + 80 > BOTTOM) D.newPage();
+        } else if (D.y + (KEEP ? 80 : 50) > BOTTOM) D.newPage();
         D.rect(0, D.y - 0.9, 14, 27, TEAL);
         D.text(e.role || "", L, D.y, 11.5, "bold", NAVY); D.y += 14.8;
         if (e.company) { D.text(e.company, L, D.y, 10.5, "normal", INK); D.y += 13.5; }
@@ -182,7 +227,7 @@ var DESK = (function () {
       section(D, cv.projectsTitle || "Selected projects");
       pr.forEach((p, i) => {
         if (i) D.y += 10.1;
-        if (D.y + 70 > BOTTOM) D.newPage();
+        if (D.y + (KEEP ? 70 : 45) > BOTTOM) D.newPage();
         D.rect(0, D.y - 0.3, 14, 22, TEAL);
         const nl = D.wrap(p.name, 11, "bold", R - L);
         nl.forEach((ln, k) => { if (k) D.y += 13; D.text(ln, L, D.y, 11, "bold", NAVY); });
@@ -263,7 +308,10 @@ var DESK = (function () {
     return D.doc;
   }
 
-  function renderLetter(jsPDF, cv, lt) {
+  function renderLetter(jsPDF, cv, lt, opts) {
+    return withFont(JSON.stringify([cv && cv.name, cv && cv.title, cv && cv.contacts, lt || {}]), opts, () => renderLetterBody(jsPDF, cv, lt));
+  }
+  function renderLetterBody(jsPDF, cv, lt) {
     const D = makeDoc(jsPDF);
     header(D, cv);
     D.line(0, 125, PW, NAVY, 1.3);
@@ -307,7 +355,7 @@ var DESK = (function () {
     return t;
   }
 
-  return { renderCV, renderLetter, cvToText, clean };
+  return { renderCV, renderLetter, cvPages, cvToText, clean, needsUnicode };
 })();
 if (typeof module !== "undefined") module.exports = DESK;
 

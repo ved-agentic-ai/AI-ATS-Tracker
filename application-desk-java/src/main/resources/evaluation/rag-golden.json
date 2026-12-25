@@ -1,0 +1,79 @@
+{
+  "name": "application-desk-rag-golden",
+  "version": 1,
+  "description": "Fictional knowledge base and history of one candidate, with labelled questions. relevant: document refs with graded relevance (2 = primary evidence, 1 = useful). reference: the answer a perfect system would give (used by RAGAS context recall and answer correctness).",
+  "projects": [
+    { "id": "gw", "title": "Screening Gateway API", "content": {
+      "title": "Screening Gateway API", "oneLiner": "Spring Boot REST facade in front of a sanctions screening service and a legacy mainframe.",
+      "role": "Sole developer", "period": "2023 - 2024", "domain": "RegTech / compliance",
+      "problem": "Internal consumers needed one secured entry point with a strict 3-second budget for mainframe calls.",
+      "architecture": "Synchronous Spring Boot service with separate connection pools and a dedicated thread pool for the mainframe chain.",
+      "whatIBuilt": ["REST facade with 7 secured endpoints", "Kafka event publishing for an audit trail", "Spring Security with OAuth2 client credentials"],
+      "decisions": [{ "choice": "Time budget on an executor", "why": "Socket timeouts alone cannot bound a chain of three mainframe calls" }],
+      "metrics": ["7 REST endpoints", "3-second end-to-end budget", "p99 latency 1.8 seconds"],
+      "keywords": ["Java", "Spring Boot", "OAuth2", "Kafka", "mainframe", "sanctions screening"] } },
+    { "id": "pay", "title": "Payments delta pipeline", "content": {
+      "title": "Payments delta pipeline", "oneLiner": "Event streaming pipeline that moves daily payment deltas into a reporting store.",
+      "role": "Backend developer", "period": "2021 - 2023",
+      "whatIBuilt": ["Apache Kafka consumers with exactly-once processing", "SQL reconciliation checks against the ledger", "Consumer lag alerting in Grafana dashboards"],
+      "challenges": [{ "problem": "Consumer lag spikes during month-end", "solution": "Partition rebalancing and batch tuning cut lag by 70 percent" }],
+      "metrics": ["35,000 events a day", "lag reduced by 70 percent"],
+      "keywords": ["Kafka", "SQL", "Java", "Grafana", "event streaming"] } },
+    { "id": "k8s", "title": "Containerised platform migration", "content": {
+      "title": "Containerised platform migration", "oneLiner": "Moved 14 microservices from virtual machines to OpenShift (Kubernetes).",
+      "role": "Developer and migration lead", "period": "2022",
+      "whatIBuilt": ["Dockerfiles and Helm charts for every microservice", "Jenkins pipelines with blue-green deployment", "Readiness and liveness probes"],
+      "metrics": ["14 microservices migrated", "deployment time from 2 hours to 15 minutes"],
+      "keywords": ["Docker", "Kubernetes", "OpenShift", "Helm", "Jenkins", "CI/CD"] } },
+    { "id": "ml", "title": "Invoice classification model", "content": {
+      "title": "Invoice classification model", "oneLiner": "Python model that routes incoming invoices to the right cost centre.",
+      "role": "Developer", "period": "2020",
+      "whatIBuilt": ["scikit-learn text classifier on 120,000 labelled invoices", "Flask service with batch scoring", "Weekly retraining job"],
+      "metrics": ["accuracy 91 percent", "manual routing work cut by half"],
+      "keywords": ["Python", "machine learning", "scikit-learn", "Flask", "NLP"] } },
+    { "id": "mentor", "title": "Mentoring and team practices", "content": "I mentor two junior developers with weekly pairing sessions and code reviews.\n\nI introduced architecture decision records and a definition of done in my team of six engineers, and I run the fortnightly retrospective." },
+    { "id": "aws", "title": "AWS serverless reporting", "content": {
+      "title": "AWS serverless reporting", "oneLiner": "Serverless reporting on AWS Lambda, S3 and Athena for monthly compliance reports.",
+      "role": "Developer", "period": "2024",
+      "whatIBuilt": ["Lambda functions in Java 21", "S3 data lake partitioned by month", "Athena queries feeding QuickSight dashboards"],
+      "metrics": ["report generation from 2 days to 20 minutes"],
+      "keywords": ["AWS", "Lambda", "S3", "Athena", "serverless", "QuickSight"] } }
+  ],
+  "applications": [
+    { "id": "app-panorama", "company": "Panorama Solution", "role": "Lead Java Developer", "location": "Trondheim", "status": "interview", "createdAt": "2026-11-20T10:00:00Z",
+      "posting": "Lead Java Developer in Trondheim, Norway. Java, Spring Boot, AWS, Kafka. Lead a small team (20%).",
+      "messages": [
+        { "from": "THEM", "name": "Robin", "at": "2026-11-21T09:00:00Z", "text": "Hi, would you be open to relocating to Trondheim? The role is permanent and the client is a Nordic bank." },
+        { "from": "ME", "at": "2026-11-21T12:00:00Z", "text": "Yes, I am open to relocating to Trondheim. Could you share the roadmap and whether the team works hybrid?" } ] },
+    { "id": "app-nordea", "company": "Nordbank", "role": "Senior Backend Engineer", "location": "Stockholm", "status": "applied", "createdAt": "2026-10-02T10:00:00Z",
+      "posting": "Senior Backend Engineer, Stockholm. Kotlin or Java, PostgreSQL, Kubernetes, payments domain.",
+      "messages": [
+        { "from": "THEM", "name": "Sara", "at": "2026-10-05T08:30:00Z", "text": "Thanks for applying. What is your notice period and salary expectation?" } ] },
+    { "id": "app-helsinki", "company": "Datapiste", "role": "Data Engineer", "location": "Helsinki", "status": "rejected", "createdAt": "2026-09-15T10:00:00Z",
+      "posting": "Data Engineer, Helsinki. Python, Spark, Airflow, Snowflake. Finnish required.",
+      "messages": [
+        { "from": "THEM", "name": "Mikko", "at": "2026-09-30T14:00:00Z", "text": "Unfortunately we chose a candidate with fluent Finnish." } ] }
+  ],
+  "questions": [
+    { "id": "q01", "type": "exact", "question": "How did I reduce Kafka consumer lag?", "relevant": { "pay": 2 }, "reference": "In the payments delta pipeline, partition rebalancing and batch tuning cut consumer lag during month-end by 70 percent." },
+    { "id": "q02", "type": "exact", "question": "What is the time budget for mainframe calls?", "relevant": { "gw": 2 }, "reference": "The Screening Gateway API has a strict 3-second end-to-end budget for mainframe calls, enforced with a time budget on an executor." },
+    { "id": "q03", "type": "exact", "question": "Helm charts and Jenkins blue-green deployment", "relevant": { "k8s": 2 }, "reference": "In the containerised platform migration I wrote Helm charts and Jenkins pipelines with blue-green deployment." },
+    { "id": "q04", "type": "exact", "question": "Which project used scikit-learn?", "relevant": { "ml": 2 }, "reference": "The invoice classification model used a scikit-learn text classifier trained on 120,000 labelled invoices." },
+    { "id": "q05", "type": "exact", "question": "Athena and QuickSight dashboards", "relevant": { "aws": 2 }, "reference": "The AWS serverless reporting project used Athena queries feeding QuickSight dashboards." },
+    { "id": "q06", "type": "morphology", "question": "experience migrating a microservice to containers", "relevant": { "k8s": 2 }, "reference": "I moved 14 microservices from virtual machines to OpenShift (Kubernetes) with Docker and Helm." },
+    { "id": "q07", "type": "morphology", "question": "dashboard for monitoring lag", "relevant": { "pay": 2 }, "reference": "Consumer lag alerting in Grafana dashboards in the payments delta pipeline." },
+    { "id": "q08", "type": "morphology", "question": "mentored juniors and reviewed code", "relevant": { "mentor": 2 }, "reference": "I mentor two junior developers with weekly pairing sessions and code reviews." },
+    { "id": "q09", "type": "morphology", "question": "retraining a classifier every week", "relevant": { "ml": 2 }, "reference": "The invoice classification model has a weekly retraining job." },
+    { "id": "q10", "type": "nordic", "question": "kokemus Kafkasta ja tapahtumien suoratoistosta", "relevant": { "pay": 2, "gw": 1 }, "reference": "Kafka experience: the payments delta pipeline (event streaming, 35,000 events a day) and Kafka audit events in the Screening Gateway API." },
+    { "id": "q11", "type": "nordic", "question": "erfarenhet av Kubernetes-plattformen och containrar", "relevant": { "k8s": 2 }, "reference": "Migrated 14 microservices to OpenShift (Kubernetes) with Docker and Helm." },
+    { "id": "q12", "type": "nordic", "question": "Pythonilla tehty koneoppimismalli", "relevant": { "ml": 2 }, "reference": "The invoice classification model, a Python scikit-learn classifier." },
+    { "id": "q13", "type": "nordic", "question": "serverlösa rapporter i AWS Lambda-funktioner", "relevant": { "aws": 2 }, "reference": "AWS serverless reporting with Lambda functions in Java 21, S3 and Athena." },
+    { "id": "q14", "type": "history", "question": "What did Robin ask me about relocating?", "relevant": { "app-panorama": 2 }, "reference": "Robin from Panorama Solution asked whether I would relocate to Trondheim; the role is permanent and the client is a Nordic bank. I said yes and asked about the roadmap and hybrid work." },
+    { "id": "q15", "type": "history", "question": "Who asked about my notice period and salary?", "relevant": { "app-nordea": 2 }, "reference": "Sara from Nordbank asked about my notice period and salary expectation." },
+    { "id": "q16", "type": "history", "question": "Why was I rejected for the data engineer job in Helsinki?", "relevant": { "app-helsinki": 2 }, "reference": "Datapiste chose a candidate with fluent Finnish." },
+    { "id": "q17", "type": "multi", "question": "Evidence for leading a team and introducing engineering practices", "relevant": { "mentor": 2, "k8s": 1 }, "reference": "I mentor two juniors, introduced decision records and a definition of done in a team of six, run retrospectives, and led the platform migration." },
+    { "id": "q18", "type": "multi", "question": "Java and Spring Boot backend services with security", "relevant": { "gw": 2, "aws": 1 }, "reference": "The Screening Gateway API: Spring Boot REST facade with Spring Security and OAuth2; Java 21 Lambda functions in AWS reporting." },
+    { "id": "q19", "type": "paraphrase", "question": "cut the time it takes to deploy", "relevant": { "k8s": 2 }, "reference": "Deployment time went from 2 hours to 15 minutes after the containerised platform migration." },
+    { "id": "q20", "type": "paraphrase", "question": "making reports much faster", "relevant": { "aws": 2 }, "reference": "Serverless reporting cut report generation from 2 days to 20 minutes." }
+  ]
+}

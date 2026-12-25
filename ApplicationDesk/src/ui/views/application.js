@@ -24,7 +24,8 @@ function viewApp(main) {
   const safeUrl = /^https:\/\//i.test(j.url || "") ? j.url : null;
   main.append(h("div", { class: "page-head" },
     h("div", null, h("h1", { text: j.role || "Untitled role" }),
-      h("div", { class: "sub" }, [j.company, j.location].filter(Boolean).join(", "), safeUrl ? h("span", null, "  ", h("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer" }, "Open posting")) : null)),
+      h("div", { class: "sub" }, [j.company, j.location].filter(Boolean).join(", "), safeUrl ? h("span", null, "  ", h("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer" }, "Open posting")) : null),
+      statusHistory(j)),
     h("div", { class: "actions" }, statusSelect(j),
       h("button", { class: "btn", onclick: () => openExport("letter", j) }, ibtn("letter", "Preview and download letter")),
       h("button", { class: "btn primary", onclick: () => openExport("cv", j) }, ibtn("download", "Preview and download CV")))));
@@ -33,7 +34,7 @@ function viewApp(main) {
   main.append(h("div", { class: "seg big-seg", role: "tablist" }, tabs.map(([v, l, ic]) => h("button", { role: "tab", "aria-pressed": String(S.ui.tab === v), onclick: () => { S.ui.tab = v; S.ui.reviseText = ""; renderView(); } }, icon(ic, 16), h("span", { text: l })))));
   if (S.ui.tab === "cv") {
     main.append(h("div", { class: "split" },
-      h("div", null, improvePanel(j, "cv"), truthPanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
+      h("div", null, improvePanel(j, "cv"), truthPanel(j), layoutPanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
       h("div", { class: "preview-wrap" }, h("div", { id: "preview", class: "pdf-preview", "data-kind": "cv", "data-src": "job" }, h("p", { class: "muted small", text: "Rendering preview…" })))));
   } else if (S.ui.tab === "letter") {
     main.append(h("div", { class: "split" },
@@ -48,6 +49,9 @@ function viewApp(main) {
     main.append(h("div", { class: "match-grid" },
       h("div", { class: "panel stack" },
         postingPanel(j, a),
+        h("div", { class: "panel" }, employerDocsPanel(j, () => { saveJob(j); render(); }, {
+          // Changing the posting drops a translation made for the old text; the Posting tab offers to translate again.
+          posting: { get: () => j.description || "", set: t => { if (t !== j.description) { j.description = t; j.postingEn = ""; j.postLang = looksEnglish(t) ? "English" : ""; } } } })),
         h("details", null, h("summary", { text: "Edit details" }), h("div", { class: "stack", style: "margin-top:12px" },
           h("div", { class: "grid2" },
             h("label", { class: "field" }, "Job title", h("input", { type: "text", value: j.role, oninput: e => { j.role = e.target.value; saveJob(j); } })),

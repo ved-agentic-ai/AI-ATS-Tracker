@@ -8,7 +8,7 @@ const S = {
   prefs: { activeJobId: null, folderOrder: [], collapsed: {} },
   view: "new",
   caps: { sample: null, downloads: null },
-  ui: { draft: { posting: "", url: "" }, gen: null, tab: "cv", etab: "header", mtab: "header", filter: "all", confirm: null, revise: null, reviseText: "", importing: null },
+  ui: { draft: { posting: "", url: "", docs: [] }, gen: null, tab: "cv", etab: "header", mtab: "header", filter: "all", confirm: null, revise: null, reviseText: "", importing: null },
   save: { error: null }
 };
 const activeJob = () => S.jobs.find(j => j.id === S.prefs.activeJobId) || null;

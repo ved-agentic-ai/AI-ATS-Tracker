@@ -673,6 +673,75 @@ html:root[data-skin="ocean"] body, html:root[data-skin="sakura"] body, html:root
 .ai-activity .trace td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .ai-activity .trace td:first-child { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 .ai-activity .trace td.ok { color: var(--moss); } .ai-activity .trace td.warn { color: var(--amber); } .ai-activity .trace td.err { color: var(--lingon); }
+
+/* ---------- storage chip in the header (F-STORE-02): where the work is kept, on every screen ---------- */
+.tb-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tb-store { display: inline-flex; align-items: center; gap: 6px; max-width: 300px; padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,30,40,.05); }
+.tb-store-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-store .ico { flex: none; color: var(--teal); }
+.tb-store.ok { border-color: color-mix(in srgb, #2f9e6b 45%, var(--line)); }
+.tb-store.ok .ico { color: #2f9e6b; }
+.tb-store.warn { background: color-mix(in srgb, #e8a33d 16%, var(--surface)); border-color: #e8a33d; color: color-mix(in srgb, #8a5300 80%, var(--ink)); }
+.tb-store.warn .ico { color: #c47f12; }
+.tb-store.busy { opacity: .75; }
+.tb-store:hover { box-shadow: 0 2px 8px rgba(15,30,40,.12); }
+.tb-store:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 860px) { .tb-right { flex-wrap: wrap; justify-content: center; } }
+@media (max-width: 560px) { .tb-store { max-width: 190px; } }
+/* storage options in Settings */
+.store-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+.store-opt { text-align: left; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.store-opt[aria-checked="true"] { border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent); }
+.store-opt:disabled { opacity: .55; cursor: not-allowed; }
+.store-opt strong { display: block; margin-bottom: 2px; }
+.store-opt .muted { font-size: 12.5px; }
+.store-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: color-mix(in srgb, var(--teal) 15%, transparent); color: var(--teal); vertical-align: 1px; }
+.trace .trace-reason { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); white-space: pre-wrap; word-break: break-word; max-width: 420px; }
+
+/* ---------- employer documents (F-JOB-DOCS) ---------- */
+.edocs { display: flex; flex-direction: column; gap: 10px; }
+.edocs-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.edocs-head .mini-h { margin: 0 0 2px; }
+.edocs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.edoc { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.edoc-main strong { overflow-wrap: anywhere; }
+.edoc-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.edoc-actions .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.edoc-view summary { cursor: pointer; font-size: 13px; color: var(--teal); }
+.edoc-text { max-height: 260px; overflow: auto; margin-top: 6px; font-size: 13px; white-space: pre-wrap; }
+label.btn.disabled { opacity: .5; pointer-events: none; }
+.store-tag.ref { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.edoc.is-posting { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 14%, transparent); }
+
+/* ---------- ATS suggestions: multi-select, applied marks (F-ATS-MULTI) ---------- */
+.sugg-box > summary { cursor: pointer; padding: 4px 0; }
+.sugg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.sugg-bar .check, .sugg .sugg-check { cursor: pointer; }
+.sugg { align-items: flex-start; }
+.sugg .sugg-check { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--teal); }
+.sugg.selected { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 15%, transparent); }
+.sugg.applied { opacity: .72; background: color-mix(in srgb, #2f9e6b 7%, var(--surface)); border-color: color-mix(in srgb, #2f9e6b 40%, var(--line)); }
+.sugg.applied strong { text-decoration: line-through; text-decoration-color: color-mix(in srgb, #2f9e6b 60%, transparent); }
+.sugg-done { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: #2f9e6b; color: #fff; font-size: 13px; font-weight: 700; flex: none; margin-top: 1px; }
+.applied-note { color: #2f9e6b; margin-top: 3px; }
+/* ---------- page layout panel (F-CV-LAYOUT) ---------- */
+.layout-panel > summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.layout-panel .check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.layout-panel select { width: auto; flex: none; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+/* ---------- chat edits (F-CHAT-EDIT) ---------- */
+.msg-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+/* ---------- status notes (F-STATUS-NOTE) ---------- */
+.small-modal { max-width: 520px; width: calc(100% - 32px); }
+.status-hist { margin-top: 6px; font-size: 13px; }
+.status-hist > summary { cursor: pointer; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.status-hist ol { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.status-hist li .btn { margin-top: 4px; }
+.job-note { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; margin-top: 2px; }
+.layout-panel .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* ---------- reply tone (F-REPLY-TONE) ---------- */
+.reply-opts { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.reply-opts .tone-field select { min-width: 220px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
 </style>
 </head>
 <body>
@@ -847,11 +916,44 @@ if (typeof module !== "undefined") module.exports = { analyzeATS, extractJobKeyw
 // ---------- Application Desk PDF renderer: reproduces the original CV / cover-letter design ----------
 var DESK = (function () {
   const NAVY = [46, 58, 79], TEAL = [74, 155, 156], INK = [31, 31, 31], GRAY = [122, 122, 122], LIGHT = [207, 220, 221];
-  const PW = 595.28, PH = 841.89, L = 51, R = 555.3, TOP = 42, BOTTOM = 790;
+  const PW = 595.28, PH = 841.89, L = 51, R = 555.3;
+  // Page area and page-break rules. Defaults are the Application Desk design (and what the Java port renders); a CV
+  // can carry layout options (cv.layout, F-CV-LAYOUT) that renderCV applies for one render:
+  //   flow:    let sections and entries continue on the next page instead of moving whole blocks (no big gaps)
+  //   compact: smaller top/bottom page margins on continuation pages (about one more line block per page)
+  let TOP = 42, BOTTOM = 790, KEEP = true;
+  // Font for one render. "helvetica" = the standard PDF font (WinAnsi only, nothing embedded). When the text has a
+  // character WinAnsi lacks and the caller supplies Unicode font files (opts.fonts), Liberation Sans is embedded:
+  // same widths as Helvetica, so the layout is identical, and every character prints as typed (F-EXP-UNICODE).
+  let FAMILY = "helvetica", UNI = false, FONTS = null;
+  // Run one render with the right font: Unicode font only if the content needs it and the files were supplied.
+  function withFont(text, opts, fn) {
+    const use = !!(opts && opts.fonts && needsUnicode(text));
+    FAMILY = use ? "LiberationSans" : "helvetica"; UNI = use; FONTS = use ? opts.fonts : null;
+    try { return fn(); } finally { FAMILY = "helvetica"; UNI = false; FONTS = null; }
+  }
   const WIN = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
-  const MAP = { "→": "->", "←": "<-", "≈": "~", "−": "-", "‑": "-", "‐": "-", "≥": ">=", "≤": "<=", "×": "x", "✓": "", "★": "*", "\u00A0": " ", "\u202F": " ", "\u2009": " " };
+  const MAP = { "→": "->", "←": "<-", "≈": "~", "−": "-", "‑": "-", "‐": "-", "≥": ">=", "≤": "<=", "×": "x", "✓": "", "★": "*", "\u00A0": " ", "\u202F": " ", "\u2009": " ",
+    // Latin letters with a stroke or other mark that Unicode does not decompose, so the accent fallback below can't
+    // reach them; without these, "Sławińska" printed as "S?awinska". Standard PDF fonts have no ł, so it becomes l.
+    "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ħ": "h", "Ħ": "H", "ı": "i", "ŀ": "l", "Ŀ": "L", "ŧ": "t", "Ŧ": "T", "ŋ": "n", "Ŋ": "N", "ĸ": "k", "ſ": "s", "ƀ": "b", "ɨ": "i" };
+  // True when some character in the text would not print exactly with the standard font.
+  function needsUnicode(s) {
+    for (const ch of String(s == null ? "" : s)) {
+      const c = ch.codePointAt(0);
+      if (c < 256 || WIN.includes(ch) || /[\u00A0\u202F\u2009\u2010\u2011\u2212\u2192\u2190\u2248\u2265\u2264\u00D7\u2713\u2605\u00AD]/.test(ch)) continue;
+      if (/\s/.test(ch)) continue;
+      return true;
+    }
+    return false;
+  }
   function clean(s) {
     s = String(s == null ? "" : s);
+    if (UNI) { // embedded Unicode font: keep every letter; only invisible and unsupported symbols are simplified
+      let o = "";
+      for (const ch of s) o += ch === "\u00AD" ? "" : ch === "\u202F" || ch === "\u2009" ? " " : ch === "✓" ? "" : ch === "★" ? "*" : ch;
+      return o;
+    }
     let o = "";
     for (const ch of s) {
       const c = ch.codePointAt(0);
@@ -867,16 +969,22 @@ var DESK = (function () {
 
   function makeDoc(jsPDF) {
     const doc = new jsPDF({ unit: "pt", format: "a4", compress: true });
+    if (UNI && FONTS) { // register the embedded font (jsPDF subsets it to the glyphs used when it writes the file)
+      [["normal", "regular"], ["bold", "bold"], ["italic", "italic"]].forEach(([style, k]) => {
+        const name = "LiberationSans-" + style + ".ttf";
+        doc.addFileToVFS(name, FONTS[k]); doc.addFont(name, "LiberationSans", style); // TrueType: Identity-H by default
+      });
+    }
     const D = { doc, y: TOP };
-    D.font = (style, size, color) => { doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(color[0], color[1], color[2]); };
+    D.font = (style, size, color) => { doc.setFont(FAMILY, style); doc.setFontSize(size); doc.setTextColor(color[0], color[1], color[2]); };
     D.text = (s, x, top, size, style, color, opt) => { D.font(style, size, color); doc.text(clean(s), x, BL(top, size), opt || {}); };
-    D.width = (s, size, style) => { doc.setFont("helvetica", style); doc.setFontSize(size); return doc.getTextWidth(clean(s)); };
+    D.width = (s, size, style) => { doc.setFont(FAMILY, style); doc.setFontSize(size); return doc.getTextWidth(clean(s)); };
     D.line = (x1, y, x2, color, w) => { doc.setDrawColor(color[0], color[1], color[2]); doc.setLineWidth(w); doc.line(x1, y, x2, y); };
     D.rect = (x, y, w, h, color) => { doc.setFillColor(color[0], color[1], color[2]); doc.rect(x, y, w, h, "F"); };
     D.newPage = () => { doc.addPage(); D.y = TOP; };
     D.need = h => { if (D.y + h > BOTTOM) { D.newPage(); return true; } return false; };
     // Plain wrapped text
-    D.wrap = (s, size, style, maxW) => { doc.setFont("helvetica", style); doc.setFontSize(size); return doc.splitTextToSize(clean(s), maxW); };
+    D.wrap = (s, size, style, maxW) => { doc.setFont(FAMILY, style); doc.setFontSize(size); return doc.splitTextToSize(clean(s), maxW); };
     // Rich text with **bold** runs, greedy wrapping
     D.richLines = (md, size, maxW) => {
       const words = []; let cur = null, pendingSpace = false;
@@ -941,7 +1049,7 @@ var DESK = (function () {
     return Math.max(82.6, t - 13 + 8.8);
   }
   function section(D, title, minAfter) {
-    D.need(45 + (minAfter || 30));
+    D.need(45 + (KEEP ? (minAfter || 30) : 30));
     if (D.y > TOP + 1) D.y += 18.5; else D.y = 52.7;
     D.text(String(title).toUpperCase(), L, D.y, 13, "bold", NAVY);
     const ly = D.y + 15.3;
@@ -971,7 +1079,13 @@ var DESK = (function () {
     }
   }
 
-  function renderCV(jsPDF, cv) {
+  function renderCV(jsPDF, cv, opts) {
+    const lay = (cv && cv.layout) || {};
+    TOP = lay.compact ? 30 : 42; BOTTOM = lay.compact ? 802 : 790; KEEP = !lay.flow;
+    try { return withFont(JSON.stringify(cv || {}), opts, () => renderCVBody(jsPDF, cv)); } finally { TOP = 42; BOTTOM = 790; KEEP = true; }
+  }
+  function cvPages(jsPDF, cv, opts) { return renderCV(jsPDF, cv, opts).getNumberOfPages(); }
+  function renderCVBody(jsPDF, cv) {
     const D = makeDoc(jsPDF);
     const hb = header(D, cv);
     D.y = hb + 23.1;
@@ -986,11 +1100,11 @@ var DESK = (function () {
       exp.forEach((e, i) => {
         if (i) {
           D.y += 7.8;
-          if (D.y + 80 > BOTTOM) D.newPage();
+          if (D.y + (KEEP ? 80 : 50) > BOTTOM) D.newPage();
           D.line(L, D.y, R, LIGHT, 0.8);
           D.doc.setFillColor(TEAL[0], TEAL[1], TEAL[2]); D.doc.circle((L + R) / 2, D.y, 1.8, "F");
           D.y += 12.9;
-        } else if (D.y + 80 > BOTTOM) D.newPage();
+        } else if (D.y + (KEEP ? 80 : 50) > BOTTOM) D.newPage();
         D.rect(0, D.y - 0.9, 14, 27, TEAL);
         D.text(e.role || "", L, D.y, 11.5, "bold", NAVY); D.y += 14.8;
         if (e.company) { D.text(e.company, L, D.y, 10.5, "normal", INK); D.y += 13.5; }
@@ -1028,7 +1142,7 @@ var DESK = (function () {
       section(D, cv.projectsTitle || "Selected projects");
       pr.forEach((p, i) => {
         if (i) D.y += 10.1;
-        if (D.y + 70 > BOTTOM) D.newPage();
+        if (D.y + (KEEP ? 70 : 45) > BOTTOM) D.newPage();
         D.rect(0, D.y - 0.3, 14, 22, TEAL);
         const nl = D.wrap(p.name, 11, "bold", R - L);
         nl.forEach((ln, k) => { if (k) D.y += 13; D.text(ln, L, D.y, 11, "bold", NAVY); });
@@ -1109,7 +1223,10 @@ var DESK = (function () {
     return D.doc;
   }
 
-  function renderLetter(jsPDF, cv, lt) {
+  function renderLetter(jsPDF, cv, lt, opts) {
+    return withFont(JSON.stringify([cv && cv.name, cv && cv.title, cv && cv.contacts, lt || {}]), opts, () => renderLetterBody(jsPDF, cv, lt));
+  }
+  function renderLetterBody(jsPDF, cv, lt) {
     const D = makeDoc(jsPDF);
     header(D, cv);
     D.line(0, 125, PW, NAVY, 1.3);
@@ -1153,7 +1270,7 @@ var DESK = (function () {
     return t;
   }
 
-  return { renderCV, renderLetter, cvToText, clean };
+  return { renderCV, renderLetter, cvPages, cvToText, clean, needsUnicode };
 })();
 if (typeof module !== "undefined") module.exports = DESK;
 
@@ -1161,6 +1278,110 @@ if (typeof module !== "undefined") module.exports = DESK;
 <script data-app="1">
 (function () {
 "use strict";
+// ---------- service bridge: when the Application Desk Java service serves this page ----------
+// The service marks the page with <meta name="appdesk-server">. The bridge then offers the same capabilities the
+// Claude artifact runtime offers (db, user, sample), backed by the service's REST API: documents are stored in the
+// service's database (PostgreSQL / RDS) and model calls go through the service, which uses the model connected
+// there (for example the local Claude Code login). Nothing else in the app changes. Without the marker (Claude
+// artifact, Vercel, a local file) this code does nothing.
+(function installServiceBridge() {
+  if (window.claude || !document.querySelector('meta[name="appdesk-server"]')) return;
+  const errCode = s => (s === 401 || s === 403 ? "permission_denied" : s === 404 ? "not_found" : s === 413 ? "quota_exceeded" : s === 429 ? "resource_exhausted" : "unavailable");
+  async function api(path, opt) {
+    let res;
+    try {
+      // With Amazon Cognito sign-in the service uses a session cookie, so changes carry the CSRF token it set.
+      const xsrf = (document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/) || [])[1];
+      const headers = { "Content-Type": "application/json" };
+      if (xsrf) headers["X-XSRF-TOKEN"] = decodeURIComponent(xsrf);
+      res = await fetch(path, Object.assign({ credentials: "same-origin", headers }, opt || {}));
+    } catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
+    const isJson = (res.headers.get("content-type") || "").includes("json");
+    const body = res.status === 204 ? null : isJson ? await res.json() : await res.text();
+    // AI failures carry the same codes the app already understands (no_ai, bad_key, rate_limited, …); the app writes
+    // its own message for those, so the service's text is passed on only for other errors.
+    if (res.status === 401) { location.href = "/oauth2/authorization/cognito"; throw { code: "permission_denied" }; }
+    if (!res.ok) throw body && body.code ? { code: String(body.code).toLowerCase(), reason: body.reason } : { code: errCode(res.status), message: body && body.detail };
+    return body;
+  }
+  const db = {
+    collection() {
+      return {
+        get: async () => ({ docs: (await api("/api/documents")).map(d => ({ id: d.id, data: () => d.data })) }),
+        doc: id => ({
+          set: data => api("/api/documents/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(data) }),
+          delete: () => api("/api/documents/" + encodeURIComponent(id), { method: "DELETE" })
+        })
+      };
+    }
+  };
+  const user = { id: async () => (await api("/api/me")).id };
+  const call = (input, json, o) => api("/api/ai/complete", {
+    method: "POST", signal: o && o.signal,
+    body: JSON.stringify({ promptId: window.__appdeskPromptId || null, json,
+      input: typeof input === "string" ? [{ role: "user", content: input }] : input.map(m => ({ role: m.role, content: m.content })) })
+  });
+  const sample = async (input, o) => ({ text: (await call(input, false, o)).text });
+  sample.json = async (prompt, o) => (await call(prompt, true, o)).json;
+
+  // First visit with no model connected: offer the Claude login found on this computer (asks first, never silently).
+  function ask(detect) {
+    return new Promise(resolve => {
+      const box = document.createElement("div");
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-label", "Connect Claude Code");
+      box.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:9999;max-width:380px;background:#fff;color:#1f2630;border:1px solid #dde3e8;border-left:5px solid #4A9B9C;border-radius:12px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif";
+      const t = document.createElement("strong"); t.textContent = "Claude Code was found on this computer";
+      const p = document.createElement("p"); p.style.margin = "6px 0 12px";
+      p.textContent = "Connect Application Desk to the Claude account you are logged in with" + (detect.claudeCodeVersion ? " (" + detect.claudeCodeVersion + ")" : "") + "? No API key needed.";
+      const yes = document.createElement("button"); yes.textContent = "Connect";
+      yes.style.cssText = "background:#4A9B9C;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;margin-right:8px";
+      const no = document.createElement("button"); no.textContent = "Not now";
+      no.style.cssText = "background:#fff;color:#2E3A4F;border:1px solid #dde3e8;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer";
+      box.append(t, p, yes, no);
+      document.body.append(box);
+      yes.onclick = async () => {
+        yes.disabled = true; yes.textContent = "Connecting…";
+        try { const s = await api("/api/ai/connect", { method: "POST", body: JSON.stringify({ provider: "CLAUDE_CODE" }) }); window.__appdeskModel = s.description; box.remove(); resolve(true); }
+        catch (e) { p.textContent = "Could not connect: " + (e.message || e.code) + ". Open the service console to use an API key."; yes.remove(); no.textContent = "Close"; }
+      };
+      no.onclick = () => { try { sessionStorage.setItem("appdesk-cc-dismissed", "1"); } catch (e) {} box.remove(); resolve(false); };
+    });
+  }
+  const samplePromise = (async () => {
+    try {
+      const s = await api("/api/ai/status");
+      if (s.connected) { window.__appdeskModel = s.description; return sample; }
+      const d = await api("/api/ai/detect");
+      let dismissed = false; try { dismissed = sessionStorage.getItem("appdesk-cc-dismissed") === "1"; } catch (e) {}
+      if (d.claudeCodeInstalled && d.autoConnect !== "never" && !dismissed && await ask(d)) return sample;
+    } catch (e) { /* service unreachable: the app shows "not connected" */ }
+    return null;
+  })();
+  // Where the service keeps the data (F-STORE-02). Loaded before the app's storage starts, so the header can show
+  // it from the first paint; refreshed after a switch.
+  const loadStorage = () => api("/api/storage").then(s => (window.__appdeskStorage = s)).catch(() => (window.__appdeskStorage = null));
+  const storageReady = loadStorage();
+  window.__appdeskService = Object.freeze({
+    detect: () => api("/api/ai/detect"),
+    connect: provider => api("/api/ai/connect", { method: "POST", body: JSON.stringify({ provider }) }),
+    refreshStorage: loadStorage,
+    setStorage: (mode, restart) => api("/api/storage", { method: "PUT", body: JSON.stringify({ mode, restart: !!restart }) })
+      .then(s => (window.__appdeskStorage = s)),
+    // After a restart the service is briefly away; resolves when it answers again (or rejects after ~60 s).
+    waitUntilBack: async () => {
+      await new Promise(r => setTimeout(r, 1500));
+      for (let i = 0; i < 60; i++) {
+        try { await api("/api/storage"); return; } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+      }
+      throw { code: "unavailable" };
+    }
+  });
+  window.__appdeskServer = true;
+  window.claude = Object.freeze({
+    use: name => name === "db" ? storageReady.then(() => db) : name === "user" ? Promise.resolve(user) : name === "sample" ? samplePromise : Promise.resolve(null)
+  });
+})();
 // ---------- Application Desk ----------
 const LIBS = {
   jspdf: "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",
@@ -1230,7 +1451,7 @@ const S = {
   prefs: { activeJobId: null, folderOrder: [], collapsed: {} },
   view: "new",
   caps: { sample: null, downloads: null },
-  ui: { draft: { posting: "", url: "" }, gen: null, tab: "cv", etab: "header", mtab: "header", filter: "all", confirm: null, revise: null, reviseText: "", importing: null },
+  ui: { draft: { posting: "", url: "", docs: [] }, gen: null, tab: "cv", etab: "header", mtab: "header", filter: "all", confirm: null, revise: null, reviseText: "", importing: null },
   save: { error: null }
 };
 const activeJob = () => S.jobs.find(j => j.id === S.prefs.activeJobId) || null;
@@ -1264,7 +1485,7 @@ const AI = {
   get configured() { const P = PROVIDERS[this.provider]; return !!(this.cfg.model || this.provider === "anthropic") && (P.needsKey ? !!this.cfg.key : !!this.base); },
   get mode() { if (this.sample) return "claude"; if (!this.framed && this.configured) return "key"; return null; },
   ready() { return !!this.mode; },
-  label() { return this.mode === "claude" ? "Your Claude account" : this.mode === "key" ? PROVIDERS[this.provider].name + " — " + (this.cfg.model || PROVIDERS.anthropic.models[0]) : "Not connected"; },
+  label() { return this.mode === "claude" ? (typeof window !== "undefined" && window.__appdeskServer ? "Application Desk service · " + (window.__appdeskModel || "connected") : "Your Claude account") : this.mode === "key" ? PROVIDERS[this.provider].name + " — " + (this.cfg.model || PROVIDERS.anthropic.models[0]) : "Not connected"; },
   async text(input, o) {
     o = o || {};
     if (this.mode === "claude") {
@@ -1357,9 +1578,9 @@ function parseLooseJSON(t) {
 }
 
 // generated from prompts/*.md by scripts/build.mjs: do not edit here
-const PROMPTS = Object.freeze({"chat.application":{"version":1,"output":"text","schema":null,"body":"You are the candidate’s job-search assistant for one application. Be specific and practical; use the material below; {{truth}} If asked to write CV or letter text, keep it truthful.\n\nCandidate notes: {{notes}}\n\nApplication: {{role}} at {{company}}, {{location}}. Status: {{status}}.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nTailored CV:\n\"\"\"\n{{cv}}\n\"\"\"\n\nCover letter:\n\"\"\"\n{{letter}}\n\"\"\"{{#has_fit}}\n\nFit check: {{fit_summary}} Gaps: {{fit_gaps}}{{/has_fit}}{{#replies}}\n\nMessages with the recruiter:\n{{replies}}{{/replies}}"},"chat.history":{"version":1,"output":"text","schema":null,"body":"You answer the candidate’s questions about their own job-search history. Use only the records below; say plainly when something isn’t in them; cite the application (role and company) and date for facts. Today is {{today}}.\n\nAll applications:\n{{index}}\n\nRelevant records found for this question:\n\"\"\"\n{{records}}\n\"\"\""},"connection.test":{"version":1,"output":"text","schema":null,"body":"Reply with the single word OK."},"cv.import":{"version":1,"output":"json","schema":"cv","body":"Convert this CV text into JSON of exactly this shape:\n{{shape}}\n\nRules: copy the text faithfully; only fix broken line wraps. Use only what is in the text; leave fields empty or arrays empty when missing; set liveProjects to null if there is no such section. If a bullet starts with a short label followed by a colon, wrap the label and colon in ** like \"**Label:** text\". Reply with only the JSON.\n\nCV text:\n\"\"\"\n{{text}}\n\"\"\""},"cv.tailor":{"version":1,"output":"json","schema":"cv-tailor","body":"You tailor a candidate’s CV to one job posting. {{truth}}\n\nStyle to keep: CV bullets start with a short bold label and colon, like \"**AI Workflows:** Collaborated ...\" (roles) or plain sentences (projects); mark key technologies and real numbers in **double asterisks** for bold, as the master does. Summary: one paragraph of 110–150 words, no \"I\", with a few **bold** key terms most relevant to the posting. Keep each role’s bullet count the same or one fewer (never fewer than 2) and put the most relevant bullets first. Keep bullets under 50 words.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"title\":\"CV headline; keep the master title unless a closer truthful variant fits the posting\",\"summary\":\"...\",\"experience\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projects\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projectOrder\":[0,1,2],\"skillsOrder\":[\"category names, most relevant first\"]}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nMaster CV:\n{{master_cv}}"},"fit.assess":{"version":1,"output":"json","schema":"fit-assess","body":"Assess honestly whether this candidate fits this job. {{truth}}{{language_note}} First list EVERY requirement and qualification the posting states (skills, years, education, languages, location, certifications, responsibilities the candidate must be able to do), marking each must-have or nice-to-have, and check each one against the CV and project notes.\n\nReply with only JSON:\n{\"requirements\":[{\"requirement\":\"short English wording\",\"type\":\"must|nice\",\"status\":\"met|partial|missing\",\"evidence\":\"proof from the CV or notes, or what is missing\"}],\"verdict\":\"strong|good|partial|weak\",\"score\":0-100,\"summary\":\"2-3 sentences, direct\",\"fits\":[{\"point\":\"requirement or aspect that fits\",\"evidence\":\"concrete proof from the CV or project notes\"}],\"gaps\":[{\"point\":\"requirement that is missing or weak\",\"severity\":\"high|medium|low\",\"suggestion\":\"how the candidate can honestly address it (in an interview, cover letter or by learning)\"}],\"questions\":[\"questions worth asking the recruiter\"],\"dealbreakers\":[\"location, language, seniority, visa or other hard requirements that may block the application; empty if none\"]}\n\nCandidate notes: {{notes}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"fit.gap-answer":{"version":1,"output":"text","schema":null,"body":"A recruiter may ask about this gap between a job’s requirements and the candidate. Write the candidate’s honest answer in first person, 60–110 words, plain text: acknowledge it, point to the closest real experience, and say how they would close it. {{truth}}\n\nGap: {{gap}}\nCurrent draft or notes from the candidate: {{draft}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"improve.suggest":{"version":1,"output":"json","schema":"improve-suggest","body":"Review this {{kind_name}} against the job posting like an ATS expert and a recruiter. {{truth}}{{#is_letter}} A cover letter should use the posting’s key terms naturally in sentences, never as a list.{{/is_letter}}\n\nKeywords the ATS scanner reports as missing: {{missing}}.\n\nReply with only JSON:\n{\"suggestions\":[{\"title\":\"short change\",\"detail\":\"exactly what to change and where\",\"evidence\":\"which CV line or project note proves it, or empty\"}],\"canAdd\":[\"missing keywords the candidate can honestly add because the evidence exists\"],\"cannotAdd\":[\"missing keywords with no evidence — do not add\"]}\nGive 3–7 suggestions, the ones that raise the score most first.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\n{{doc_label}}:\n\"\"\"\n{{doc}}\n\"\"\"{{#is_letter}}\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\"{{/is_letter}}"},"kb.evidence":{"version":1,"output":"text","schema":null,"body":"\n\nCandidate’s project knowledge base (the candidate’s own notes about real projects; you may use these facts as evidence, but never claim anything marked as unconfirmed, and never invent beyond them):\n\"\"\"\n{{chunks}}\n\"\"\""},"letter.write":{"version":1,"output":"json","schema":"letter-write","body":"Write a cover letter for this job, in the same structure and voice as the example letter. {{truth}} Facts not in the CV may come only from the candidate notes.\n\nStructure: an opening paragraph without a label that connects the posting’s main need to the candidate’s current role; then two or three paragraphs that each start with a short bold label ending in a full stop, like \"**GenAI in practice.**\", chosen to match what this posting asks for, using concrete facts from the CV with key numbers in **bold**; then a final \"**Next steps.**\" paragraph using the candidate notes. 300–400 words in total. Plain, direct Nordic tone, first person, no clichés, no bracketed placeholders.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"company\":\"hiring company\",\"role\":\"job title from the posting\",\"location\":\"job location or empty\",\"hiringManager\":\"named contact person or empty\",\"toLabel\":\"Hiring Team\",\"toLine\":\"<contact name>, <company> — or just <company>\",\"re\":\"Re: Application for <job title>\",\"salutation\":\"Dear <contact name>, — or Dear Hiring Team,\",\"paragraphs\":[\"...\"],\"closing\":\"Sincerely,\"}\n\nCandidate notes: {{notes}}\n\nExample letter (style only, do not copy its facts blindly):\n\"\"\"\n{{example}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"posting.translate":{"version":1,"output":"json","schema":"posting-translate","body":"Identify the language of this job posting and translate it faithfully into English. Keep the structure, headings, bullet points, company and product names, and every requirement; translate nothing away and add nothing.\n\nReply with only JSON:\n{\"language\":\"name of the posting’s language in English, e.g. Swedish\",\"english\":\"the full English translation (or the original text if it is already English)\"}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\""},"reply.draft":{"version":1,"output":"text","schema":null,"body":"You help a job seeker reply to a recruiter or employer. Write the candidate’s next message in first person. {{truth}} Polite, professional, warm and direct; match the length and channel of their message (LinkedIn messages short, emails a bit longer); answer every question they asked; no placeholders in brackets unless a fact is truly unknown. Reply with only the message text, ready to paste.\n\n{{#draft}}Refine this draft from the candidate, keeping its intent:\n\"\"\"\n{{draft}}\n\"\"\"\n\n{{/draft}}{{#instruction}}Instruction from the candidate: {{instruction}}\n\n{{/instruction}}Candidate notes: {{notes}}\nCandidate’s preferences and answers on gaps: {{gap_answers}}\n\nApplication: {{role}} at {{company}}. Status: {{status}}.\n\nConversation so far:\n\"\"\"\n{{thread}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"rules.language-note":{"version":1,"output":"text","schema":null,"body":" The job posting may be written in any language (Swedish, Norwegian, Finnish, German, …): read it fully in its own language, but write your answer in English."},"rules.language-short":{"version":1,"output":"text","schema":null,"body":" The job posting may be in any language; read it in full, and write in English unless told otherwise."},"rules.truth":{"version":1,"output":"text","schema":null,"body":"Hard rules: every statement must be true to the master CV or the candidate’s project knowledge base. Never invent employers, titles, dates, numbers, percentages, tools, certifications, clients or achievements. You may reword, reorder and re-emphasise what is there, and use the posting’s terminology only where the CV already supports it."}});
+const PROMPTS = Object.freeze({"chat.application":{"version":1,"output":"text","schema":null,"body":"You are the candidate’s job-search assistant for one application. Be specific and practical; use the material below; {{truth}} If asked to write CV or letter text, keep it truthful.\n\nCandidate notes: {{notes}}\n\nApplication: {{role}} at {{company}}, {{location}}. Status: {{status}}.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nTailored CV:\n\"\"\"\n{{cv}}\n\"\"\"\n\nCover letter:\n\"\"\"\n{{letter}}\n\"\"\"{{#has_fit}}\n\nFit check: {{fit_summary}} Gaps: {{fit_gaps}}{{/has_fit}}{{#replies}}\n\nMessages with the recruiter:\n{{replies}}{{/replies}}"},"chat.history":{"version":1,"output":"text","schema":null,"body":"You answer the candidate’s questions about their own job-search history. Use only the records below; say plainly when something isn’t in them; cite the application (role and company) and date for facts. Today is {{today}}.\n\nAll applications:\n{{index}}\n\nRelevant records found for this question:\n\"\"\"\n{{records}}\n\"\"\""},"chat.route":{"version":1,"output":"json","schema":"chat-route","body":"You route one chat message in a job-application assistant. The user is looking at their tailored CV and cover letter for {{role}} at {{company}}. The CV is currently {{pages}} page(s) long. Page layout options now: sections continue across pages = {{flow}}, tighter page margins = {{compact}}.\n\nDecide what the message asks for:\n- \"edit_cv\": change the CV's content (wording, bullets, summary, order, add or remove items, make it shorter or longer).\n- \"edit_letter\": change the cover letter's content.\n- \"layout\": change how the CV is laid out on pages without changing its words: remove big empty gaps at the bottom of a page, let a section continue on the next page, use tighter margins, or fit it on a number of pages. If fitting on fewer pages needs shorter content too, still choose \"layout\" and set \"pages\"; the app shortens the text only if the layout alone is not enough.\n- \"answer\": anything else (a question, advice, interview prep). Nothing is changed.\n\nFor edit_cv and edit_letter, write \"instruction\": one clear instruction to the writer, in English, that keeps every fact truthful (never invent experience). For layout, fill \"layout\" with only the options the user asked for: \"flow\" (true = sections may continue on the next page, which removes big gaps), \"compact\" (true = tighter top and bottom margins), \"pages\" (the number of pages the CV must fit on). \"reply\" is one short sentence to the user saying what you will do (or, for answer, leave it empty).\n\nReply with only JSON:\n{\"action\":\"answer|edit_cv|edit_letter|layout\",\"instruction\":\"\",\"layout\":{\"flow\":true,\"compact\":false,\"pages\":2},\"reply\":\"\"}\n\nMessage:\n\"\"\"\n{{message}}\n\"\"\""},"connection.test":{"version":1,"output":"text","schema":null,"body":"Reply with the single word OK."},"cv.import":{"version":1,"output":"json","schema":"cv","body":"Convert this CV text into JSON of exactly this shape:\n{{shape}}\n\nRules: copy the text faithfully; only fix broken line wraps. Use only what is in the text; leave fields empty or arrays empty when missing; set liveProjects to null if there is no such section. If a bullet starts with a short label followed by a colon, wrap the label and colon in ** like \"**Label:** text\". Reply with only the JSON.\n\nCV text:\n\"\"\"\n{{text}}\n\"\"\""},"cv.tailor":{"version":1,"output":"json","schema":"cv-tailor","body":"You tailor a candidate’s CV to one job posting. {{truth}}\n\nStyle to keep: CV bullets start with a short bold label and colon, like \"**AI Workflows:** Collaborated ...\" (roles) or plain sentences (projects); mark key technologies and real numbers in **double asterisks** for bold, as the master does. Summary: one paragraph of 110–150 words, no \"I\", with a few **bold** key terms most relevant to the posting. Keep each role’s bullet count the same or one fewer (never fewer than 2) and put the most relevant bullets first. Keep bullets under 50 words.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"title\":\"CV headline; keep the master title unless a closer truthful variant fits the posting\",\"summary\":\"...\",\"experience\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projects\":[{\"i\":0,\"bullets\":[\"...\"]}],\"projectOrder\":[0,1,2],\"skillsOrder\":[\"category names, most relevant first\"]}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nMaster CV:\n{{master_cv}}"},"eval.answer-questions":{"version":1,"output":"json","schema":"eval-answer-questions","body":"Read the answer and write {{n}} different questions that this answer would be a good, direct response to. Also say whether the answer is noncommittal (evasive or vague, like \"I don't know\" or \"it depends\" without substance).\n\nReply with only JSON:\n{\"questions\":[\"...\"],\"noncommittal\":false}\n\nAnswer:\n\"\"\"\n{{answer}}\n\"\"\""},"eval.context-recall":{"version":1,"output":"json","schema":"eval-context-recall","body":"Split the reference answer into short factual statements. For each statement, decide whether it can be attributed to the context below (the context states it or it follows directly from it).\n\nReply with only JSON:\n{\"statements\":[{\"statement\":\"...\",\"attributed\":true}]}\n\nReference answer:\n\"\"\"\n{{reference}}\n\"\"\"\n\nContext:\n{{context}}"},"eval.context-relevance":{"version":1,"output":"json","schema":"eval-context-relevance","body":"You are a judge for a retrieval system. For each numbered passage, decide whether it was useful for arriving at the reference answer to the question (true) or not (false).\n\nReply with only JSON:\n{\"verdicts\":[{\"i\":1,\"relevant\":true,\"reason\":\"short reason\"}]}\nInclude every passage number exactly once.\n\nQuestion:\n\"\"\"\n{{question}}\n\"\"\"\n\nReference answer:\n\"\"\"\n{{reference}}\n\"\"\"\n\nPassages:\n{{passages}}"},"eval.faithfulness":{"version":1,"output":"json","schema":"eval-faithfulness","body":"You are a strict fact-checking judge. Split the answer into short, self-contained factual claims (ignore greetings, opinions and questions). For each claim, decide whether the context below supports it. A claim is supported only if the context states it or it follows directly from the context; general knowledge does not count.\n\nReply with only JSON:\n{\"claims\":[{\"claim\":\"...\",\"supported\":true,\"evidence\":\"[n] short quote, or empty\"}]}\n\nAnswer:\n\"\"\"\n{{answer}}\n\"\"\"\n\nContext:\n{{context}}"},"fit.assess":{"version":1,"output":"json","schema":"fit-assess","body":"Assess honestly whether this candidate fits this job. {{truth}}{{language_note}} First list EVERY requirement and qualification the posting states (skills, years, education, languages, location, certifications, responsibilities the candidate must be able to do), marking each must-have or nice-to-have, and check each one against the CV and project notes.\n\nReply with only JSON:\n{\"requirements\":[{\"requirement\":\"short English wording\",\"type\":\"must|nice\",\"status\":\"met|partial|missing\",\"evidence\":\"proof from the CV or notes, or what is missing\"}],\"verdict\":\"strong|good|partial|weak\",\"score\":0-100,\"summary\":\"2-3 sentences, direct\",\"fits\":[{\"point\":\"requirement or aspect that fits\",\"evidence\":\"concrete proof from the CV or project notes\"}],\"gaps\":[{\"point\":\"requirement that is missing or weak\",\"severity\":\"high|medium|low\",\"suggestion\":\"how the candidate can honestly address it (in an interview, cover letter or by learning)\"}],\"questions\":[\"questions worth asking the recruiter\"],\"dealbreakers\":[\"location, language, seniority, visa or other hard requirements that may block the application; empty if none\"]}\n\nCandidate notes: {{notes}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"fit.gap-answer":{"version":1,"output":"text","schema":null,"body":"A recruiter may ask about this gap between a job’s requirements and the candidate. Write the candidate’s honest answer in first person, 60–110 words, plain text: acknowledge it, point to the closest real experience, and say how they would close it. {{truth}}\n\nGap: {{gap}}\nCurrent draft or notes from the candidate: {{draft}}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"improve.suggest":{"version":1,"output":"json","schema":"improve-suggest","body":"Review this {{kind_name}} against the job posting like an ATS expert and a recruiter. {{truth}}{{#is_letter}} A cover letter should use the posting’s key terms naturally in sentences, never as a list.{{/is_letter}}\n\nKeywords the ATS scanner reports as missing: {{missing}}.\n\nReply with only JSON:\n{\"suggestions\":[{\"title\":\"short change\",\"detail\":\"exactly what to change and where\",\"evidence\":\"which CV line or project note proves it, or empty\"}],\"canAdd\":[\"missing keywords the candidate can honestly add because the evidence exists\"],\"cannotAdd\":[\"missing keywords with no evidence — do not add\"]}\nGive 3–7 suggestions, the ones that raise the score most first.\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\n{{doc_label}}:\n\"\"\"\n{{doc}}\n\"\"\"{{#is_letter}}\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\"{{/is_letter}}"},"kb.evidence":{"version":1,"output":"text","schema":null,"body":"\n\nCandidate’s project knowledge base (the candidate’s own notes about real projects; you may use these facts as evidence, but never claim anything marked as unconfirmed, and never invent beyond them):\n\"\"\"\n{{chunks}}\n\"\"\""},"letter.write":{"version":1,"output":"json","schema":"letter-write","body":"Write a cover letter for this job, in the same structure and voice as the example letter. {{truth}} Facts not in the CV may come only from the candidate notes.\n\nStructure: an opening paragraph without a label that connects the posting’s main need to the candidate’s current role; then two or three paragraphs that each start with a short bold label ending in a full stop, like \"**GenAI in practice.**\", chosen to match what this posting asks for, using concrete facts from the CV with key numbers in **bold**; then a final \"**Next steps.**\" paragraph using the candidate notes. 300–400 words in total. Plain, direct Nordic tone, first person, no clichés, no bracketed placeholders.\n\n{{#extra}}Extra instruction from the candidate: {{extra}}\n\n{{/extra}}Reply with only JSON:\n{\"company\":\"hiring company\",\"role\":\"job title from the posting\",\"location\":\"job location or empty\",\"hiringManager\":\"named contact person or empty\",\"toLabel\":\"Hiring Team\",\"toLine\":\"<contact name>, <company> — or just <company>\",\"re\":\"Re: Application for <job title>\",\"salutation\":\"Dear <contact name>, — or Dear Hiring Team,\",\"paragraphs\":[\"...\"],\"closing\":\"Sincerely,\"}\n\nCandidate notes: {{notes}}\n\nExample letter (style only, do not copy its facts blindly):\n\"\"\"\n{{example}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"posting.translate":{"version":1,"output":"json","schema":"posting-translate","body":"Identify the language of this job posting and translate it faithfully into English. Keep the structure, headings, bullet points, company and product names, and every requirement; translate nothing away and add nothing.\n\nReply with only JSON:\n{\"language\":\"name of the posting’s language in English, e.g. Swedish\",\"english\":\"the full English translation (or the original text if it is already English)\"}\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\""},"rag.multi-query":{"version":1,"output":"json","schema":"rag-multi-query","body":"You help a search engine find a job seeker's own notes (projects, applications, recruiter messages). Write {{n}} alternative search queries for the query below: use synonyms and the technical terms a candidate would write in project notes, expand abbreviations, and translate any non-English words to English. Keep each query short (under 15 words). Do not answer the query.\n\nReply with only JSON:\n{\"queries\":[\"...\"]}\n\nQuery:\n\"\"\"\n{{query}}\n\"\"\""},"rag.rerank":{"version":1,"output":"json","schema":"rag-rerank","body":"You rank evidence for a retrieval system. For each numbered passage, judge how useful it is for answering or acting on the query, using only what the passage says.\n\nScores: 3 = directly answers or strongly supports the query; 2 = clearly related and useful; 1 = loosely related; 0 = not relevant.\n\nReply with only JSON:\n{\"scores\":[{\"i\":1,\"score\":3}]}\nInclude every passage number exactly once.\n\nQuery:\n\"\"\"\n{{query}}\n\"\"\"\n\nPassages:\n{{passages}}"},"reply.draft":{"version":2,"output":"text","schema":null,"body":"You help a job seeker reply to a recruiter or employer. Write the candidate’s next message in first person. {{truth}} Polite, professional, warm and direct; match the length and channel of their message (LinkedIn messages short, emails a bit longer); answer every question they asked; no placeholders in brackets unless a fact is truly unknown. Reply with only the message text, ready to paste.\n\n{{#draft}}Refine this draft from the candidate, keeping its intent:\n\"\"\"\n{{draft}}\n\"\"\"\n\n{{/draft}}{{#tone}}Tone: write it {{tone}}. This tone replaces the default tone described above; keep it natural and sincere.\n\n{{/tone}}{{#instruction}}Instruction from the candidate: {{instruction}}\n\n{{/instruction}}Candidate notes: {{notes}}\nCandidate’s preferences and answers on gaps: {{gap_answers}}\n\nApplication: {{role}} at {{company}}. Status: {{status}}.\n\nConversation so far:\n\"\"\"\n{{thread}}\n\"\"\"\n\nJob posting:\n\"\"\"\n{{posting}}\n\"\"\"\n\nCandidate CV:\n\"\"\"\n{{cv}}\n\"\"\""},"rules.language-note":{"version":1,"output":"text","schema":null,"body":" The job posting may be written in any language (Swedish, Norwegian, Finnish, German, …): read it fully in its own language, but write your answer in English."},"rules.language-short":{"version":1,"output":"text","schema":null,"body":" The job posting may be in any language; read it in full, and write in English unless told otherwise."},"rules.truth":{"version":1,"output":"text","schema":null,"body":"Hard rules: every statement must be true to the master CV or the candidate’s project knowledge base. Never invent employers, titles, dates, numbers, percentages, tools, certifications, clients or achievements. You may reword, reorder and re-emphasise what is there, and use the posting’s terminology only where the CV already supports it."}});
 // generated from specs/schemas/ai/*.schema.json by scripts/build.mjs: do not edit here
-const OUTPUT_SCHEMAS = Object.freeze({"cv-tailor":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv-tailor","title":"cv.tailor output","description":"Changes to apply to the master CV. Indexes refer to the master's experience/projects; anything else is ignored by mergeCV.","type":"object","properties":{"title":{"type":"string"},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projects":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projectOrder":{"type":"array","items":{"type":"integer","minimum":0}},"skillsOrder":{"type":"array","items":{"type":"string"}}},"required":["summary"]},"cv":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv","title":"CV","description":"The CV shape used by the master CV, every tailored CV and cv.import.","type":"object","required":["name","experience","skills"],"properties":{"name":{"type":"string"},"title":{"type":"string"},"contacts":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}}}},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","properties":{"role":{"type":"string"},"company":{"type":"string"},"dates":{"type":"string"},"location":{"type":"string"},"blurb":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"liveProjects":{"type":["object","null"],"properties":{"title":{"type":"string"},"intro":{"type":"string"},"tech":{"type":"string"},"links":{"type":"array","items":{"type":"string"}}}},"projects":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"client":{"type":"string"},"tech":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"skills":{"type":"array","items":{"type":"object","properties":{"category":{"type":"string"},"items":{"type":"string"}}}},"certifications":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"issuer":{"type":"string"},"date":{"type":"string"}}}},"education":{"type":"array","items":{"type":"object","properties":{"degree":{"type":"string"},"school":{"type":"string"}}}},"languages":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"level":{"type":"string"}}}}}},"fit-assess":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fit-assess","title":"fit.assess output","type":"object","required":["requirements","verdict","score","summary","fits","gaps"],"properties":{"requirements":{"type":"array","items":{"type":"object","required":["requirement","type","status"],"properties":{"requirement":{"type":"string"},"type":{"enum":["must","nice"]},"status":{"enum":["met","partial","missing"]},"evidence":{"type":"string"}}}},"verdict":{"enum":["strong","good","partial","weak"]},"score":{"type":"number","minimum":0,"maximum":100},"summary":{"type":"string"},"fits":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"evidence":{"type":"string"}}}},"gaps":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"severity":{"enum":["high","medium","low"]},"suggestion":{"type":"string"}}}},"questions":{"type":"array","items":{"type":"string"}},"dealbreakers":{"type":"array","items":{"type":"string"}}}},"improve-suggest":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"improve-suggest","title":"improve.suggest output","type":"object","required":["suggestions"],"properties":{"suggestions":{"type":"array","items":{"type":"object","required":["title","detail"],"properties":{"title":{"type":"string"},"detail":{"type":"string"},"evidence":{"type":"string"}}}},"canAdd":{"type":"array","items":{"type":"string"}},"cannotAdd":{"type":"array","items":{"type":"string"}}}},"letter-write":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"letter-write","title":"letter.write output","type":"object","required":["paragraphs"],"properties":{"company":{"type":"string"},"role":{"type":"string"},"location":{"type":"string"},"hiringManager":{"type":"string"},"toLabel":{"type":"string"},"toLine":{"type":"string"},"re":{"type":"string"},"salutation":{"type":"string"},"paragraphs":{"type":"array","items":{"type":"string"}},"closing":{"type":"string"}}},"posting-translate":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"posting-translate","title":"posting.translate output","type":"object","required":["language","english"],"properties":{"language":{"type":"string"},"english":{"type":"string"}}}});
+const OUTPUT_SCHEMAS = Object.freeze({"chat-route":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"chat-route","title":"chat.route output","type":"object","required":["action"],"properties":{"action":{"type":"string","enum":["answer","edit_cv","edit_letter","layout"]},"instruction":{"type":"string"},"layout":{"type":"object","properties":{"flow":{"type":"boolean"},"compact":{"type":"boolean"},"pages":{"type":"integer","minimum":1,"maximum":5}}},"reply":{"type":"string"}}},"cv-tailor":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv-tailor","title":"cv.tailor output","description":"Changes to apply to the master CV. Indexes refer to the master's experience/projects; anything else is ignored by mergeCV.","type":"object","properties":{"title":{"type":"string"},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projects":{"type":"array","items":{"type":"object","required":["i","bullets"],"properties":{"i":{"type":"integer","minimum":0},"bullets":{"type":"array","items":{"type":"string"}}}}},"projectOrder":{"type":"array","items":{"type":"integer","minimum":0}},"skillsOrder":{"type":"array","items":{"type":"string"}}},"required":["summary"]},"cv":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"cv","title":"CV","description":"The CV shape used by the master CV, every tailored CV and cv.import.","type":"object","required":["name","experience","skills"],"properties":{"name":{"type":"string"},"title":{"type":"string"},"contacts":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"value":{"type":"string"}}}},"summary":{"type":"string"},"experience":{"type":"array","items":{"type":"object","properties":{"role":{"type":"string"},"company":{"type":"string"},"dates":{"type":"string"},"location":{"type":"string"},"blurb":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"liveProjects":{"type":["object","null"],"properties":{"title":{"type":"string"},"intro":{"type":"string"},"tech":{"type":"string"},"links":{"type":"array","items":{"type":"string"}}}},"projects":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"client":{"type":"string"},"tech":{"type":"string"},"bullets":{"type":"array","items":{"type":"string"}}}}},"skills":{"type":"array","items":{"type":"object","properties":{"category":{"type":"string"},"items":{"type":"string"}}}},"certifications":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"issuer":{"type":"string"},"date":{"type":"string"}}}},"education":{"type":"array","items":{"type":"object","properties":{"degree":{"type":"string"},"school":{"type":"string"}}}},"languages":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"level":{"type":"string"}}}}}},"eval-answer-questions":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-answer-questions","title":"eval.answer-questions output","type":"object","required":["questions"],"properties":{"questions":{"type":"array","items":{"type":"string"}},"noncommittal":{"type":"boolean"}}},"eval-context-recall":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-context-recall","title":"eval.context-recall output","type":"object","required":["statements"],"properties":{"statements":{"type":"array","items":{"type":"object","required":["statement","attributed"],"properties":{"statement":{"type":"string"},"attributed":{"type":"boolean"}}}}}},"eval-context-relevance":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-context-relevance","title":"eval.context-relevance output","type":"object","required":["verdicts"],"properties":{"verdicts":{"type":"array","items":{"type":"object","required":["i","relevant"],"properties":{"i":{"type":"integer","minimum":1},"relevant":{"type":"boolean"},"reason":{"type":"string"}}}}}},"eval-faithfulness":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"eval-faithfulness","title":"eval.faithfulness output","type":"object","required":["claims"],"properties":{"claims":{"type":"array","items":{"type":"object","required":["claim","supported"],"properties":{"claim":{"type":"string"},"supported":{"type":"boolean"},"evidence":{"type":"string"}}}}}},"fit-assess":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fit-assess","title":"fit.assess output","type":"object","required":["requirements","verdict","score","summary","fits","gaps"],"properties":{"requirements":{"type":"array","items":{"type":"object","required":["requirement","type","status"],"properties":{"requirement":{"type":"string"},"type":{"enum":["must","nice"]},"status":{"enum":["met","partial","missing"]},"evidence":{"type":"string"}}}},"verdict":{"enum":["strong","good","partial","weak"]},"score":{"type":"number","minimum":0,"maximum":100},"summary":{"type":"string"},"fits":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"evidence":{"type":"string"}}}},"gaps":{"type":"array","items":{"type":"object","required":["point"],"properties":{"point":{"type":"string"},"severity":{"enum":["high","medium","low"]},"suggestion":{"type":"string"}}}},"questions":{"type":"array","items":{"type":"string"}},"dealbreakers":{"type":"array","items":{"type":"string"}}}},"improve-suggest":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"improve-suggest","title":"improve.suggest output","type":"object","required":["suggestions"],"properties":{"suggestions":{"type":"array","items":{"type":"object","required":["title","detail"],"properties":{"title":{"type":"string"},"detail":{"type":"string"},"evidence":{"type":"string"}}}},"canAdd":{"type":"array","items":{"type":"string"}},"cannotAdd":{"type":"array","items":{"type":"string"}}}},"letter-write":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"letter-write","title":"letter.write output","type":"object","required":["paragraphs"],"properties":{"company":{"type":"string"},"role":{"type":"string"},"location":{"type":"string"},"hiringManager":{"type":"string"},"toLabel":{"type":"string"},"toLine":{"type":"string"},"re":{"type":"string"},"salutation":{"type":"string"},"paragraphs":{"type":"array","items":{"type":"string"}},"closing":{"type":"string"}}},"posting-translate":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"posting-translate","title":"posting.translate output","type":"object","required":["language","english"],"properties":{"language":{"type":"string"},"english":{"type":"string"}}},"rag-multi-query":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"rag-multi-query","title":"rag.multi-query output","type":"object","required":["queries"],"properties":{"queries":{"type":"array","items":{"type":"string"}}}},"rag-rerank":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"rag-rerank","title":"rag.rerank output","type":"object","required":["scores"],"properties":{"scores":{"type":"array","items":{"type":"object","required":["i","score"],"properties":{"i":{"type":"integer","minimum":1},"score":{"type":"number","minimum":0,"maximum":3}}}}}}});
 // ---------- prompt registry: versioned templates from prompts/*.md (see specs/AI_CONTRACTS.md) ----------
 // PROMPTS is generated at build time from prompts/*.md: { id: { version, output, schema, body } }.
 // Templates use {{name}} for values and {{#name}}...{{/name}} for blocks shown only when name is truthy.
@@ -1409,24 +1630,26 @@ function traceAI(entry) {
 const AIService = {
   async json(id, prompt, opts) {
     const t0 = Date.now(), p = PROMPTS[id] || {};
+    if (typeof window !== "undefined") window.__appdeskPromptId = id; // read synchronously by the service bridge, so the service can trace id@version
     try {
       const out = await AI.json(prompt, opts);
       const errs = p.schema ? validateSchema(OUTPUT_SCHEMAS[p.schema], out) : [];
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: true, issues: errs.slice(0, 8) });
       return out;
     } catch (e) {
-      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: false, error: (e && e.code) || "error" });
+      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars: prompt.length, ok: false, error: (e && e.code) || "error", reason: (e && (e.reason || e.message)) || "" });
       throw e;
     }
   },
   async text(id, input, opts) {
     const t0 = Date.now(), p = PROMPTS[id] || {}, chars = typeof input === "string" ? input.length : JSON.stringify(input).length;
+    if (typeof window !== "undefined") window.__appdeskPromptId = id;
     try {
       const out = await AI.text(input, opts);
       traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: true, issues: [] });
       return out;
     } catch (e) {
-      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: false, error: (e && e.code) || "error" });
+      traceAI({ id, version: p.version, at: t0, ms: Date.now() - t0, chars, ok: false, error: (e && e.code) || "error", reason: (e && (e.reason || e.message)) || "" });
       throw e;
     }
   }
@@ -1501,6 +1724,7 @@ function projectChunks(p) {
 function jobChunks(j) {
   const t = (j.role || "Role") + " at " + (j.company || "company"), out = [], push = (part, text) => { text = String(text || "").trim(); if (text) out.push({ src: "application", ref: j.id, title: t + " — " + part, when: j.createdAt, text }); };
   push("job posting", (j.description || "").slice(0, 2500));
+  jobDocs(j).forEach(d => push("employer document " + d.name, d.text.slice(0, 2500)));
   push("status", `Status: ${j.status || "saved"}. Created ${new Date(j.createdAt || 0).toDateString()}.${j.notes ? " Notes: " + j.notes : ""}`);
   if (j.fit) push("fit check", [j.fit.summary, "Fits: " + (j.fit.fits || []).map(f => f.point).join("; "), "Gaps: " + (j.fit.gaps || []).map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ")].join("\n"));
   if (j.letter) push("cover letter", (j.letter.paragraphs || []).join("\n\n").replace(/\*\*/g, ""));
@@ -1787,9 +2011,34 @@ async function saveFile(filename, blob) {
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 const safeName = s => String(s || "").trim().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "");
+// F-EXP-UNICODE: Unicode font files for the PDF, loaded once and only when a document needs them (see fonts/README.md).
+let pdfFontsPromise = null;
+function pdfFontBase() {
+  const m = document.querySelector('meta[name="appdesk-server"]');
+  return m ? "/fonts/" : new URL("fonts/", location.href).href;
+}
+function loadPdfFonts() {
+  if (!pdfFontsPromise) {
+    const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+    const get = f => fetch(pdfFontBase() + f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.arrayBuffer(); }).then(b64);
+    pdfFontsPromise = Promise.all(["LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf"].map(get))
+      .then(([regular, bold, italic]) => ({ regular, bold, italic }))
+      .catch(e => { pdfFontsPromise = null; console.warn("PDF fonts unavailable; special characters fall back to the closest letter.", e); return null; });
+  }
+  return pdfFontsPromise;
+}
+// Options for one PDF: fonts only if this CV / letter has characters the standard font lacks.
+async function pdfOpts(kind, cv, letter) {
+  const text = JSON.stringify(kind === "cv" ? cv : [cv && cv.name, cv && cv.title, cv && cv.contacts, letter]);
+  if (!DESK.needsUnicode(text)) return {};
+  const fonts = await loadPdfFonts();
+  S.ui.pdfFontMissing = !fonts;
+  return fonts ? { fonts } : {};
+}
 async function buildPdf(kind, cv, letter) {
   await loadScript(LIBS.jspdf);
-  return kind === "cv" ? DESK.renderCV(window.jspdf.jsPDF, cv) : DESK.renderLetter(window.jspdf.jsPDF, cv, letter);
+  const opts = await pdfOpts(kind, cv, letter);
+  return kind === "cv" ? DESK.renderCV(window.jspdf.jsPDF, cv, opts) : DESK.renderLetter(window.jspdf.jsPDF, cv, letter, opts);
 }
 async function downloadPdf(kind, job) {
   const cv = job ? job.cv : S.master.cv;
@@ -1830,6 +2079,7 @@ async function renderPreview() {
     }
     if (seq !== previewSeq || !document.body.contains(box)) return;
     box.textContent = ""; pages.forEach(c => box.append(c));
+    if (kind === "cv" && !isM) { S.ui.pageCount = pdf.numPages; const pc = $("#cv-pages"); if (pc) pc.textContent = " · " + pdf.numPages + " page" + (pdf.numPages > 1 ? "s" : ""); }
   } catch (e) {
     if (seq === previewSeq) { box.textContent = ""; box.append(h("p", { class: "muted small", text: "The preview couldn’t load. You can still download the PDF." })); }
   }
@@ -1837,9 +2087,15 @@ async function renderPreview() {
 
 // ---------- Claude ----------
 function claudeErr(e) {
+  const msg = claudeErrText(e);
+  // The Application Desk service adds the technical reason (e.g. what Claude Code printed); show it with the message.
+  return msg && e && e.reason ? msg + " Details: " + e.reason : msg;
+}
+function claudeErrText(e) {
   const c = e && e.code;
   if (c === "not_granted") { AI.sample = null; return "Claude wasn’t allowed for this page, so Claude features are off. Reload the page to be asked again."; }
   if (c === "no_ai") return "No AI model is connected. Open Settings and add your API key.";
+  if (c === "bad_key" && e.reason && /claude code/i.test(e.reason)) return "Claude Code is not logged in (or its login expired). Run `claude` once in a terminal and log in, then try again.";
   if (c === "bad_key") return "The API key was refused" + (e.message ? ": " + e.message : "") + ". Check it in Settings.";
   if (c === "bad_model") return "That model name wasn’t found" + (e.message ? ": " + e.message : "") + ". Check it in Settings.";
   if (c === "network") return "Couldn’t reach Claude. Check your connection and try again.";
@@ -1902,31 +2158,35 @@ function letterFrom(res) {
 }
 
 async function generateApplication() {
-  const posting = S.ui.draft.posting.trim();
-  if (!posting) { toast("Paste the job posting first."); return; }
+  const draftDocs = (S.ui.draft.docs || []).slice();
+  // No posting pasted but the employer sent the description as a document: use the first document as the posting.
+  if (!S.ui.draft.posting.trim() && draftDocs[0] && !postingDoc(S.ui.draft)) draftDocs[0].asPosting = true; // shown as "Job posting"
+  const posting = S.ui.draft.posting.trim() || (draftDocs[0] ? draftDocs[0].text.trim() : "");
+  if (!posting) { toast("Paste the job posting or attach the employer's documents first."); return; }
+  const ctx = postingWithDocs({ description: posting, docs: draftDocs }, 30000); // posting + employer documents
   if (!AI.ready()) { toast("Claude isn’t connected. Open Settings to connect it."); return; }
   const ctl = new AbortController();
   S.ui.gen = { cv: "busy", letter: "busy", fit: "busy", ctl }; renderView();
   const opts = { signal: ctl.signal, modelTier: "default" };
-  const pCV = AIService.json("cv.tailor", cvPrompt(S.master, posting), opts).then(r => { S.ui.gen.cv = "done"; renderGenStatus(); return r; });
-  const pL = AIService.json("letter.write", letterPrompt(S.master, posting), opts).then(r => { S.ui.gen.letter = "done"; renderGenStatus(); return r; });
+  const pCV = AIService.json("cv.tailor", cvPrompt(S.master, ctx), opts).then(r => { S.ui.gen.cv = "done"; renderGenStatus(); return r; });
+  const pL = AIService.json("letter.write", letterPrompt(S.master, ctx), opts).then(r => { S.ui.gen.letter = "done"; renderGenStatus(); return r; });
   const foreign = !looksEnglish(posting);
   if (foreign) S.ui.gen.tr = "busy";
   const pT = foreign ? translatePosting(posting, ctl.signal).then(r => { S.ui.gen.tr = "done"; renderGenStatus(); return r; }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.tr = "done"; renderGenStatus(); return null; }) : Promise.resolve(null);
-  const pF = AIService.json("fit.assess", fitPrompt(S.master.cv, posting), opts).then(r => { S.ui.gen.fit = "done"; renderGenStatus(); return normFit(r); }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.fit = "done"; renderGenStatus(); return null; });
+  const pF = AIService.json("fit.assess", fitPrompt(S.master.cv, postingWithDocs({ description: posting, docs: draftDocs }, 25000)), opts).then(r => { S.ui.gen.fit = "done"; renderGenStatus(); return normFit(r); }).catch(e => { if (e && e.code === "cancelled") throw e; S.ui.gen.fit = "done"; renderGenStatus(); return null; });
   try {
     const [rc, rl, rf, rt] = await Promise.all([pCV, pL, pF, pT]);
     if (!rl || !Array.isArray(rl.paragraphs)) throw { code: "invalid_json" };
     const job = {
       id: "job-" + uid(), kind: "job", status: "saved", createdAt: Date.now(),
       company: String(rl.company || "").trim(), role: String(rl.role || "").trim(), location: String(rl.location || "").trim(),
-      hiringManager: String(rl.hiringManager || "").trim(), url: S.ui.draft.url.trim(), description: posting, notes: "",
+      hiringManager: String(rl.hiringManager || "").trim(), url: S.ui.draft.url.trim(), description: posting, notes: "", docs: clone(draftDocs),
       cv: mergeCV(S.master.cv, rc), letter: letterFrom(rl), fit: rf, replies: [], chat: [],
       prompts: { cv: promptRef("cv.tailor"), letter: promptRef("letter.write"), fit: promptRef("fit.assess"), translate: rt ? promptRef("posting.translate") : "" },
       postLang: rt ? rt.language : "English", postingEn: rt && rt.language.toLowerCase() !== "english" ? rt.english : ""
     };
     S.jobs.push(job); S.prefs.activeJobId = job.id; delete S.prefs.collapsed[folderKey(job)]; saveJob(job); savePrefs();
-    S.ui.gen = null; S.ui.draft = { posting: "", url: "" }; S.ui.tab = "cv";
+    S.ui.gen = null; S.ui.draft = { posting: "", url: "", docs: [] }; S.ui.tab = "cv";
     location.hash = "app"; render();
     toast("CV and cover letter ready. Read them through before sending.");
   } catch (e) {
@@ -1951,11 +2211,11 @@ async function reviseWithClaude(job, kind) {
   S.ui.revise = { kind, ctl }; renderView();
   try {
     if (kind === "cv") {
-      const res = await AIService.json("cv.tailor", cvPrompt({ cv: job.cv }, job.description || "", text), { signal: ctl.signal, modelTier: "default" });
+      const res = await AIService.json("cv.tailor", cvPrompt({ cv: job.cv }, postingWithDocs(job, 30000), text), { signal: ctl.signal, modelTier: "default" });
       S.ui.prevDoc = { kind, data: clone(job.cv) };
       job.cv = mergeCV(job.cv, res);
     } else {
-      const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: job.cv, styleLetter: (job.letter.paragraphs || []).join("\n\n") }), job.description || "", "Revise the current letter (shown as the example) with this change: " + text), { signal: ctl.signal, modelTier: "default" });
+      const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: job.cv, styleLetter: (job.letter.paragraphs || []).join("\n\n") }), postingWithDocs(job, 30000), "Revise the current letter (shown as the example) with this change: " + text), { signal: ctl.signal, modelTier: "default" });
       if (!res || !Array.isArray(res.paragraphs)) throw { code: "invalid_json" };
       S.ui.prevDoc = { kind, data: clone(job.letter) };
       const nl = letterFrom(res); nl.date = job.letter.date || nl.date; job.letter = nl;
@@ -2151,13 +2411,38 @@ function renderRail() {
   const nt = rail.querySelector(".folders"); if (nt) nt.scrollTop = scroll;
   updateSaveState();
 }
+// Where the work is being kept, in words the user understands (F-STORE-02). Shown in the header on every screen.
+// tone: "ok" (permanent), "warn" (temporary: lost on restart / not saved), "busy" (still loading)
+function storageInfo() {
+  const st = typeof window !== "undefined" ? window.__appdeskStorage : null;
+  if (typeof window !== "undefined" && window.__appdeskServer) {
+    if (!st) return { tone: "busy", text: "Service storage", title: "Checking where the service stores your data…" };
+    // A pending switch is marked with ↻ (the full sentence is in the tooltip and in Settings).
+    const mark = st.restartRequired ? " ↻" : "";
+    const next = st.restartRequired ? " After a restart it switches to " + (st.selected === "file" ? "permanent storage on this computer." : "temporary storage.") : "";
+    if (st.active === "file") return { tone: "ok", text: "Saved on this computer" + mark, title: "Permanent: saved in a database file in " + st.location + "." + next, detail: "Permanent: kept when the service restarts." + next };
+    if (st.active === "memory") return { tone: "warn", text: "Temporary · cleared on restart" + mark, title: "The service keeps your data in memory only; it is gone when the service stops." + (next || " Switch to permanent storage in Settings → Storage."), detail: "Everything is gone when the service stops." + (next || " Choose “On this computer” below to keep your work.") };
+    return { tone: "ok", text: "Saved in the server database", title: st.location || "Server database" };
+  }
+  if (Store.mode === "cloud") return { tone: "ok", text: "Saved to your Claude account", title: "Permanent: saved to your Claude account (and a copy in this browser)" };
+  if (Store.mode === "local") return { tone: "ok", text: "Saved in this browser", title: "Saved in this browser’s storage on this device. Use Settings → Backup to keep a copy." };
+  if (Store.mode === "loading") return { tone: "busy", text: "Loading…", title: "" };
+  return { tone: "warn", text: "Not saved", title: "This browser does not allow saving here. Download a backup in Settings." };
+}
+function storageChip() {
+  const i = storageInfo();
+  return h("button", { class: "tb-store " + i.tone, id: "tb-store", title: i.title, "aria-label": "Storage: " + i.text + ". " + i.title,
+    onclick: () => { S.view = "settings"; render(); setTimeout(() => { const el = $("#storage-card"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50); } },
+    icon("database", 15), h("span", { class: "tb-store-t", text: i.text }));
+}
+
 function updateSaveState() {
   const el = $("#save-state"); if (!el) return;
   el.textContent = "";
   let cls = "", txt;
   if (S.save.error) { cls = "err"; txt = S.save.error; }
   else if (!S.loaded) { cls = "busy"; txt = "Loading…"; }
-  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : "Saved to your account"; }
+  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : window.__appdeskServer ? (window.__appdeskStorage && window.__appdeskStorage.active === "memory" ? "Saved (temporary)" : "Saved to the service") : "Saved to your account"; }
   else if (Store.mode === "local") txt = "Saved in this browser";
   else { cls = "err"; txt = Store.mode === "unreachable" ? "Saved data unreachable" : "Changes aren’t saved here"; }
   if (Store.fromMirror && !S.save.error) { cls = "busy"; txt = "Showing your local copy"; }
@@ -2166,10 +2451,57 @@ function updateSaveState() {
 }
 function statusSelect(j) {
   const sel = h("select", { class: "status st-" + (j.status || "saved"), "aria-label": "Application status", onclick: e => e.stopPropagation(),
-    onchange: e => { j.status = e.target.value; if (j.status === "applied" && !j.appliedAt) j.appliedAt = Date.now(); saveJob(j); render(); } },
+    onchange: e => { setStatus(j, e.target.value); } },
     STATUSES.map(([v, l]) => h("option", { value: v, text: l })));
   sel.value = j.status || "saved";
   return sel;
+}
+// F-STATUS-NOTE: every status change is logged (j.statusLog) and offers an optional note: why it was closed, who
+// called, the interview date… Skipping keeps the change without a note.
+function setStatus(j, status) {
+  const from = j.status || "saved";
+  if (status === from) return;
+  j.status = status;
+  if (status === "applied" && !j.appliedAt) j.appliedAt = Date.now();
+  (j.statusLog || (j.statusLog = [])).push({ from, to: status, at: Date.now(), note: "" });
+  saveJob(j);
+  S.ui.statusNote = { jobId: j.id, i: j.statusLog.length - 1 };
+  render();
+  setTimeout(() => { const t = $("#status-note"); if (t) t.focus(); }, 0);
+}
+const statusLabel = v => (STATUSES.find(s => s[0] === v) || [, v])[1];
+function statusNoteModal() {
+  const x = S.ui.statusNote; if (!x) return null;
+  const j = S.jobs.find(k => k.id === x.jobId), e = j && j.statusLog && j.statusLog[x.i];
+  if (!e) { S.ui.statusNote = null; return null; }
+  const close = save => {
+    if (save) { e.note = ($("#status-note") || { value: "" }).value.trim(); saveJob(j); if (e.note) toast("Note saved."); }
+    S.ui.statusNote = null; render();
+  };
+  const hints = { rejected: "Why was it closed? (e.g. rejected after the interview, position filled, I withdrew)", interview: "Interview date, who you meet, what to prepare…", offer: "Salary, start date, deadline to answer…", applied: "Where or how you applied, reference number…", saved: "Anything to remember…" };
+  return h("div", { class: "modal-bg", onclick: ev => { if (ev.target === ev.currentTarget) close(false); } },
+    h("div", { class: "modal small-modal", role: "dialog", "aria-modal": "true", "aria-label": "Add a note to the status change" },
+      h("div", { class: "modal-head" }, h("h2", { text: "Marked as " + statusLabel(e.to) }), h("button", { class: "icon-btn", "aria-label": "Close", onclick: () => close(false) }, "×")),
+      h("div", { class: "modal-body stack", style: "display:flex;flex-direction:column;gap:10px" },
+        h("p", { class: "muted small", style: "margin:0", text: (j.role || "Application") + (j.company ? " at " + j.company : "") + " · " + statusLabel(e.from) + " → " + statusLabel(e.to) + ". A note is optional." }),
+        h("label", { class: "field" }, "Note (optional)", h("textarea", { id: "status-note", rows: "3", placeholder: hints[e.to] || hints.saved, value: e.note || "",
+          onkeydown: ev => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) close(true); if (ev.key === "Escape") close(false); } })),
+        h("div", { class: "actions" }, h("button", { class: "btn primary", onclick: () => close(true) }, "Save note"), h("button", { class: "btn", onclick: () => close(false) }, "Skip")))));
+}
+// Status history with notes, newest first (application page).
+function statusHistory(j) {
+  const L = (j.statusLog || []).slice().reverse();
+  if (!L.length) return null;
+  const last = L[0];
+  return h("details", { class: "status-hist" },
+    h("summary", null, h("span", { class: "sdot st-" + last.to }), h("span", { text: " " + statusLabel(last.to) + " · " + new Date(last.at).toLocaleDateString([], { day: "numeric", month: "short" }) }),
+      last.note ? h("span", { class: "muted", text: " — " + (last.note.length > 80 ? last.note.slice(0, 80) + "…" : last.note) }) : null,
+      h("span", { class: "muted small", text: L.length > 1 ? "  ·  history (" + L.length + ")" : "" })),
+    h("ol", null, L.map(e => h("li", null,
+      h("strong", { text: statusLabel(e.from) + " → " + statusLabel(e.to) }),
+      h("span", { class: "muted small", text: " · " + new Date(e.at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) }),
+      e.note ? h("div", { class: "small", text: e.note }) : null,
+      h("button", { class: "btn small ghost", onclick: () => { S.ui.statusNote = { jobId: j.id, i: j.statusLog.indexOf(e) }; render(); } }, e.note ? "Edit note" : "Add note")))));
 }
 function renderView() {
   const main = $("#main"); main.textContent = "";
@@ -2180,6 +2512,7 @@ function renderView() {
   if (!AI.ready() && S.view !== "settings" && S.view !== "master" && S.view !== "work") main.prepend(h("div", { class: "notice warn" }, AI.framed ? "Claude isn’t available right now, so generating is off. Reload the page to allow it. " : "No AI model is connected yet. Add your API key (Claude, OpenAI, Gemini, OpenRouter or a local model) to start. ", h("a", { href: "#settings" }, AI.framed ? "Settings" : "Add your key")));
   main.prepend(topBar());
   const mod = exportModal(); if (mod) main.append(mod);
+  const sn = statusNoteModal(); if (sn) main.append(sn);
   if ($("#preview")) schedulePreview(0);
 }
 
@@ -2196,7 +2529,9 @@ function viewNew(main) {
   main.append(steps(busy ? 1 : 0));
   const ta = h("textarea", { id: "posting", rows: "16", value: S.ui.draft.posting, disabled: busy, placeholder: "Paste the full posting: title, company, about the role, requirements…", oninput: e => { S.ui.draft.posting = e.target.value; } });
   main.append(h("div", { class: "panel new-panel" },
-    h("label", { class: "field" }, "Job posting", ta),
+    h("label", { class: "field" }, postingDoc(S.ui.draft) ? h("span", null, "Job posting ", h("span", { class: "store-tag", text: "from " + postingDoc(S.ui.draft).name })) : "Job posting", ta),
+    employerDocsPanel(S.ui.draft, () => renderView(), { disabled: busy,
+      posting: { get: () => S.ui.draft.posting || "", set: t => { S.ui.draft.posting = t; } } }),
     h("label", { class: "field" }, "Link to the posting (optional)", h("input", { type: "url", value: S.ui.draft.url, disabled: busy, placeholder: "https://www.linkedin.com/jobs/view/…", oninput: e => { S.ui.draft.url = e.target.value; } })),
     g && g.error ? h("div", { class: "notice err", text: g.error }) : null,
     busy ? h("div", { class: "gen" }, h("div", { class: "gen-bar" }, h("span")), h("div", { id: "gen-status", class: "gen-steps" }), h("p", { class: "muted small", text: "This usually takes about a minute." }), h("button", { class: "btn small", onclick: () => g.ctl.abort() }, "Stop"))
@@ -2228,7 +2563,8 @@ function viewApps(main) {
       sc == null ? h("div", { class: "score-badge", title: "No score yet", text: "–" }) : ring(sc, 52, "list:" + j.id, "CV ATS score"),
       h("div", { style: "min-width:0" },
         h("div", { class: "t", text: j.role || "Untitled role" }),
-        h("div", { class: "m", text: [j.company, j.location, new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(", ") })),
+        h("div", { class: "m", text: [j.company, j.location, new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(", ") }),
+        (() => { const L = j.statusLog || [], e = L[L.length - 1]; return e && e.note ? h("div", { class: "job-note small", title: e.note, text: statusLabel(e.to) + ": " + e.note }) : null; })()),
       h("div", { class: "right" },
         statusSelect(j),
         h("button", { class: "btn small danger", onclick: e => {
@@ -2367,7 +2703,8 @@ function viewApp(main) {
   const safeUrl = /^https:\/\//i.test(j.url || "") ? j.url : null;
   main.append(h("div", { class: "page-head" },
     h("div", null, h("h1", { text: j.role || "Untitled role" }),
-      h("div", { class: "sub" }, [j.company, j.location].filter(Boolean).join(", "), safeUrl ? h("span", null, "  ", h("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer" }, "Open posting")) : null)),
+      h("div", { class: "sub" }, [j.company, j.location].filter(Boolean).join(", "), safeUrl ? h("span", null, "  ", h("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer" }, "Open posting")) : null),
+      statusHistory(j)),
     h("div", { class: "actions" }, statusSelect(j),
       h("button", { class: "btn", onclick: () => openExport("letter", j) }, ibtn("letter", "Preview and download letter")),
       h("button", { class: "btn primary", onclick: () => openExport("cv", j) }, ibtn("download", "Preview and download CV")))));
@@ -2376,7 +2713,7 @@ function viewApp(main) {
   main.append(h("div", { class: "seg big-seg", role: "tablist" }, tabs.map(([v, l, ic]) => h("button", { role: "tab", "aria-pressed": String(S.ui.tab === v), onclick: () => { S.ui.tab = v; S.ui.reviseText = ""; renderView(); } }, icon(ic, 16), h("span", { text: l })))));
   if (S.ui.tab === "cv") {
     main.append(h("div", { class: "split" },
-      h("div", null, improvePanel(j, "cv"), truthPanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
+      h("div", null, improvePanel(j, "cv"), truthPanel(j), layoutPanel(j), revisePanel(j, "cv"), cvEditor(j.cv, "etab", () => { saveJob(j); schedulePreview(); renderRail(); })),
       h("div", { class: "preview-wrap" }, h("div", { id: "preview", class: "pdf-preview", "data-kind": "cv", "data-src": "job" }, h("p", { class: "muted small", text: "Rendering preview…" })))));
   } else if (S.ui.tab === "letter") {
     main.append(h("div", { class: "split" },
@@ -2391,6 +2728,9 @@ function viewApp(main) {
     main.append(h("div", { class: "match-grid" },
       h("div", { class: "panel stack" },
         postingPanel(j, a),
+        h("div", { class: "panel" }, employerDocsPanel(j, () => { saveJob(j); render(); }, {
+          // Changing the posting drops a translation made for the old text; the Posting tab offers to translate again.
+          posting: { get: () => j.description || "", set: t => { if (t !== j.description) { j.description = t; j.postingEn = ""; j.postLang = looksEnglish(t) ? "English" : ""; } } } })),
         h("details", null, h("summary", { text: "Edit details" }), h("div", { class: "stack", style: "margin-top:12px" },
           h("div", { class: "grid2" },
             h("label", { class: "field" }, "Job title", h("input", { type: "text", value: j.role, oninput: e => { j.role = e.target.value; saveJob(j); } })),
@@ -2521,7 +2861,7 @@ async function runFit(j) {
   if (!AI.ready()) { toast(claudeErr({ code: "no_ai" })); return; }
   const ctl = new AbortController();
   S.ui.busy = { key: "fit:" + j.id, ctl }; renderView();
-  try { const old = j.fit; j.fit = normFit(await AIService.json("fit.assess", fitPrompt(j.cv, j.description || ""), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
+  try { const old = j.fit; j.fit = normFit(await AIService.json("fit.assess", fitPrompt(j.cv, postingWithDocs(j, 25000)), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
   catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
 }
@@ -2530,7 +2870,7 @@ async function suggestGapAnswer(j, gi) {
   const key = "gap:" + j.id + ":" + gi, ctl = new AbortController();
   S.ui.busy = { key, ctl }; renderView();
   try {
-    const prompt = renderPrompt("fit.gap-answer", { truth: TRUTH, gap: g.point, draft: g.answer || "(none)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv) });
+    const prompt = renderPrompt("fit.gap-answer", { truth: TRUTH, gap: g.point, draft: g.answer || "(none)", posting: postingWithDocs(j, 12000), cv: cvText(j.cv) });
     const t = await AIService.text("fit.gap-answer", withKB(prompt, g.point + " " + (j.description || "").slice(0, 400), 6), { signal: ctl.signal });
     g.answer = t.trim(); saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
@@ -2574,14 +2914,29 @@ function copyBtn(get, label) {
 // =====================================================================
 // Replies: recruiter messages and your answers
 // =====================================================================
+// F-REPLY-TONE: the tone of the reply, chosen per application and remembered. "" keeps the prompt's default
+// (polite, professional, warm and direct), so the default prompt is unchanged.
+const REPLY_TONES = [
+  ["", "Default (polite and professional)"],
+  ["humble", "Humble", "humble and modest: appreciative, never boastful, happy to learn"],
+  ["polite", "Polite", "especially polite and courteous"],
+  ["professional", "Professional", "professional and to the point, neutral and businesslike"],
+  ["warm", "Warm and friendly", "warm and friendly, personable but still professional"],
+  ["confident", "Confident", "confident and assertive about my fit, without arrogance"],
+  ["enthusiastic", "Enthusiastic", "enthusiastic and genuinely excited about the role"],
+  ["formal", "Formal", "formal, as in a traditional business letter"],
+  ["concise", "Short and direct", "short and direct: as few sentences as possible"],
+  ["grateful", "Grateful", "grateful and appreciative of their time and the opportunity"]
+];
+const toneText = id => ((REPLY_TONES.find(t => t[0] === id) || [])[2]) || "";
 function replyPrompt(j, extra, draft) {
   const thread = (j.replies || []).map(m => (m.from === "me" ? "ME" : "THEM") + " (" + new Date(m.at).toDateString() + "):\n" + m.text).join("\n\n---\n\n");
   const last = (j.replies || []).filter(m => m.from !== "me").slice(-1)[0];
   const prompt = renderPrompt("reply.draft", {
-    truth: TRUTH, draft: draft || "", instruction: extra || "", notes: candidateNotes(),
+    truth: TRUTH, draft: draft || "", instruction: extra || "", tone: toneText(j.replyTone), notes: candidateNotes(),
     gap_answers: (j.fit && j.fit.gaps || []).filter(g => g.answer).map(g => g.point + " → " + g.answer).join(" | ") || "(none)",
     role: j.role || "", company: j.company || "", status: j.status || "saved",
-    thread: thread || "(no messages yet; write a first message)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv)
+    thread: thread || "(no messages yet; write a first message)", posting: postingWithDocs(j, 12000), cv: cvText(j.cv)
   });
   return withKB(prompt, (last ? last.text : "") + " " + (extra || "") + " " + (j.description || "").slice(0, 300), 6);
 }
@@ -2614,15 +2969,24 @@ function replyThread(j) {
       h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => { const t = incoming.value.trim(); if (!t) { toast("Paste their message first."); return; } R.push({ id: uid(), from: "them", name: nameIn.value.trim(), text: t, at: Date.now() }); if (j.status === "saved") j.status = "applied"; saveJob(j); render(); } }, "Add to conversation"))),
     h("div", { class: "panel stack" },
       h("h2", { text: "Your reply", style: "margin:0" }),
-      h("textarea", { id: "reply-draft", rows: "9", value: j.replyDraft || "", readonly: busy, placeholder: "Write your reply here, or let Claude suggest one.", oninput: e => { j.replyDraft = e.target.value; saveJob(j); } }),
-      h("input", { type: "text", value: S.ui.replyInstr || "", placeholder: "Optional instruction, e.g. say I’m interested and ask if it’s permanent", oninput: e => { S.ui.replyInstr = e.target.value; } }),
+      h("textarea", { id: "reply-draft", rows: "9", value: j.replyDraft || "", readonly: busy, placeholder: "Write your reply here, or let Claude suggest one.",
+        oninput: e => { j.replyDraft = e.target.value; saveJob(j);
+          // Buttons that need a draft follow the text as it is typed (no redraw, so the cursor stays put).
+          const has = !!j.replyDraft.trim();
+          document.querySelectorAll("[data-needs-draft]").forEach(b => { b.disabled = !has || (b.dataset.needsAi === "1" && (!AI.ready() || !!S.ui.busy)); }); } }),
+      h("div", { class: "reply-opts" },
+        h("label", { class: "field tone-field" }, "Tone",
+          h("select", { id: "reply-tone", disabled: busy, onchange: e => { j.replyTone = e.target.value; saveJob(j); } },
+            REPLY_TONES.map(([v, l]) => { const o = h("option", { value: v, text: l }); if ((j.replyTone || "") === v) o.selected = true; return o; }))),
+        h("label", { class: "field", style: "flex:1;min-width:220px" }, "Instruction (optional)",
+          h("input", { type: "text", value: S.ui.replyInstr || "", placeholder: "e.g. say I’m interested and ask if it’s permanent", oninput: e => { S.ui.replyInstr = e.target.value; } }))),
       h("div", { class: "actions" },
         busy ? [h("span", { class: "thinking", text: "Claude is writing…" }), stopBtn()] : [
           h("button", { class: "btn primary", disabled: !AI.ready() || !!S.ui.busy, onclick: () => draftReply(j, "suggest") }, ibtn("sparkle", "Suggest a reply")),
-          h("button", { class: "btn", disabled: !AI.ready() || !!S.ui.busy || !(j.replyDraft || "").trim(), onclick: () => draftReply(j, "refine") }, ibtn("wand", "Refine my draft")),
+          h("button", { class: "btn", "data-needs-draft": "1", "data-needs-ai": "1", title: "Write or paste your own draft above; Claude polishes it in the chosen tone", disabled: !AI.ready() || !!S.ui.busy || !(j.replyDraft || "").trim(), onclick: () => draftReply(j, "refine") }, ibtn("wand", "Refine my draft")),
           S.ui.replyUndo && S.ui.replyUndo.id === j.id ? h("button", { class: "btn", onclick: () => { const cur = j.replyDraft; j.replyDraft = S.ui.replyUndo.text; S.ui.replyUndo.text = cur; saveJob(j); renderView(); } }, "Undo") : null,
           copyBtn(() => j.replyDraft || ""),
-          h("button", { class: "btn", disabled: !(j.replyDraft || "").trim(), onclick: () => { R.push({ id: uid(), from: "me", text: j.replyDraft.trim(), at: Date.now() }); j.replyDraft = ""; S.ui.replyUndo = null; saveJob(j); render(); toast("Saved to the conversation."); } }, "Mark as sent")]),
+          h("button", { class: "btn", "data-needs-draft": "1", disabled: !(j.replyDraft || "").trim(), onclick: () => { R.push({ id: uid(), from: "me", text: j.replyDraft.trim(), at: Date.now() }); j.replyDraft = ""; S.ui.replyUndo = null; saveJob(j); render(); toast("Saved to the conversation."); } }, "Mark as sent")]),
       h("p", { class: "muted small", style: "margin:0", text: "Claude uses the posting, your CV, your project notes and the whole conversation. Copy the text and send it yourself, then mark it as sent." })));
 }
 function viewReplies(main) {
@@ -2649,7 +3013,12 @@ function chatUI(msgs, key, send, emptyText, placeholder) {
   const busy = isBusy(key);
   const log = h("div", { class: "chat-log", id: "chat-log" });
   if (!msgs.length) log.append(h("p", { class: "muted small", text: emptyText }));
-  msgs.forEach(m => log.append(h("div", { class: "cmsg " + (m.role === "user" ? "me" : "ai") }, h("div", { class: "msg-text", text: m.content }))));
+  msgs.forEach((m, i) => log.append(h("div", { class: "cmsg " + (m.role === "user" ? "me" : "ai") }, h("div", { class: "msg-text", text: m.content }),
+    m.edit ? h("div", { class: "msg-edit" }, h("span", { class: "store-tag", text: m.edit === "letter" ? "Changed the cover letter" : m.edit === "layout" ? "Changed the CV layout" : "Changed the CV" }),
+      i === msgs.length - 1 && S.ui.prevDoc && S.ui.prevDoc.kind === (m.edit === "letter" ? "letter" : "cv") && !busy && activeJob()
+        ? h("button", { class: "btn small", onclick: () => { const j = activeJob(); undoDoc(j, m.edit === "letter" ? "letter" : "cv"); m.undone = true; j.chat.push({ role: "assistant", content: "Undone. The " + (m.edit === "letter" ? "cover letter" : "CV") + " is back to how it was.", at: Date.now() }); saveJob(j); renderView(); } }, ibtn("undo", "Undo"))
+        : null,
+      h("a", { href: "#app", class: "small", onclick: ev => { ev.preventDefault(); S.ui.tab = m.edit === "letter" ? "letter" : "cv"; renderView(); } }, m.edit === "letter" ? "Open the letter" : "Open the CV")) : null)));
   if (busy) log.append(h("div", { class: "cmsg ai" }, h("div", { class: "msg-text", id: "chat-stream" }, h("span", { class: "thinking", text: "Thinking…" }))));
   const ta = h("textarea", { rows: "3", id: "chat-in", placeholder, value: S.ui.chatDraft || "", oninput: e => { S.ui.chatDraft = e.target.value; },
     onkeydown: e => { if (e.key === "Enter" && !e.shiftKey && !busy) { e.preventDefault(); send(); } } });
@@ -2670,21 +3039,80 @@ async function runChat(store, key, buildTurns, save) {
   save(); S.ui.busy = null; renderView();
   setTimeout(() => { const i = $("#chat-in"); if (i) i.focus(); }, 0);
 }
+// F-CHAT-EDIT: in an application's chat, a message that asks to change the CV, the cover letter or the CV's page
+// layout is carried out, not just answered. A cheap check (an edit verb plus a CV word) decides whether to ask the
+// chat.route prompt; everything else goes straight to the normal chat, so questions cost no extra call.
+const EDIT_VERB = /\b(change|make|add|remove|delete|drop|replace|rewrite|reword|shorten|shrink|fit|move|reorder|update|edit|fix|put|cut|reduce|trim|tighten|expand|mention|include|highlight|emphasi[sz]e|use|avoid|bring)\b/i;
+const EDIT_TARGET = /\b(cv|resume|résumé|letter|page|pages|summary|bullets?|sections?|skills?|experience|projects?|gap|space|blank|empty|layout|margins?|headline|title|certifications?|education)\b/i;
+const looksLikeEdit = q => EDIT_VERB.test(q) && EDIT_TARGET.test(q);
+
+async function jobChatSend(j) {
+  const C = j.chat || (j.chat = []), key = "chat:" + j.id;
+  const q = (S.ui.chatDraft || "").trim();
+  const normal = () => runChat(C, key, q2 => jobChatTurns(j, q2), () => saveJob(j));
+  if (!q || !AI.ready() || !looksLikeEdit(q)) return normal();
+  C.push({ role: "user", content: q, at: Date.now() }); S.ui.chatDraft = ""; saveJob(j);
+  const ctl = new AbortController(); S.ui.busy = { key, ctl }; renderView();
+  let reply = null, edit = null;
+  try {
+    const l = layoutOf(j.cv);
+    let pages = "?"; try { pages = await cvPageCount(j.cv); } catch (e) {}
+    const r = await AIService.json("chat.route", renderPrompt("chat.route", { role: j.role || "the role", company: j.company || "the company", pages: String(pages),
+      flow: l.flow ? "yes" : "no", compact: l.compact ? "yes" : "no", message: q }), { signal: ctl.signal });
+    const action = r && r.action;
+    if (action === "layout") {
+      const L = r.layout || {};
+      if (L.pages) reply = await fitCvToPages(j, Math.max(1, Math.min(5, L.pages | 0)), { shorten: true, signal: ctl.signal });
+      else {
+        const nl = Object.assign({}, l); if (typeof L.flow === "boolean") nl.flow = L.flow; if (typeof L.compact === "boolean") nl.compact = L.compact;
+        if (!("flow" in L) && !("compact" in L)) nl.flow = true; // "fix the gap" with nothing specific: let sections flow
+        setCvLayout(j, nl, "Layout (chat)");
+        const n = await cvPageCount(j.cv);
+        reply = (r.reply ? r.reply + " " : "") + "Done" + describeLayout(cleanLayout(nl)) + ". The CV is now " + n + " page" + (n > 1 ? "s" : "") + "; the words are unchanged.";
+      }
+      edit = "layout";
+    } else if (action === "edit_cv" || action === "edit_letter") {
+      const kind = action === "edit_cv" ? "cv" : "letter";
+      const before = (scoreOf(j, kind) || {}).score;
+      const instruction = String(r.instruction || q);
+      if (kind === "cv") {
+        const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, postingWithDocs(j, 30000), instruction), { signal: ctl.signal, modelTier: "default" });
+        S.ui.prevDoc = { kind, data: clone(j.cv), score: before };
+        const keep = j.cv.layout; j.cv = mergeCV(j.cv, res); if (keep) j.cv.layout = keep;
+      } else {
+        const nl = await reviseLetter(j, instruction, ctl.signal);
+        S.ui.prevDoc = { kind, data: clone(j.letter), score: before }; j.letter = nl;
+      }
+      logScore(j, kind, before, "Chat: " + q.slice(0, 60)); saveJob(j);
+      const after = (scoreOf(j, kind) || {}).score;
+      let tail = "";
+      if (kind === "cv") { try { const n = await cvPageCount(j.cv); tail = ", " + n + " page" + (n > 1 ? "s" : ""); } catch (e) {} }
+      reply = (r.reply || "Done.") + " The " + (kind === "cv" ? "CV" : "cover letter") + " is updated (ATS " + before + " → " + after + tail + "). Read it through; Undo is below and in the " + (kind === "cv" ? "CV" : "Cover letter") + " tab.";
+      edit = kind;
+    }
+  } catch (e) { const m = claudeErr(e); if (m) reply = m; }
+  if (reply == null) { C.pop(); S.ui.chatDraft = q; S.ui.busy = null; return normal(); } // it was a question after all
+  C.push({ role: "assistant", content: reply, at: Date.now(), edit: edit || undefined });
+  saveJob(j); S.ui.busy = null; renderView();
+  setTimeout(() => { const i = $("#chat-in"); if (i) i.focus(); }, 0);
+}
+function jobChatTurns(j, q) {
+  const C = j.chat;
+  const ctx = withKB(renderPrompt("chat.application", {
+    truth: TRUTH, notes: candidateNotes(), role: j.role || "", company: j.company || "", location: j.location || "", status: j.status || "saved",
+    posting: postingWithDocs(j, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
+    has_fit: !!j.fit, fit_summary: j.fit ? j.fit.summary : "", fit_gaps: j.fit ? j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "",
+    replies: (j.replies || []).length ? j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""
+  }), q, 6);
+  return chatTurns(ctx, C.filter(m => !m.edit));
+}
 const chatTurns = (ctx, msgs) => [{ role: "user", content: ctx }, { role: "assistant", content: "Understood. Ask me anything." }].concat(msgs.slice(-24).map(m => ({ role: m.role, content: m.content })));
 function jobChatTab(main, j) {
   const C = j.chat || (j.chat = []);
   main.append(h("div", { class: "panel chat-panel" },
-    h("div", { class: "chat-head" }, h("span", { class: "muted small", text: "Ask about this job, your fit, the CV, the cover letter, interview prep or replies. Claude uses this application and your project notes." }),
+    h("div", { class: "chat-head" }, h("span", { class: "muted small", text: "Ask about this job, your fit, interview prep or replies — or tell Claude what to change in the CV, its page layout or the cover letter, and it does it (with Undo)." }),
       C.length ? h("button", { class: "btn small", onclick: () => { if (S.ui.confirm !== "clearchat") { S.ui.confirm = "clearchat"; renderView(); return; } j.chat = []; S.ui.confirm = null; saveJob(j); renderView(); } }, S.ui.confirm === "clearchat" ? "Confirm clear" : "Clear chat") : null),
-    chatUI(C, "chat:" + j.id, () => runChat(C, "chat:" + j.id, q => {
-      const ctx = withKB(renderPrompt("chat.application", {
-        truth: TRUTH, notes: candidateNotes(), role: j.role || "", company: j.company || "", location: j.location || "", status: j.status || "saved",
-        posting: (j.description || "").slice(0, 15000), cv: cvText(j.cv), letter: stripMd((j.letter && j.letter.paragraphs || []).join("\n\n")),
-        has_fit: !!j.fit, fit_summary: j.fit ? j.fit.summary : "", fit_gaps: j.fit ? j.fit.gaps.map(g => g.point + (g.answer ? " (my answer: " + g.answer + ")" : "")).join("; ") : "",
-        replies: (j.replies || []).length ? j.replies.map(m => (m.from === "me" ? "ME: " : "THEM: ") + m.text).join("\n---\n") : ""
-      }), q, 6);
-      return chatTurns(ctx, C);
-    }, () => saveJob(j)), "No messages yet. Try: “What will they ask me in the interview?” or “Is the salary likely to fit my level?”", "Ask about this application…")));
+    chatUI(C, "chat:" + j.id, () => jobChatSend(j), "No messages yet. Ask “What will they ask me in the interview?”, or tell Claude what to change: “page 2 has a big empty gap, fix it”, “fit the CV on 2 pages”, “make the summary shorter”.", "Ask about this application, or tell Claude what to change in the CV or letter…")));
 }
 function viewHistory(main) {
   const M = S.history.messages;
@@ -2826,6 +3254,7 @@ function exportModal() {
         h("div", { id: "preview", class: "pdf-preview", "data-kind": x.kind, "data-src": job ? "job" : "master" }, h("p", { class: "muted small", text: "Rendering preview…" })),
         h("div", { class: "dl-side" },
           h("p", { class: "small", style: "margin:0", text: "Check the preview, then pick a format." }),
+          S.ui.pdfFontMissing ? h("p", { class: "notice warn small", style: "margin:0", text: "The font for special letters (ł, Greek, Cyrillic…) couldn’t be loaded here, so the PDF uses the closest letters. Word and ODT keep every letter exactly." }) : null,
           h("button", { class: "btn primary", onclick: () => exportAs("pdf", x.kind, job) }, "PDF (as shown)"),
           h("button", { class: "btn", onclick: () => exportAs("docx", x.kind, job) }, "Word (.docx)"),
           h("button", { class: "btn", disabled: odtBlocked, title: odtBlocked ? "Available in the self-hosted app" : null, onclick: () => exportAs("odt", x.kind, job) }, "OpenDocument (.odt)"),
@@ -2859,6 +3288,23 @@ function connectPanel() {
   const box = h("div", { class: "panel stack", id: "connect" },
     h("h2", { class: "h-ic", style: "margin:0" }, icon("key", 20), "AI model connection"),
     h("p", { style: "margin:0" }, h("span", { class: "dot " + (AI.ready() ? "" : "err"), style: "display:inline-block;margin-right:8px" }), "Now using: ", h("strong", { text: AI.label() })));
+  if (window.__appdeskServer) {
+    append(box, [
+      h("p", { class: "muted small", style: "margin:0", text: "This page is served by the Application Desk service. Your documents are saved in the service’s database, and AI requests go through the model connected there (for example your Claude Code login, or an API key kept on the server)." }),
+      h("div", { class: "actions" },
+        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => {
+          S.ui.testMsg = { tone: "busy", text: "Testing…" }; render();
+          try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); S.ui.testMsg = { tone: "ok", text: "Connected: " + t.trim().slice(0, 60) }; toast("Connected: " + t.trim().slice(0, 30)); }
+          catch (e) { S.ui.testMsg = { tone: "err", text: claudeErr(e) || "Cancelled" }; }
+          render(); } }, "Test connection"),
+        h("a", { class: "btn", href: "/console.html", target: "_blank", rel: "noopener" }, "Open the service console"),
+        h("span", { class: "muted small", text: "Connect Claude Code or a server-side API key, see AI traces and the RAG evaluation there." }))]);
+    if (S.ui.testMsg) box.append(h("p", { class: "small test-result", role: "status", style: "margin:0;white-space:pre-wrap" },
+      h("span", { class: "dot " + (S.ui.testMsg.tone === "err" ? "err" : S.ui.testMsg.tone === "busy" ? "busy" : ""), style: "display:inline-block;margin-right:8px" }),
+      h("span", { text: S.ui.testMsg.text })));
+    if (AI.sample) return box; // the service's model is in use; the fields below are for a key kept in this browser instead
+    box.append(claudeCodeConnect());
+  }
   if (AI.framed) {
     append(box, [
       h("p", { class: "muted small", style: "margin:0", text: "Here inside claude.ai the app always runs on your Claude account. Claude’s viewer blocks this page from contacting any other AI service, so a key typed here could never be used." }),
@@ -2899,10 +3345,12 @@ function viewSettings(main) {
   main.append(themePanel());
   main.append(connectPanel());
   main.append(aiActivityPanel());
-  const storeTxt = Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
-  main.append(h("div", { class: "panel stack" },
-    h("h2", { class: "h-ic", style: "margin:0" }, icon("shield", 20), "Your data"),
-    h("p", { style: "margin:0", text: storeTxt }),
+  const si = storageInfo();
+  const storeTxt = window.__appdeskServer ? (si.detail || si.title) : Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
+  main.append(h("div", { class: "panel stack", id: "storage-card" },
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("database", 20), "Storage: where your data lives"),
+    h("p", { style: "margin:0" }, h("span", { class: "tb-store " + si.tone, style: "cursor:default;margin-right:8px;max-width:none;white-space:nowrap" }, icon("database", 14), h("span", { text: si.text })), h("span", { text: storeTxt })),
+    window.__appdeskServer ? storageChooser() : null,
     h("p", { class: "muted small", style: "margin:0", text: `${S.jobs.length} applications, ${S.projects.length} projects, ${S.jobs.reduce((a, j) => a + (j.replies || []).length, 0)} messages, ${S.jobs.reduce((a, j) => a + (j.chat || []).length, 0) + S.history.messages.length} chat messages.` }),
     h("div", { class: "actions" },
       h("input", { type: "file", id: "restore-file", class: "sr", accept: ".json", onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); } }),
@@ -2914,6 +3362,75 @@ function viewSettings(main) {
     h("p", { style: "margin:0", text: "This app is one HTML file with no server. Put index.html on Vercel, Netlify, GitHub Pages or any web host (or just open it from your computer), add an API key here, and restore your backup. Anyone you give it to uses their own key and keeps their own data in their browser." })));
 }
 
+
+// F-AI-03: connect the Claude Code login of the computer running the service (no API key). Shows what was found,
+// so "not connected" always comes with a reason and a next step.
+function claudeCodeConnect() {
+  const msg = S.ui.ccMsg;
+  const run = async () => {
+    S.ui.ccMsg = { tone: "busy", text: "Looking for Claude Code on this computer…" }; render();
+    try {
+      const d = await window.__appdeskService.detect();
+      if (!d.claudeCodeInstalled) {
+        S.ui.ccMsg = { tone: "err", text: d.claudeCodePath
+          ? "Found " + d.claudeCodePath + " but it did not answer `claude --version`. Open a terminal, run `claude` once and log in, then try again."
+          : "Claude Code was not found. Install it (claude.ai/code), run `claude` once in a terminal to log in, then restart the service. If it is installed somewhere unusual, start the service with CLAUDE_CODE_PATH set to the full path of claude.exe or claude.cmd." };
+        render(); return;
+      }
+      S.ui.ccMsg = { tone: "busy", text: "Found Claude Code " + (d.claudeCodeVersion || "") + (d.claudeCodePath ? " at " + d.claudeCodePath : "") + ". Connecting…" }; render();
+      await window.__appdeskService.connect("CLAUDE_CODE");
+      try { sessionStorage.removeItem("appdesk-cc-dismissed"); } catch (e) {}
+      toast("Connected to Claude Code");
+      location.reload(); // the page picks up the service's model on load
+    } catch (e) {
+      S.ui.ccMsg = { tone: "err", text: "Could not connect: " + (e && (e.message || e.code) || "unknown error") + ". If you are not logged in, run `claude` once in a terminal." };
+      render();
+    }
+  };
+  return h("div", { class: "cc-connect stack", style: "gap:8px" },
+    h("div", { class: "actions" },
+      h("button", { class: "btn primary", onclick: run, disabled: msg && msg.tone === "busy" }, ibtn("sparkle", "Connect Claude Code (your Claude login)")),
+      h("span", { class: "muted small", text: "Uses the Claude account you are logged in with in the Claude Code CLI on this computer. No API key needed." })),
+    msg ? h("p", { class: "small", role: "status", style: "margin:0" }, h("span", { class: "dot " + (msg.tone === "err" ? "err" : msg.tone === "busy" ? "busy" : ""), style: "display:inline-block;margin-right:8px" }), h("span", { text: msg.text })) : null);
+}
+
+// F-STORE-02: choose where the Application Desk service keeps data (permanent file or temporary memory).
+// The choice applies when the service starts, so "Switch" saves it and restarts the service, then reloads the page.
+function storageChooser() {
+  const st = window.__appdeskStorage;
+  if (!st) return h("p", { class: "muted small", style: "margin:0", text: "The service did not say where it stores data." });
+  if (!st.changeable) {
+    return h("p", { class: "muted small", style: "margin:0", text: st.active === "external"
+      ? "Set by the server configuration (" + st.location + "). Permanent; it can’t be switched from here."
+      : "Set by the server configuration; it can’t be switched from here." });
+  }
+  const opts = [
+    { mode: "file", title: "On this computer (permanent)", note: "A database file in " + st.location + ". Your applications, replies and CVs are kept when the service restarts." },
+    { mode: "memory", title: "Temporary (cleared on restart)", note: "Kept in memory only. Everything is gone when the service stops. For demos and trying things out." }
+  ];
+  const choose = async mode => {
+    if (mode === st.active && !st.restartRequired) return;
+    const leavingMemory = st.active === "memory";
+    const msg = (mode === "file" ? "Switch to permanent storage on this computer?" : "Switch to temporary storage? Data will be cleared whenever the service restarts.") +
+      "\n\nThe service restarts now (about 10–20 seconds) and this page reloads." +
+      (leavingMemory ? "\n\nWhat you have in temporary storage now is not moved. To keep it, press Cancel, use “Download full backup” below, switch, then “Restore from backup”." : "\n\nData saved in the other storage stays there and comes back if you switch back.");
+    if (!confirm(msg)) return;
+    try {
+      const s2 = await window.__appdeskService.setStorage(mode, true);
+      if (!s2.restartRequired) { render(); return; }
+      toast("Restarting the service…");
+      await window.__appdeskService.waitUntilBack();
+      location.reload();
+    } catch (e) { toast("Could not switch storage" + (e && e.message ? ": " + e.message : "")); window.__appdeskService.refreshStorage().then(render); }
+  };
+  return h("div", null,
+    h("div", { class: "store-opts", role: "radiogroup", "aria-label": "Storage" },
+      opts.map(o => h("button", { class: "store-opt", role: "radio", "aria-checked": String(st.selected === o.mode), "data-mode": o.mode, onclick: () => choose(o.mode) },
+        icon(o.mode === "file" ? "database" : "gauge", 20),
+        h("span", null, h("strong", null, o.title, st.active === o.mode ? h("span", { class: "store-tag", text: "in use" }) : null), h("span", { class: "muted", text: o.note }))))),
+    st.restartRequired ? h("p", { class: "muted small", style: "margin:0" }, "Your choice applies after the service restarts. ",
+      h("button", { class: "btn small", onclick: () => choose(st.selected) }, "Restart now")) : null);
+}
 
 // Observability: the last model calls made in this session (prompt id@version, time, size, contract issues)
 function aiActivityPanel() {
@@ -2927,7 +3444,8 @@ function aiActivityPanel() {
         h("td", { text: new Date(r.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }),
         h("td", { text: (r.ms / 1000).toFixed(1) + " s" }),
         h("td", { text: r.chars.toLocaleString("en-GB") + " chars" }),
-        h("td", { class: r.ok ? (r.issues.length ? "warn" : "ok") : "err", title: (r.issues || []).join("\n"), text: r.ok ? (r.issues.length ? r.issues.length + " contract issue(s)" : "OK") : r.error }))))) :
+        r.ok ? h("td", { class: r.issues.length ? "warn" : "ok", title: (r.issues || []).join("\n"), text: r.issues.length ? r.issues.length + " contract issue(s)" : "OK" })
+          : h("td", { class: "err", title: r.reason || r.error }, h("div", { text: r.error }), r.reason ? h("div", { class: "trace-reason", text: r.reason }) : null))))) :
       h("p", { class: "muted small", style: "margin:0", text: "No calls yet. Each CV, letter, fit check, reply and chat answer is listed here with its prompt version." }),
     h("p", { class: "muted small", style: "margin:0", text: "Kept only in this browser tab. Prompt texts live in prompts/*.md; output contracts in specs/schemas/ai." }));
 }
@@ -2992,16 +3510,17 @@ async function suggestImprovements(j, kind) {
   try {
     const prompt = renderPrompt("improve.suggest", {
       kind_name: kindName(kind), truth: TRUTH, is_letter: kind === "letter", missing: missing.join(", ") || "none",
-      posting: (j.description || "").slice(0, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
+      posting: postingWithDocs(j, 20000), doc_label: kind === "letter" ? "Cover letter" : "CV", doc, cv: kind === "letter" ? cvText(j.cv) : ""
     });
     const r = await AIService.json("improve.suggest", withKB(prompt, (j.description || "") + " " + missing.join(" "), 10), { signal: ctl.signal });
+    if (S.ui.suggSel) S.ui.suggSel[kind + ":" + j.id] = [];
     j[improveKey(kind)] = { at: Date.now(), suggestions: (r.suggestions || []).map(s => ({ title: String(s.title || ""), detail: String(s.detail || ""), evidence: String(s.evidence || "") })), canAdd: (r.canAdd || []).map(String), cannotAdd: (r.cannotAdd || []).map(String) };
     saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
 }
 async function reviseLetter(j, instruction, signal) {
-  const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), j.description || "", "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
+  const res = await AIService.json("letter.write", letterPrompt(Object.assign({}, S.master, { cv: j.cv, styleLetter: (j.letter.paragraphs || []).join("\n\n") }), postingWithDocs(j, 30000), "Revise the current letter (shown as the example) with this change: " + instruction), { signal, modelTier: "default" });
   if (!res || !Array.isArray(res.paragraphs)) throw { code: "invalid_json" };
   const nl = letterFrom(res); nl.date = j.letter.date || nl.date; return nl;
 }
@@ -3013,14 +3532,62 @@ async function applyImprovement(j, kind, instruction, key, label) {
       const nl = await reviseLetter(j, instruction, ctl.signal);
       S.ui.prevDoc = { kind, data: clone(j.letter), score: before }; j.letter = nl;
     } else {
-      const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, j.description || "", instruction), { signal: ctl.signal });
+      const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, postingWithDocs(j, 30000), instruction), { signal: ctl.signal });
       S.ui.prevDoc = { kind, data: clone(j.cv), score: before }; j.cv = mergeCV(j.cv, res);
     }
     logScore(j, kind, before, label); saveJob(j);
     const after = (scoreOf(j, kind) || {}).score;
     toast(`${kindName(kind)[0].toUpperCase() + kindName(kind).slice(1)} ATS score ${before} → ${after}.`);
+    S.ui.busy = null; renderView();
+    return true;
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
+  return false;
+}
+
+// F-ATS-MULTI: apply several suggestions in one revision. Applied suggestions stay in the list, marked, so it is
+// clear what has been done; they can't be applied twice.
+const suggSel = (j, kind) => { const m = S.ui.suggSel || (S.ui.suggSel = {}); const k = kind + ":" + j.id; return m[k] || (m[k] = []); };
+function markApplied(j, kind, idx) {
+  const I = j[improveKey(kind)]; if (!I) return;
+  idx.forEach(i => { if (I.suggestions[i]) { I.suggestions[i].applied = true; I.suggestions[i].appliedAt = Date.now(); } });
+  S.ui.suggSel[kind + ":" + j.id] = [];
+  S.ui.lastApplied = { jobId: j.id, kind, idx: idx.slice() }; // Undo un-marks them
+  saveJob(j);
+}
+async function applySuggestions(j, kind, idx) {
+  const I = j[improveKey(kind)]; if (!I || !idx.length) return;
+  const list = idx.map(i => I.suggestions[i]).filter(Boolean);
+  const instruction = list.length === 1 ? list[0].title + ": " + list[0].detail
+    : "Make all of these changes together, in one revision:\n" + list.map((s, n) => (n + 1) + ". " + s.title + ": " + s.detail).join("\n");
+  const key = list.length === 1 ? "one:" + kind + ":" + j.id + ":" + idx[0] : "multi:" + kind + ":" + j.id;
+  const ok = await applyImprovement(j, kind, instruction, key, list.length === 1 ? list[0].title : "Applied " + list.length + " suggestions");
+  if (ok) { markApplied(j, kind, idx); renderView(); }
+}
+function suggestionsBlock(j, kind, I) {
+  const sel = suggSel(j, kind);
+  const pending = I.suggestions.map((s, i) => i).filter(i => !I.suggestions[i].applied);
+  const nApplied = I.suggestions.length - pending.length;
+  const open = !(S.ui.suggClosed || {})[kind];
+  const busyMulti = isBusy("multi:" + kind + ":" + j.id);
+  const allOn = pending.length > 0 && pending.every(i => sel.includes(i));
+  const toggle = (i, on) => { const k = sel.indexOf(i); if (on && k < 0) sel.push(i); if (!on && k >= 0) sel.splice(k, 1); renderView(); };
+  return h("details", { class: "sugg-box", open, ontoggle: e => { (S.ui.suggClosed || (S.ui.suggClosed = {}))[kind] = !e.target.open; } },
+    h("summary", null, h("strong", { text: "Suggestions" }), h("span", { class: "muted small", text: " · " + I.suggestions.length + (nApplied ? " · " + nApplied + " applied" : "") })),
+    pending.length ? h("div", { class: "sugg-bar" },
+      h("label", { class: "check small" }, h("input", { type: "checkbox", checked: allOn, disabled: !!S.ui.busy, "aria-label": "Select all suggestions",
+        onchange: e => { sel.length = 0; if (e.target.checked) pending.forEach(i => sel.push(i)); renderView(); } }), " Select all"),
+      busyMulti ? [h("span", { class: "thinking", text: "Applying " + sel.length + " suggestions…" }), stopBtn()]
+        : h("button", { class: "btn small primary", disabled: !sel.length || !!S.ui.busy || !AI.ready(), onclick: () => applySuggestions(j, kind, sel.slice().sort((a, b) => a - b)) },
+          "Apply selected" + (sel.length ? " (" + sel.length + ")" : ""))) : h("p", { class: "muted small", style: "margin:6px 0 0", text: "All suggestions applied. Use Refresh suggestions for new ones." }),
+    h("div", { class: "sugg-list" }, I.suggestions.map((sg, i) => h("div", { class: "sugg" + (sg.applied ? " applied" : sel.includes(i) ? " selected" : "") },
+      sg.applied ? h("span", { class: "sugg-done", "aria-label": "Applied", text: "✓" })
+        : h("input", { type: "checkbox", class: "sugg-check", checked: sel.includes(i), disabled: !!S.ui.busy, "aria-label": "Select suggestion " + (i + 1) + ": " + sg.title, onchange: e => toggle(i, e.target.checked) }),
+      h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null,
+        sg.applied ? h("div", { class: "small applied-note", text: "Applied " + new Date(sg.appliedAt || Date.now()).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : null),
+      sg.applied ? h("span", { class: "store-tag", text: "Applied" })
+        : isBusy("one:" + kind + ":" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" })
+          : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applySuggestions(j, kind, [i]) }, "Apply")))));
 }
 function scoreHistory(j, kind) {
   const L = (j.scoreLog || []).filter(x => x.kind === kind);
@@ -3070,10 +3637,7 @@ function improvePanel(j, kind) {
       I ? [
         I.canAdd.length ? h("div", null, h("div", { class: "mini-h", text: "Can be added truthfully" }), h("div", { class: "chips" }, I.canAdd.map(k => h("span", { class: "chip ok", text: k })))) : null,
         I.cannotAdd.length ? h("div", null, h("div", { class: "mini-h", text: "No evidence — left out on purpose" }), h("div", { class: "chips" }, I.cannotAdd.map(k => h("span", { class: "chip miss", text: k })))) : null,
-        h("div", { class: "sugg-list" }, I.suggestions.map((sg, i) => h("div", { class: "sugg" },
-          h("div", { class: "sugg-n", text: String(i + 1) }),
-          h("div", null, h("strong", { text: sg.title }), h("div", { class: "small", text: sg.detail }), sg.evidence ? h("div", { class: "muted small", text: "Evidence: " + sg.evidence }) : null),
-          isBusy("one:" + kind + ":" + j.id + ":" + i) ? h("span", { class: "thinking", text: "Applying…" }) : h("button", { class: "btn small", disabled: !!S.ui.busy || !AI.ready(), onclick: () => applyImprovement(j, kind, sg.title + ": " + sg.detail, "one:" + kind + ":" + j.id + ":" + i, sg.title) }, "Apply"))))] : null) : null);
+        suggestionsBlock(j, kind, I)] : null) : null);
 }
 function undoDoc(j, kind) {
   const p = S.ui.prevDoc; if (!p || p.kind !== kind) return;
@@ -3081,6 +3645,8 @@ function undoDoc(j, kind) {
   const cur = kind === "cv" ? j.cv : j.letter;
   if (kind === "cv") j.cv = p.data; else j.letter = p.data;
   S.ui.prevDoc = { kind, data: cur, score: before };
+  const la = S.ui.lastApplied, I = j[improveKey(kind)];
+  if (la && la.jobId === j.id && la.kind === kind && I) { la.idx.forEach(i => { if (I.suggestions[i]) { delete I.suggestions[i].applied; delete I.suggestions[i].appliedAt; } }); S.ui.lastApplied = null; }
   logScore(j, kind, before, "Undo"); saveJob(j); renderView();
 }
 
@@ -3126,6 +3692,7 @@ const ICONS = {
   upload: '<path class="d" d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15z"/><path class="l" d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/>',
   undo: '<path class="l" d="M9 14 4.5 9.5 9 5M4.5 9.5h9a5.5 5.5 0 0 1 0 11H11"/>',
   palette: '<path class="d" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><path class="l" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><circle class="l f" cx="7.8" cy="11" r="1.1"/><circle class="l f" cx="10.5" cy="7.3" r="1.1"/><circle class="l f" cx="15" cy="7.6" r="1.1"/>',
+  database: '<path class="d" d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11z"/><ellipse class="l" cx="12" cy="6.5" rx="7" ry="3"/><path class="l" d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   wand: '<path class="d" d="m14.5 5.5 4 4L8 20l-4-4z"/><path class="l" d="m14.5 5.5 4 4L8 20l-4-4zM12 8l4 4M19 3v3M17.5 4.5h3M20 13v2M19 14h2"/>'
 };
 const NAV_ICON = { new: "new", apps: "apps", replies: "replies", history: "history", work: "work", master: "master", settings: "settings" };
@@ -3166,7 +3733,9 @@ function englishRatio(text) {
   return w.filter(x => EN_WORDS.has(x)).length / w.length;
 }
 const looksEnglish = t => englishRatio(t) >= 0.07;
-const postingForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
+const postingOnlyForATS = j => (j && j.postingEn && j.postLang && j.postLang.toLowerCase() !== "english") ? j.postingEn : (j && j.description) || "";
+// Plus any employer document the user marked "Count in ATS score" (F-JOB-DOCS).
+const postingForATS = j => { const extra = atsDocsText(j); return extra ? postingOnlyForATS(j) + "\n\n" + extra : postingOnlyForATS(j); };
 const LANG_NOTE = PROMPTS["rules.language-note"].body;
 async function translatePosting(text, signal) {
   const r = await AIService.json("posting.translate", renderPrompt("posting.translate", { posting: String(text).slice(0, 30000) }), { signal });
@@ -3219,6 +3788,207 @@ function reqChecklist(f) {
     nice.length ? [h("div", { class: "mini-h", style: "margin-top:12px", text: "Nice to have" }), h("ul", { class: "req-list" }, nice.map(row))] : null);
 }
 
+// ---------- Employer documents (F-JOB-DOCS) ----------
+// Employers often send more than the posting: a role profile, a job description PDF, a company presentation, an
+// interview brief. The user attaches them to an application (or to a new one before generating) and every AI step
+// reads them as reference next to the posting: CV tailoring, cover letter, fit check and gap answers, replies,
+// suggestions and chat. Only the extracted text is kept (no files), in the application document itself, so it
+// syncs wherever the application syncs (Claude account, this browser, or the Application Desk service).
+//
+// One document can be marked "This is the job posting" (when the employer sent the description as a file): its
+// text becomes the posting, and it is not repeated in the documents section. Unmarking puts back what the posting
+// field held before, unless the user has edited the text since.
+//
+// The ATS score stays a keyword match against the posting, so scores are comparable across applications; a
+// document the user marks "Count in ATS score" (a real job description, say) is added to the keyword source.
+
+const EMPLOYER_DOCS = { maxFiles: 5, maxChars: 40000, accept: ".pdf,.docx,.txt,.md" };
+
+const jobDocs = j => (j && Array.isArray(j.docs) ? j.docs.filter(d => d && typeof d.text === "string" && d.text.trim()) : []);
+
+// Posting text plus the employer documents, within one character budget, for prompts. The posting keeps at least
+// half of the budget; the documents share the rest evenly. A document identical to the posting is skipped.
+function postingWithDocs(j, limit) {
+  const base = String((j && j.description) || "");
+  const docs = jobDocs(j).filter(d => !d.asPosting && d.text.trim() !== base.trim());
+  if (!docs.length) return base.slice(0, limit);
+  const head = "\n\nEMPLOYER DOCUMENTS (shared by the employer for this application; use them as reference together with the posting. They describe the employer and the role, not the candidate, so never present anything in them as the candidate's experience.)\n";
+  const wrap = d => "\n--- Document: " + d.name + " ---\n";
+  const fixed = head.length + docs.reduce((n, d) => n + wrap(d).length, 0);
+  const docsWant = docs.reduce((n, d) => n + d.text.length, 0);
+  const postingKeep = Math.min(base.length, Math.max(Math.floor(limit / 2), limit - fixed - docsWant));
+  const per = Math.max(0, Math.floor((limit - postingKeep - fixed) / docs.length));
+  return base.slice(0, postingKeep) + head + docs.map(d => wrap(d) + d.text.trim().slice(0, per)).join("\n");
+}
+
+// Text the ATS engine matches against: the posting (or its English translation) plus documents marked for ATS.
+function atsDocsText(j) {
+  return jobDocs(j).filter(d => d.ats && !d.asPosting).map(d => d.text).join("\n\n"); // the posting is counted already
+}
+
+async function attachEmployerDocs(target, files, onChange) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  target.docs = Array.isArray(target.docs) ? target.docs : [];
+  for (const f of list) {
+    if (target.docs.length >= EMPLOYER_DOCS.maxFiles) { toast("Up to " + EMPLOYER_DOCS.maxFiles + " documents per application."); break; }
+    if (!/\.(pdf|docx|txt|md)$/i.test(f.name)) { toast(f.name + ": use PDF, Word (.docx), .txt or .md."); continue; }
+    toast("Reading " + f.name + "…");
+    try {
+      const raw = String(await readFileText(f) || "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (!raw) { toast(f.name + " has no readable text (a scanned PDF?). Paste the text into the posting instead."); continue; }
+      const text = raw.slice(0, EMPLOYER_DOCS.maxChars);
+      target.docs.push({ id: "doc-" + uid(), name: f.name.slice(0, 120), chars: raw.length, text, ats: false, addedAt: Date.now() });
+      toast(f.name + " attached" + (raw.length > text.length ? " (first " + EMPLOYER_DOCS.maxChars.toLocaleString() + " characters kept)" : "") + ".");
+    } catch (e) { toast("Couldn’t read " + f.name + "."); }
+  }
+  onChange();
+}
+
+const postingDoc = target => (Array.isArray(target && target.docs) ? target.docs : []).find(d => d && d.asPosting) || null;
+
+// Mark / unmark a document as the posting. `posting` reads and writes the posting text of the draft or the job.
+function setDocAsPosting(target, d, on, posting) {
+  const docs = target.docs || [];
+  const current = postingDoc(target);
+  if (on) {
+    if (!current) target.postingBeforeDoc = posting.get();   // what was pasted before, to put back on unmark
+    docs.forEach(x => { x.asPosting = x === d; });
+    posting.set(d.text);
+  } else {
+    d.asPosting = false;
+    if (posting.get().trim() === d.text.trim()) posting.set(target.postingBeforeDoc || "");
+    delete target.postingBeforeDoc;
+  }
+}
+
+// The documents panel: attach, see, use as the posting, mark for ATS, remove. `target` is a job, or the
+// new-application draft; `onChange` saves and redraws; `opts.posting` = { get, set } for the posting text.
+function employerDocsPanel(target, onChange, opts) {
+  opts = opts || {};
+  const docs = Array.isArray(target.docs) ? target.docs : [];
+  const inputId = "edocs-" + (target.id || "draft");
+  const input = h("input", { type: "file", id: inputId, class: "sr", multiple: true, accept: EMPLOYER_DOCS.accept, disabled: !!opts.disabled,
+    onchange: e => { const fs = e.target.files; attachEmployerDocs(target, fs, onChange); e.target.value = ""; } });
+  return h("div", { class: "edocs", "data-edocs": target.id || "draft" },
+    h("div", { class: "edocs-head" },
+      h("div", null, h("div", { class: "mini-h h-ic" }, icon("posting", 16), "Employer documents" + (docs.length ? " (" + docs.length + ")" : "")),
+        h("div", { class: "muted small", text: "Role profile, job description PDF, company presentation… Claude uses them as reference for the CV, letter, fit check, replies and chat." })),
+      h("label", { class: "btn small" + (opts.disabled ? " disabled" : ""), for: inputId }, ibtn("upload", "Attach documents")), input),
+    docs.length ? h("ul", { class: "edocs-list" }, docs.map(d => {
+      const edited = d.asPosting && opts.posting && opts.posting.get().trim() !== d.text.trim();
+      return h("li", { class: "edoc" + (d.asPosting ? " is-posting" : ""), "data-doc": d.id },
+        h("div", { class: "edoc-main" },
+          h("strong", { text: d.name }),
+          d.asPosting ? h("span", { class: "store-tag", text: edited ? "Job posting (edited)" : "Job posting" }) : h("span", { class: "store-tag ref", text: "Reference" }),
+          h("span", { class: "muted small", text: " · " + (d.chars || d.text.length).toLocaleString() + " characters" + ((d.chars || 0) > d.text.length ? " (first " + d.text.length.toLocaleString() + " kept)" : "") })),
+        h("p", { class: "muted small", style: "margin:0", text: d.asPosting
+          ? "Used as the job posting: every step reads it as the posting itself, and the ATS score is measured against it."
+          : "Used as reference next to the posting in every step." + (d.ats ? " Its keywords also count in the ATS score." : "") }),
+        h("details", { class: "edoc-view" }, h("summary", { text: "View text" }), h("div", { class: "posting edoc-text", text: d.text })),
+        h("div", { class: "edoc-actions" },
+          opts.posting ? h("label", { class: "check small", title: "Use this document's text as the job posting (for a job description the employer sent as a file). Only one document can be the posting." },
+            h("input", { type: "checkbox", checked: !!d.asPosting, disabled: !!opts.disabled, onchange: e => { setDocAsPosting(target, d, e.target.checked, opts.posting); onChange(); } }), " This is the job posting") : null,
+          h("label", { class: "check small", title: d.asPosting ? "The posting is always in the ATS score" : "Add this document's keywords to the ATS score (use it for a real job description, not a company brochure)" },
+            h("input", { type: "checkbox", checked: !!(d.ats || d.asPosting), disabled: !!opts.disabled || !!d.asPosting, onchange: e => { d.ats = e.target.checked; onChange(); } }), " Count in ATS score"),
+          h("button", { class: "btn small ghost", disabled: !!opts.disabled, "aria-label": "Remove " + d.name,
+            onclick: () => { if (d.asPosting && opts.posting) setDocAsPosting(target, d, false, opts.posting); target.docs = docs.filter(x => x.id !== d.id); onChange(); } }, "Remove")));
+    })) : null);
+}
+// ---------- CV page layout (F-CV-LAYOUT) ----------
+// The PDF design moves a whole block (an experience entry, the skills table) to the next page when it does not fit,
+// which can leave a big empty space at the bottom of a page and push the CV onto an extra page. Two layout options
+// fix that without touching the words, stored on the CV itself (cv.layout) so preview and every export agree:
+//   flow    - sections and entries may continue on the next page
+//   compact - tighter top and bottom margins on continuation pages
+// "Fit to N pages" tries the options from the smallest change upwards and keeps the first that fits; if even the
+// tightest layout is too long, it says so and offers to shorten the content with Claude.
+
+const LAYOUT_TRIES = [{}, { flow: true }, { flow: true, compact: true }];
+const layoutOf = cv => (cv && cv.layout) || {};
+const cleanLayout = l => { const o = {}; if (l && l.flow) o.flow = true; if (l && l.compact) o.compact = true; return o; };
+
+async function cvPageCount(cv) {
+  await loadScript(LIBS.jspdf);
+  return DESK.cvPages(window.jspdf.jsPDF, cv, await pdfOpts("cv", cv));
+}
+
+// The smallest layout change that fits the CV on `pages` pages (or the tightest one, with fits = false).
+async function planFit(cv, pages) {
+  let last = null;
+  for (const t of LAYOUT_TRIES) {
+    const n = await cvPageCount(Object.assign({}, cv, { layout: t }));
+    last = { layout: t, pages: n, fits: n <= pages };
+    if (last.fits) return last;
+  }
+  return last;
+}
+
+function setCvLayout(j, layout, label) {
+  const before = (scoreOf(j, "cv") || {}).score;
+  S.ui.prevDoc = { kind: "cv", data: clone(j.cv), score: before };
+  const l = cleanLayout(layout);
+  if (Object.keys(l).length) j.cv.layout = l; else delete j.cv.layout;
+  logScore(j, "cv", before, label || "Layout");
+  saveJob(j);
+}
+
+// Fit the CV on `pages` pages. Returns a sentence describing what happened (also used as the chat reply).
+async function fitCvToPages(j, pages, opts) {
+  opts = opts || {};
+  const before = await cvPageCount(j.cv);
+  const plan = await planFit(j.cv, pages);
+  if (plan.fits) {
+    const same = JSON.stringify(cleanLayout(plan.layout)) === JSON.stringify(cleanLayout(layoutOf(j.cv)));
+    if (!same) setCvLayout(j, plan.layout, "Fit to " + pages + " page" + (pages > 1 ? "s" : ""));
+    return before <= pages && same ? "The CV already fits on " + pages + " page" + (pages > 1 ? "s" : "") + "."
+      : "Done: the CV now fits on " + plan.pages + " page" + (plan.pages > 1 ? "s" : "") + " (was " + before + ")" + describeLayout(plan.layout) + ". The words are unchanged.";
+  }
+  setCvLayout(j, plan.layout, "Tighter layout");
+  if (opts.shorten && AI.ready()) {
+    const instr = "Shorten the CV so it fits on " + pages + " A4 page" + (pages > 1 ? "s" : "") + " (it is " + plan.pages + " now with the tightest layout): tighten the summary, merge or remove the least relevant bullets for this posting, and keep every fact true. Do not remove the most relevant experience or the skills this posting asks for.";
+    const res = await AIService.json("cv.tailor", cvPrompt({ cv: j.cv }, postingWithDocs(j, 30000), instr), { signal: opts.signal });
+    const keepLayout = clone(j.cv.layout);
+    j.cv = mergeCV(j.cv, res); if (keepLayout) j.cv.layout = keepLayout;
+    saveJob(j);
+    const after = await cvPageCount(j.cv);
+    return "The tightest layout still gave " + plan.pages + " pages, so I shortened the content: the CV is now " + after + " page" + (after > 1 ? "s" : "") + ". Check the changes in the CV tab (Undo is there).";
+  }
+  return "Even with the tightest layout the CV is " + plan.pages + " pages. Shorten the content to reach " + pages + ": ask in Chat (for example “shorten the CV to " + pages + " pages”) or use Revise.";
+}
+function describeLayout(l) {
+  const p = [];
+  if (l.flow) p.push("sections now continue on the next page instead of leaving gaps");
+  if (l.compact) p.push("tighter page margins");
+  return p.length ? ": " + p.join(" and ") : "";
+}
+
+// Panel in the CV tab: page count, the two options, and Fit to N pages.
+function layoutPanel(j) {
+  const l = layoutOf(j.cv), open = S.ui.layoutOpen;
+  const busy = isBusy("fit:" + j.id);
+  const target = S.ui.fitPages || 2;
+  const toggle = (key, on) => { const nl = Object.assign({}, l); nl[key] = on; setCvLayout(j, nl, on ? "Layout: " + key : "Layout: " + key + " off"); renderView(); };
+  const runFit = async () => {
+    const ctl = new AbortController(); S.ui.busy = { key: "fit:" + j.id, ctl }; renderView();
+    try { toast(await fitCvToPages(j, target, { shorten: false })); } catch (e) { const m = claudeErr(e); if (m) toast(m); }
+    S.ui.busy = null; renderView();
+  };
+  return h("details", { class: "panel layout-panel", open: !!open, ontoggle: e => { S.ui.layoutOpen = e.target.open; } },
+    h("summary", null, h("strong", { text: "Page layout" }), h("span", { class: "muted small", id: "cv-pages", text: S.ui.pageCount ? " · " + S.ui.pageCount + " page" + (S.ui.pageCount > 1 ? "s" : "") : "" }),
+      l.flow || l.compact ? h("span", { class: "store-tag", text: [l.flow ? "no gaps" : "", l.compact ? "tight margins" : ""].filter(Boolean).join(" · ") }) : null),
+    h("div", { class: "stack", style: "gap:8px;margin-top:10px" },
+      h("label", { class: "check small" }, h("input", { type: "checkbox", checked: !!l.flow, onchange: e => toggle("flow", e.target.checked) }),
+        " Let sections continue on the next page (removes big empty gaps at the bottom of a page)"),
+      h("label", { class: "check small" }, h("input", { type: "checkbox", checked: !!l.compact, onchange: e => toggle("compact", e.target.checked) }),
+        " Tighter top and bottom margins"),
+      h("div", { class: "actions" },
+        h("span", { class: "small", text: "Fit to" }),
+        h("select", { "aria-label": "Pages", onchange: e => { S.ui.fitPages = +e.target.value; } }, [1, 2, 3].map(n => { const o = h("option", { value: String(n), text: n + " page" + (n > 1 ? "s" : "") }); if (n === target) o.selected = true; return o; })),
+        busy ? h("span", { class: "thinking", text: "Fitting…" }) : h("button", { class: "btn small", onclick: runFit }, "Fit"),
+        S.ui.prevDoc && S.ui.prevDoc.kind === "cv" && !S.ui.busy ? h("button", { class: "btn small", onclick: () => undoDoc(j, "cv") }, ibtn("undo", "Undo")) : null),
+      h("p", { class: "muted small", style: "margin:0", text: "Layout changes don’t change any words. You can also ask in Chat, for example “page 2 has a big gap, fix it” or “fit the CV on 2 pages”." })));
+}
 // =====================================================================
 // Themes (app colours only — CV and letter PDFs keep their own design)
 // =====================================================================
@@ -3291,10 +4061,11 @@ function topBar() {
       h("span", { class: "tb-ic" }, icon(ic, 16)),
       h("span", { class: "tb-title", text: title }),
       j ? [h("span", { class: "tb-sep", "aria-hidden": "true", text: "/" }), h("span", { class: "tb-sub", text: [j.company, j.role].filter(Boolean).join(" · ") || "Untitled" })] : null),
+    h("div", { class: "tb-right" }, storageChip(),
     h("div", { class: "tb-themes", role: "radiogroup", "aria-label": "Theme" },
       h("span", { class: "tb-tlabel" }, icon("palette", 15), h("span", { class: "tb-tname", text: t.name })),
       h("div", { class: "tb-dots" }, THEMES.map(x => h("button", { class: "tb-tile", role: "radio", "aria-checked": String(cur === x.id), "aria-label": x.name + " theme", "data-name": x.name,
-        onclick: () => { applyTheme(x.id, true); render(); } }, themeIcon(x, 28))))));
+        onclick: () => { applyTheme(x.id, true); render(); } }, themeIcon(x, 28)))))));
 }
 
 // ---------- routing & boot ----------
@@ -3330,7 +4101,8 @@ function applyDocs(data, merge) {
 async function boot() {
   const hv = (location.hash || "").slice(1);
   S.view = VIEWS.includes(hv) ? hv : "new";
-  AI.framed = !!(window.claude && typeof window.claude.use === "function");
+  // Inside claude.ai only; when the Application Desk service provides window.claude, a browser key is still allowed.
+  AI.framed = !!(window.claude && typeof window.claude.use === "function") && !window.__appdeskServer;
   render();
   capUse("sample").then(s => { AI.sample = s; if (S.loaded) render(); });
   capUse("downloads").then(d => { S.caps.downloads = d; });
@@ -3338,7 +4110,7 @@ async function boot() {
   let data = {};
   try { data = await Store.load(); } catch (e) { S.loadError = true; Store.mode = "unreachable"; }
   applyDocs(data, false);
-  if (!hv && !AI.framed && !AI.configured) S.view = "settings";
+  if (!hv && !AI.framed && !window.__appdeskServer && !AI.configured) S.view = "settings";
   else if (!hv && cvEmpty(S.master.cv)) S.view = "master";
   S.loaded = true;
   render();

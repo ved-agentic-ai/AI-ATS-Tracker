@@ -23,6 +23,23 @@ function connectPanel() {
   const box = h("div", { class: "panel stack", id: "connect" },
     h("h2", { class: "h-ic", style: "margin:0" }, icon("key", 20), "AI model connection"),
     h("p", { style: "margin:0" }, h("span", { class: "dot " + (AI.ready() ? "" : "err"), style: "display:inline-block;margin-right:8px" }), "Now using: ", h("strong", { text: AI.label() })));
+  if (window.__appdeskServer) {
+    append(box, [
+      h("p", { class: "muted small", style: "margin:0", text: "This page is served by the Application Desk service. Your documents are saved in the service’s database, and AI requests go through the model connected there (for example your Claude Code login, or an API key kept on the server)." }),
+      h("div", { class: "actions" },
+        h("button", { class: "btn", disabled: !AI.sample, onclick: async () => {
+          S.ui.testMsg = { tone: "busy", text: "Testing…" }; render();
+          try { const t = await AIService.text("connection.test", renderPrompt("connection.test"), {}); S.ui.testMsg = { tone: "ok", text: "Connected: " + t.trim().slice(0, 60) }; toast("Connected: " + t.trim().slice(0, 30)); }
+          catch (e) { S.ui.testMsg = { tone: "err", text: claudeErr(e) || "Cancelled" }; }
+          render(); } }, "Test connection"),
+        h("a", { class: "btn", href: "/console.html", target: "_blank", rel: "noopener" }, "Open the service console"),
+        h("span", { class: "muted small", text: "Connect Claude Code or a server-side API key, see AI traces and the RAG evaluation there." }))]);
+    if (S.ui.testMsg) box.append(h("p", { class: "small test-result", role: "status", style: "margin:0;white-space:pre-wrap" },
+      h("span", { class: "dot " + (S.ui.testMsg.tone === "err" ? "err" : S.ui.testMsg.tone === "busy" ? "busy" : ""), style: "display:inline-block;margin-right:8px" }),
+      h("span", { text: S.ui.testMsg.text })));
+    if (AI.sample) return box; // the service's model is in use; the fields below are for a key kept in this browser instead
+    box.append(claudeCodeConnect());
+  }
   if (AI.framed) {
     append(box, [
       h("p", { class: "muted small", style: "margin:0", text: "Here inside claude.ai the app always runs on your Claude account. Claude’s viewer blocks this page from contacting any other AI service, so a key typed here could never be used." }),
@@ -63,10 +80,12 @@ function viewSettings(main) {
   main.append(themePanel());
   main.append(connectPanel());
   main.append(aiActivityPanel());
-  const storeTxt = Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
-  main.append(h("div", { class: "panel stack" },
-    h("h2", { class: "h-ic", style: "margin:0" }, icon("shield", 20), "Your data"),
-    h("p", { style: "margin:0", text: storeTxt }),
+  const si = storageInfo();
+  const storeTxt = window.__appdeskServer ? (si.detail || si.title) : Store.mode === "cloud" ? "Saved to your Claude account, with a full copy in this browser." : Store.mode === "local" ? "Saved in this browser (IndexedDB). Download backups regularly." : "Not saved.";
+  main.append(h("div", { class: "panel stack", id: "storage-card" },
+    h("h2", { class: "h-ic", style: "margin:0" }, icon("database", 20), "Storage: where your data lives"),
+    h("p", { style: "margin:0" }, h("span", { class: "tb-store " + si.tone, style: "cursor:default;margin-right:8px;max-width:none;white-space:nowrap" }, icon("database", 14), h("span", { text: si.text })), h("span", { text: storeTxt })),
+    window.__appdeskServer ? storageChooser() : null,
     h("p", { class: "muted small", style: "margin:0", text: `${S.jobs.length} applications, ${S.projects.length} projects, ${S.jobs.reduce((a, j) => a + (j.replies || []).length, 0)} messages, ${S.jobs.reduce((a, j) => a + (j.chat || []).length, 0) + S.history.messages.length} chat messages.` }),
     h("div", { class: "actions" },
       h("input", { type: "file", id: "restore-file", class: "sr", accept: ".json", onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); } }),
@@ -78,6 +97,75 @@ function viewSettings(main) {
     h("p", { style: "margin:0", text: "This app is one HTML file with no server. Put index.html on Vercel, Netlify, GitHub Pages or any web host (or just open it from your computer), add an API key here, and restore your backup. Anyone you give it to uses their own key and keeps their own data in their browser." })));
 }
 
+
+// F-AI-03: connect the Claude Code login of the computer running the service (no API key). Shows what was found,
+// so "not connected" always comes with a reason and a next step.
+function claudeCodeConnect() {
+  const msg = S.ui.ccMsg;
+  const run = async () => {
+    S.ui.ccMsg = { tone: "busy", text: "Looking for Claude Code on this computer…" }; render();
+    try {
+      const d = await window.__appdeskService.detect();
+      if (!d.claudeCodeInstalled) {
+        S.ui.ccMsg = { tone: "err", text: d.claudeCodePath
+          ? "Found " + d.claudeCodePath + " but it did not answer `claude --version`. Open a terminal, run `claude` once and log in, then try again."
+          : "Claude Code was not found. Install it (claude.ai/code), run `claude` once in a terminal to log in, then restart the service. If it is installed somewhere unusual, start the service with CLAUDE_CODE_PATH set to the full path of claude.exe or claude.cmd." };
+        render(); return;
+      }
+      S.ui.ccMsg = { tone: "busy", text: "Found Claude Code " + (d.claudeCodeVersion || "") + (d.claudeCodePath ? " at " + d.claudeCodePath : "") + ". Connecting…" }; render();
+      await window.__appdeskService.connect("CLAUDE_CODE");
+      try { sessionStorage.removeItem("appdesk-cc-dismissed"); } catch (e) {}
+      toast("Connected to Claude Code");
+      location.reload(); // the page picks up the service's model on load
+    } catch (e) {
+      S.ui.ccMsg = { tone: "err", text: "Could not connect: " + (e && (e.message || e.code) || "unknown error") + ". If you are not logged in, run `claude` once in a terminal." };
+      render();
+    }
+  };
+  return h("div", { class: "cc-connect stack", style: "gap:8px" },
+    h("div", { class: "actions" },
+      h("button", { class: "btn primary", onclick: run, disabled: msg && msg.tone === "busy" }, ibtn("sparkle", "Connect Claude Code (your Claude login)")),
+      h("span", { class: "muted small", text: "Uses the Claude account you are logged in with in the Claude Code CLI on this computer. No API key needed." })),
+    msg ? h("p", { class: "small", role: "status", style: "margin:0" }, h("span", { class: "dot " + (msg.tone === "err" ? "err" : msg.tone === "busy" ? "busy" : ""), style: "display:inline-block;margin-right:8px" }), h("span", { text: msg.text })) : null);
+}
+
+// F-STORE-02: choose where the Application Desk service keeps data (permanent file or temporary memory).
+// The choice applies when the service starts, so "Switch" saves it and restarts the service, then reloads the page.
+function storageChooser() {
+  const st = window.__appdeskStorage;
+  if (!st) return h("p", { class: "muted small", style: "margin:0", text: "The service did not say where it stores data." });
+  if (!st.changeable) {
+    return h("p", { class: "muted small", style: "margin:0", text: st.active === "external"
+      ? "Set by the server configuration (" + st.location + "). Permanent; it can’t be switched from here."
+      : "Set by the server configuration; it can’t be switched from here." });
+  }
+  const opts = [
+    { mode: "file", title: "On this computer (permanent)", note: "A database file in " + st.location + ". Your applications, replies and CVs are kept when the service restarts." },
+    { mode: "memory", title: "Temporary (cleared on restart)", note: "Kept in memory only. Everything is gone when the service stops. For demos and trying things out." }
+  ];
+  const choose = async mode => {
+    if (mode === st.active && !st.restartRequired) return;
+    const leavingMemory = st.active === "memory";
+    const msg = (mode === "file" ? "Switch to permanent storage on this computer?" : "Switch to temporary storage? Data will be cleared whenever the service restarts.") +
+      "\n\nThe service restarts now (about 10–20 seconds) and this page reloads." +
+      (leavingMemory ? "\n\nWhat you have in temporary storage now is not moved. To keep it, press Cancel, use “Download full backup” below, switch, then “Restore from backup”." : "\n\nData saved in the other storage stays there and comes back if you switch back.");
+    if (!confirm(msg)) return;
+    try {
+      const s2 = await window.__appdeskService.setStorage(mode, true);
+      if (!s2.restartRequired) { render(); return; }
+      toast("Restarting the service…");
+      await window.__appdeskService.waitUntilBack();
+      location.reload();
+    } catch (e) { toast("Could not switch storage" + (e && e.message ? ": " + e.message : "")); window.__appdeskService.refreshStorage().then(render); }
+  };
+  return h("div", null,
+    h("div", { class: "store-opts", role: "radiogroup", "aria-label": "Storage" },
+      opts.map(o => h("button", { class: "store-opt", role: "radio", "aria-checked": String(st.selected === o.mode), "data-mode": o.mode, onclick: () => choose(o.mode) },
+        icon(o.mode === "file" ? "database" : "gauge", 20),
+        h("span", null, h("strong", null, o.title, st.active === o.mode ? h("span", { class: "store-tag", text: "in use" }) : null), h("span", { class: "muted", text: o.note }))))),
+    st.restartRequired ? h("p", { class: "muted small", style: "margin:0" }, "Your choice applies after the service restarts. ",
+      h("button", { class: "btn small", onclick: () => choose(st.selected) }, "Restart now")) : null);
+}
 
 // Observability: the last model calls made in this session (prompt id@version, time, size, contract issues)
 function aiActivityPanel() {
@@ -91,7 +179,8 @@ function aiActivityPanel() {
         h("td", { text: new Date(r.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }),
         h("td", { text: (r.ms / 1000).toFixed(1) + " s" }),
         h("td", { text: r.chars.toLocaleString("en-GB") + " chars" }),
-        h("td", { class: r.ok ? (r.issues.length ? "warn" : "ok") : "err", title: (r.issues || []).join("\n"), text: r.ok ? (r.issues.length ? r.issues.length + " contract issue(s)" : "OK") : r.error }))))) :
+        r.ok ? h("td", { class: r.issues.length ? "warn" : "ok", title: (r.issues || []).join("\n"), text: r.issues.length ? r.issues.length + " contract issue(s)" : "OK" })
+          : h("td", { class: "err", title: r.reason || r.error }, h("div", { text: r.error }), r.reason ? h("div", { class: "trace-reason", text: r.reason }) : null))))) :
       h("p", { class: "muted small", style: "margin:0", text: "No calls yet. Each CV, letter, fit check, reply and chat answer is listed here with its prompt version." }),
     h("p", { class: "muted small", style: "margin:0", text: "Kept only in this browser tab. Prompt texts live in prompts/*.md; output contracts in specs/schemas/ai." }));
 }

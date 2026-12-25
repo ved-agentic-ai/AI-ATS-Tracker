@@ -28,6 +28,7 @@ const ICONS = {
   upload: '<path class="d" d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15z"/><path class="l" d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/>',
   undo: '<path class="l" d="M9 14 4.5 9.5 9 5M4.5 9.5h9a5.5 5.5 0 0 1 0 11H11"/>',
   palette: '<path class="d" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><path class="l" d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.8-1.7h2A3.7 3.7 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z"/><circle class="l f" cx="7.8" cy="11" r="1.1"/><circle class="l f" cx="10.5" cy="7.3" r="1.1"/><circle class="l f" cx="15" cy="7.6" r="1.1"/>',
+  database: '<path class="d" d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11z"/><ellipse class="l" cx="12" cy="6.5" rx="7" ry="3"/><path class="l" d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   wand: '<path class="d" d="m14.5 5.5 4 4L8 20l-4-4z"/><path class="l" d="m14.5 5.5 4 4L8 20l-4-4zM12 8l4 4M19 3v3M17.5 4.5h3M20 13v2M19 14h2"/>'
 };
 const NAV_ICON = { new: "new", apps: "apps", replies: "replies", history: "history", work: "work", master: "master", settings: "settings" };

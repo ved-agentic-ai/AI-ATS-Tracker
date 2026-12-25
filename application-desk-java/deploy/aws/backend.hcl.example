@@ -1,0 +1,4 @@
+# Copy to backend.hcl (git-ignored):  terraform init -backend-config=backend.hcl
+bucket = "my-terraform-state-bucket"     # private, versioned, encrypted S3 bucket created once by hand
+key    = "application-desk/prod.tfstate"
+region = "eu-north-1"

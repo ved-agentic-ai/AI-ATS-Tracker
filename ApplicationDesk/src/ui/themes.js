@@ -70,9 +70,10 @@ function topBar() {
       h("span", { class: "tb-ic" }, icon(ic, 16)),
       h("span", { class: "tb-title", text: title }),
       j ? [h("span", { class: "tb-sep", "aria-hidden": "true", text: "/" }), h("span", { class: "tb-sub", text: [j.company, j.role].filter(Boolean).join(" · ") || "Untitled" })] : null),
+    h("div", { class: "tb-right" }, storageChip(),
     h("div", { class: "tb-themes", role: "radiogroup", "aria-label": "Theme" },
       h("span", { class: "tb-tlabel" }, icon("palette", 15), h("span", { class: "tb-tname", text: t.name })),
       h("div", { class: "tb-dots" }, THEMES.map(x => h("button", { class: "tb-tile", role: "radio", "aria-checked": String(cur === x.id), "aria-label": x.name + " theme", "data-name": x.name,
-        onclick: () => { applyTheme(x.id, true); render(); } }, themeIcon(x, 28))))));
+        onclick: () => { applyTheme(x.id, true); render(); } }, themeIcon(x, 28)))))));
 }
 

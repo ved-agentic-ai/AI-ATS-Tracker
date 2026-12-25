@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application Desk service</title>
+<style>
+  :root { --navy:#2E3A4F; --teal:#4A9B9C; --bg:#EEF1F3; --card:#fff; --muted:#5b6675; --line:#dde3e8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:#1f2630; }
+  header { background:var(--navy); color:#fff; padding:18px 28px; }
+  header h1 { margin:0; font-size:20px; } header p { margin:4px 0 0; opacity:.8; font-size:13px; }
+  main { max-width:880px; margin:24px auto; padding:0 16px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  h2 { font-size:16px; margin:0 0 10px; color:var(--navy); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { background:var(--teal); color:#fff; border:0; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--navy); border:1px solid var(--line); }
+  input, select, textarea { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  textarea { width:100%; min-height:110px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .ask { border-left:4px solid var(--teal); background:#f3fafa; padding:12px 14px; border-radius:8px; margin:10px 0 0; }
+  .ok { color:#2e7d4f; } .err { color:#b3261e; }
+  pre { background:#f6f8fa; padding:12px; border-radius:8px; overflow:auto; max-height:320px; font-size:12.5px; }
+  a { color:var(--teal); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Application Desk service</h1>
+  <p>Java / Spring Boot edition · REST API with RAG, versioned prompts and AI tracing · <a href="/" style="color:#fff">Open the app</a></p>
+</header>
+<main>
+  <section class="card">
+    <h2>AI model</h2>
+    <div id="status" class="muted">Checking…</div>
+    <div id="ask" class="ask" hidden>
+      <strong>Claude Code was found on this computer.</strong>
+      <div class="muted">Connect to the Claude account you are logged in with? No API key needed. You can change this any time.</div>
+      <div class="row" style="margin-top:8px">
+        <button id="yes">Yes, connect Claude Code</button>
+        <button class="secondary" id="no">Not now</button>
+      </div>
+    </div>
+    <details style="margin-top:12px">
+      <summary>Use an API key instead</summary>
+      <div class="row" style="margin-top:8px">
+        <select id="provider">
+          <option value="ANTHROPIC">Anthropic</option>
+          <option value="OPENAI_COMPATIBLE">OpenAI-compatible (OpenAI, Gemini, OpenRouter, Ollama…)</option>
+          <option value="DEMO">Demo model (offline)</option>
+        </select>
+        <input id="key" type="password" placeholder="API key" autocomplete="off">
+        <input id="model" placeholder="Model (optional)">
+        <input id="base" placeholder="Base URL (OpenAI-compatible)">
+        <button id="connect">Connect</button>
+      </div>
+      <p class="muted">Keys are kept in the server's memory only, never stored in the database or logs.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Try it</h2>
+    <p class="muted">1) Save a master CV with <code>PUT /api/profile</code> (see the API docs), 2) paste a posting here.</p>
+    <textarea id="posting" placeholder="Paste a job posting…"></textarea>
+    <div class="row" style="margin-top:8px"><button id="gen">Generate CV, cover letter and fit check</button><span id="genStatus" class="muted"></span></div>
+    <pre id="out" hidden></pre>
+  </section>
+
+  <section class="card">
+    <h2>For developers</h2>
+    <p><a href="/swagger-ui.html">API documentation (Swagger UI)</a> · <a href="/v3/api-docs">OpenAPI JSON</a> ·
+       <a href="/api/evaluation/retrieval">RAG retrieval benchmark</a> · <a href="/actuator/health">Health</a> · <a href="/actuator/prometheus">Metrics</a></p>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const api = async (path, opts = {}) => {
+  const xsrf = (document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/) || [])[1]; // set in Cognito mode only
+  const headers = { "Content-Type": "application/json", ...(xsrf ? { "X-XSRF-TOKEN": decodeURIComponent(xsrf) } : {}) };
+  const r = await fetch(path, { headers, ...opts });
+  const body = r.headers.get("content-type")?.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(body.detail || body || r.statusText);
+  return body;
+};
+async function refresh() {
+  try {
+    const s = await api("/api/ai/status");
+    $("#status").innerHTML = s.connected ? `<span class="ok">Connected:</span> ${escapeHtml(s.description)}` : `<span class="err">Not connected.</span> Connect a model to generate documents.`;
+    if (!s.connected) {
+      const d = await api("/api/ai/detect");
+      const dismissed = sessionStorage.getItem("cc-dismissed") === "1";
+      $("#ask").hidden = !(d.claudeCodeInstalled && d.autoConnect !== "never" && !dismissed);
+    } else $("#ask").hidden = true;
+  } catch (e) { $("#status").textContent = "Service not reachable: " + e.message; }
+}
+const connect = async body => { try { await api("/api/ai/connect", { method: "POST", body: JSON.stringify(body) }); } catch (e) { alert(e.message); } refresh(); };
+$("#yes").onclick = () => connect({ provider: "CLAUDE_CODE" });
+$("#no").onclick = () => { sessionStorage.setItem("cc-dismissed", "1"); $("#ask").hidden = true; };
+$("#connect").onclick = () => connect({ provider: $("#provider").value, apiKey: $("#key").value || null, model: $("#model").value || null, baseUrl: $("#base").value || null });
+$("#gen").onclick = async () => {
+  $("#genStatus").textContent = "Working… (CV, letter and fit check run in parallel)";
+  try {
+    const j = await api("/api/applications", { method: "POST", body: JSON.stringify({ posting: $("#posting").value }) });
+    $("#out").hidden = false;
+    $("#out").textContent = JSON.stringify({ id: j.id, company: j.company, role: j.role, cvScore: j.cvScore, letterScore: j.letterScore,
+      fit: j.fit && { verdict: j.fit.verdict, score: j.fit.score }, promptVersions: j.promptVersions, summary: j.cv.summary, letter: j.letter.paragraphs }, null, 2);
+    $("#genStatus").textContent = "Saved as " + j.id;
+  } catch (e) { $("#genStatus").textContent = e.message; }
+};
+const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+refresh();
+</script>
+</body>
+</html>

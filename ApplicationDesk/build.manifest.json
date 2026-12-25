@@ -24,6 +24,7 @@
       "name": "app",
       "files": [
         "src/app/prelude.js",
+        "src/platform/service-bridge.js",
         "src/config/constants.js",
         "src/shared/utils.js",
         "src/state/state.js",
@@ -62,6 +63,8 @@
         "src/features/improve.js",
         "src/ui/icons.js",
         "src/features/language.js",
+        "src/features/employer-docs.js",
+        "src/features/cv-layout.js",
         "src/ui/themes.js",
         "src/app/boot.js"
       ]

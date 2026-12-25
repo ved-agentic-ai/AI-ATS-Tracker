@@ -1,0 +1,31 @@
+# Amazon Cognito sign-in (activate together with the aws profile: SPRING_PROFILES_ACTIVE=aws,cognito).
+# COGNITO_* values come from Terraform outputs; the client secret is injected by ECS from AWS Secrets Manager.
+app:
+  security:
+    mode: cognito
+    logout-url: ${COGNITO_LOGOUT_URL:}     # https://<domain>.auth.<region>.amazoncognito.com/logout?client_id=..&logout_uri=..
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          cognito:
+            client-id: ${COGNITO_CLIENT_ID}
+            client-secret: ${COGNITO_CLIENT_SECRET}
+            scope: openid,email
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          cognito:
+            issuer-uri: ${COGNITO_ISSUER_URI}   # https://cognito-idp.<region>.amazonaws.com/<user-pool-id>
+            user-name-attribute: sub
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI}
+server:
+  forward-headers-strategy: framework       # behind the ALB: build https redirect URLs from X-Forwarded-*
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax

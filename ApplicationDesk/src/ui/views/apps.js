@@ -19,7 +19,8 @@ function viewApps(main) {
       sc == null ? h("div", { class: "score-badge", title: "No score yet", text: "–" }) : ring(sc, 52, "list:" + j.id, "CV ATS score"),
       h("div", { style: "min-width:0" },
         h("div", { class: "t", text: j.role || "Untitled role" }),
-        h("div", { class: "m", text: [j.company, j.location, new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(", ") })),
+        h("div", { class: "m", text: [j.company, j.location, new Date(j.createdAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(", ") }),
+        (() => { const L = j.statusLog || [], e = L[L.length - 1]; return e && e.note ? h("div", { class: "job-note small", title: e.note, text: statusLabel(e.to) + ": " + e.note }) : null; })()),
       h("div", { class: "right" },
         statusSelect(j),
         h("button", { class: "btn small danger", onclick: e => {

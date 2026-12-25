@@ -1,0 +1,87 @@
+# Application Desk service. Profiles: (default) H2 in memory · postgres · aws. See README for all variables.
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: application-desk
+  threads:
+    virtual:
+      enabled: true                      # request handling on virtual threads (Java 21)
+  datasource:
+    # DATABASE_URL (PostgreSQL / RDS) wins. Without it: the local H2 database chosen in Settings → Storage
+    # (permanent file in ~/.application-desk by default, or in memory), see LocalStorageEnvironmentPostProcessor.
+    url: ${DATABASE_URL:${APPDESK_LOCAL_DB_URL:jdbc:h2:mem:appdesk;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}}
+    username: ${DATABASE_USERNAME:sa}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    open-in-view: false                  # no lazy loading from controllers
+    hibernate:
+      ddl-auto: none                     # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: always
+    deserialization:
+      fail-on-unknown-properties: false
+
+app:
+  time-zone: ${APP_TIME_ZONE:Europe/Stockholm}
+  security:
+    mode: ${APP_SECURITY_MODE:local}     # local (no sign-in, laptop) | cognito (AWS, see application-cognito.yml)
+    local-user-id: ${APP_LOCAL_USER:local-user}
+  ai:
+    provider: ${AI_PROVIDER:}            # anthropic | openai | claude-code | demo | empty = decide at start-up
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:}
+    base-url: ${AI_BASE_URL:}
+    timeout: ${AI_TIMEOUT:180s}
+    claude-code:
+      executable: ${CLAUDE_CODE_PATH:claude}
+      model: ${CLAUDE_CODE_MODEL:}
+      auto-connect: ${CLAUDE_CODE_AUTO_CONNECT:ask}   # ask | always | never
+  rag:
+    mode: ${RAG_MODE:hybrid}             # bm25 (same as the browser app) | dense | hybrid
+    reranker: ${RAG_RERANKER:none}       # none | lexical | llm
+    mmr-lambda: ${RAG_MMR_LAMBDA:1.0}    # 1.0 = off; ~0.7 adds diversity
+    multi-query: ${RAG_MULTI_QUERY:false}
+    candidates: 30
+    min-similarity: 0.05
+    embedding:
+      provider: ${RAG_EMBEDDING_PROVIDER:local}   # local (offline hashing) | openai-compatible
+      model: ${RAG_EMBEDDING_MODEL:}
+      base-url: ${RAG_EMBEDDING_BASE_URL:}
+      api-key: ${RAG_EMBEDDING_API_KEY:}
+      dimensions: ${RAG_EMBEDDING_DIMENSIONS:1024}
+    evaluation:
+      faithfulness-gate: 0.9
+      context-recall-gate: 0.85
+      retrieval-recall-gate: 0.85
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true                    # /actuator/health/liveness and /readiness for ECS / Kubernetes
+  metrics:
+    tags:
+      application: application-desk
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    com.applicationdesk: INFO

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chat-route",
+  "title": "chat.route output",
+  "type": "object",
+  "required": [
+    "action"
+  ],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "answer",
+        "edit_cv",
+        "edit_letter",
+        "layout"
+      ]
+    },
+    "instruction": {
+      "type": "string"
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "flow": {
+          "type": "boolean"
+        },
+        "compact": {
+          "type": "boolean"
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "reply": {
+      "type": "string"
+    }
+  }
+}

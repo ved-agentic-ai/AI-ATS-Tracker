@@ -13,9 +13,34 @@ async function saveFile(filename, blob) {
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 const safeName = s => String(s || "").trim().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "");
+// F-EXP-UNICODE: Unicode font files for the PDF, loaded once and only when a document needs them (see fonts/README.md).
+let pdfFontsPromise = null;
+function pdfFontBase() {
+  const m = document.querySelector('meta[name="appdesk-server"]');
+  return m ? "/fonts/" : new URL("fonts/", location.href).href;
+}
+function loadPdfFonts() {
+  if (!pdfFontsPromise) {
+    const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+    const get = f => fetch(pdfFontBase() + f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.arrayBuffer(); }).then(b64);
+    pdfFontsPromise = Promise.all(["LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf"].map(get))
+      .then(([regular, bold, italic]) => ({ regular, bold, italic }))
+      .catch(e => { pdfFontsPromise = null; console.warn("PDF fonts unavailable; special characters fall back to the closest letter.", e); return null; });
+  }
+  return pdfFontsPromise;
+}
+// Options for one PDF: fonts only if this CV / letter has characters the standard font lacks.
+async function pdfOpts(kind, cv, letter) {
+  const text = JSON.stringify(kind === "cv" ? cv : [cv && cv.name, cv && cv.title, cv && cv.contacts, letter]);
+  if (!DESK.needsUnicode(text)) return {};
+  const fonts = await loadPdfFonts();
+  S.ui.pdfFontMissing = !fonts;
+  return fonts ? { fonts } : {};
+}
 async function buildPdf(kind, cv, letter) {
   await loadScript(LIBS.jspdf);
-  return kind === "cv" ? DESK.renderCV(window.jspdf.jsPDF, cv) : DESK.renderLetter(window.jspdf.jsPDF, cv, letter);
+  const opts = await pdfOpts(kind, cv, letter);
+  return kind === "cv" ? DESK.renderCV(window.jspdf.jsPDF, cv, opts) : DESK.renderLetter(window.jspdf.jsPDF, cv, letter, opts);
 }
 async function downloadPdf(kind, job) {
   const cv = job ? job.cv : S.master.cv;
@@ -56,6 +81,7 @@ async function renderPreview() {
     }
     if (seq !== previewSeq || !document.body.contains(box)) return;
     box.textContent = ""; pages.forEach(c => box.append(c));
+    if (kind === "cv" && !isM) { S.ui.pageCount = pdf.numPages; const pc = $("#cv-pages"); if (pc) pc.textContent = " · " + pdf.numPages + " page" + (pdf.numPages > 1 ? "s" : ""); }
   } catch (e) {
     if (seq === previewSeq) { box.textContent = ""; box.append(h("p", { class: "muted small", text: "The preview couldn’t load. You can still download the PDF." })); }
   }

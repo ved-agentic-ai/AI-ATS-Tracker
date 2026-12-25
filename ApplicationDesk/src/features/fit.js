@@ -16,7 +16,7 @@ async function runFit(j) {
   if (!AI.ready()) { toast(claudeErr({ code: "no_ai" })); return; }
   const ctl = new AbortController();
   S.ui.busy = { key: "fit:" + j.id, ctl }; renderView();
-  try { const old = j.fit; j.fit = normFit(await AIService.json("fit.assess", fitPrompt(j.cv, j.description || ""), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
+  try { const old = j.fit; j.fit = normFit(await AIService.json("fit.assess", fitPrompt(j.cv, postingWithDocs(j, 25000)), { signal: ctl.signal })); if (old) j.fit.gaps.forEach(g => { const o = (old.gaps || []).find(x => x.point === g.point); if (o && o.answer) g.answer = o.answer; }); saveJob(j); }
   catch (e) { const m = claudeErr(e); if (m) toast(m); }
   S.ui.busy = null; renderView();
 }
@@ -25,7 +25,7 @@ async function suggestGapAnswer(j, gi) {
   const key = "gap:" + j.id + ":" + gi, ctl = new AbortController();
   S.ui.busy = { key, ctl }; renderView();
   try {
-    const prompt = renderPrompt("fit.gap-answer", { truth: TRUTH, gap: g.point, draft: g.answer || "(none)", posting: (j.description || "").slice(0, 12000), cv: cvText(j.cv) });
+    const prompt = renderPrompt("fit.gap-answer", { truth: TRUTH, gap: g.point, draft: g.answer || "(none)", posting: postingWithDocs(j, 12000), cv: cvText(j.cv) });
     const t = await AIService.text("fit.gap-answer", withKB(prompt, g.point + " " + (j.description || "").slice(0, 400), 6), { signal: ctl.signal });
     g.answer = t.trim(); saveJob(j);
   } catch (e) { const m = claudeErr(e); if (m) toast(m); }

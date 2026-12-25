@@ -173,13 +173,38 @@ function renderRail() {
   const nt = rail.querySelector(".folders"); if (nt) nt.scrollTop = scroll;
   updateSaveState();
 }
+// Where the work is being kept, in words the user understands (F-STORE-02). Shown in the header on every screen.
+// tone: "ok" (permanent), "warn" (temporary: lost on restart / not saved), "busy" (still loading)
+function storageInfo() {
+  const st = typeof window !== "undefined" ? window.__appdeskStorage : null;
+  if (typeof window !== "undefined" && window.__appdeskServer) {
+    if (!st) return { tone: "busy", text: "Service storage", title: "Checking where the service stores your data…" };
+    // A pending switch is marked with ↻ (the full sentence is in the tooltip and in Settings).
+    const mark = st.restartRequired ? " ↻" : "";
+    const next = st.restartRequired ? " After a restart it switches to " + (st.selected === "file" ? "permanent storage on this computer." : "temporary storage.") : "";
+    if (st.active === "file") return { tone: "ok", text: "Saved on this computer" + mark, title: "Permanent: saved in a database file in " + st.location + "." + next, detail: "Permanent: kept when the service restarts." + next };
+    if (st.active === "memory") return { tone: "warn", text: "Temporary · cleared on restart" + mark, title: "The service keeps your data in memory only; it is gone when the service stops." + (next || " Switch to permanent storage in Settings → Storage."), detail: "Everything is gone when the service stops." + (next || " Choose “On this computer” below to keep your work.") };
+    return { tone: "ok", text: "Saved in the server database", title: st.location || "Server database" };
+  }
+  if (Store.mode === "cloud") return { tone: "ok", text: "Saved to your Claude account", title: "Permanent: saved to your Claude account (and a copy in this browser)" };
+  if (Store.mode === "local") return { tone: "ok", text: "Saved in this browser", title: "Saved in this browser’s storage on this device. Use Settings → Backup to keep a copy." };
+  if (Store.mode === "loading") return { tone: "busy", text: "Loading…", title: "" };
+  return { tone: "warn", text: "Not saved", title: "This browser does not allow saving here. Download a backup in Settings." };
+}
+function storageChip() {
+  const i = storageInfo();
+  return h("button", { class: "tb-store " + i.tone, id: "tb-store", title: i.title, "aria-label": "Storage: " + i.text + ". " + i.title,
+    onclick: () => { S.view = "settings"; render(); setTimeout(() => { const el = $("#storage-card"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50); } },
+    icon("database", 15), h("span", { class: "tb-store-t", text: i.text }));
+}
+
 function updateSaveState() {
   const el = $("#save-state"); if (!el) return;
   el.textContent = "";
   let cls = "", txt;
   if (S.save.error) { cls = "err"; txt = S.save.error; }
   else if (!S.loaded) { cls = "busy"; txt = "Loading…"; }
-  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : "Saved to your account"; }
+  else if (Store.mode === "cloud") { const b = Store.busy(); cls = b ? "busy" : ""; txt = b ? "Saving…" : window.__appdeskServer ? (window.__appdeskStorage && window.__appdeskStorage.active === "memory" ? "Saved (temporary)" : "Saved to the service") : "Saved to your account"; }
   else if (Store.mode === "local") txt = "Saved in this browser";
   else { cls = "err"; txt = Store.mode === "unreachable" ? "Saved data unreachable" : "Changes aren’t saved here"; }
   if (Store.fromMirror && !S.save.error) { cls = "busy"; txt = "Showing your local copy"; }
@@ -188,10 +213,57 @@ function updateSaveState() {
 }
 function statusSelect(j) {
   const sel = h("select", { class: "status st-" + (j.status || "saved"), "aria-label": "Application status", onclick: e => e.stopPropagation(),
-    onchange: e => { j.status = e.target.value; if (j.status === "applied" && !j.appliedAt) j.appliedAt = Date.now(); saveJob(j); render(); } },
+    onchange: e => { setStatus(j, e.target.value); } },
     STATUSES.map(([v, l]) => h("option", { value: v, text: l })));
   sel.value = j.status || "saved";
   return sel;
+}
+// F-STATUS-NOTE: every status change is logged (j.statusLog) and offers an optional note: why it was closed, who
+// called, the interview date… Skipping keeps the change without a note.
+function setStatus(j, status) {
+  const from = j.status || "saved";
+  if (status === from) return;
+  j.status = status;
+  if (status === "applied" && !j.appliedAt) j.appliedAt = Date.now();
+  (j.statusLog || (j.statusLog = [])).push({ from, to: status, at: Date.now(), note: "" });
+  saveJob(j);
+  S.ui.statusNote = { jobId: j.id, i: j.statusLog.length - 1 };
+  render();
+  setTimeout(() => { const t = $("#status-note"); if (t) t.focus(); }, 0);
+}
+const statusLabel = v => (STATUSES.find(s => s[0] === v) || [, v])[1];
+function statusNoteModal() {
+  const x = S.ui.statusNote; if (!x) return null;
+  const j = S.jobs.find(k => k.id === x.jobId), e = j && j.statusLog && j.statusLog[x.i];
+  if (!e) { S.ui.statusNote = null; return null; }
+  const close = save => {
+    if (save) { e.note = ($("#status-note") || { value: "" }).value.trim(); saveJob(j); if (e.note) toast("Note saved."); }
+    S.ui.statusNote = null; render();
+  };
+  const hints = { rejected: "Why was it closed? (e.g. rejected after the interview, position filled, I withdrew)", interview: "Interview date, who you meet, what to prepare…", offer: "Salary, start date, deadline to answer…", applied: "Where or how you applied, reference number…", saved: "Anything to remember…" };
+  return h("div", { class: "modal-bg", onclick: ev => { if (ev.target === ev.currentTarget) close(false); } },
+    h("div", { class: "modal small-modal", role: "dialog", "aria-modal": "true", "aria-label": "Add a note to the status change" },
+      h("div", { class: "modal-head" }, h("h2", { text: "Marked as " + statusLabel(e.to) }), h("button", { class: "icon-btn", "aria-label": "Close", onclick: () => close(false) }, "×")),
+      h("div", { class: "modal-body stack", style: "display:flex;flex-direction:column;gap:10px" },
+        h("p", { class: "muted small", style: "margin:0", text: (j.role || "Application") + (j.company ? " at " + j.company : "") + " · " + statusLabel(e.from) + " → " + statusLabel(e.to) + ". A note is optional." }),
+        h("label", { class: "field" }, "Note (optional)", h("textarea", { id: "status-note", rows: "3", placeholder: hints[e.to] || hints.saved, value: e.note || "",
+          onkeydown: ev => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) close(true); if (ev.key === "Escape") close(false); } })),
+        h("div", { class: "actions" }, h("button", { class: "btn primary", onclick: () => close(true) }, "Save note"), h("button", { class: "btn", onclick: () => close(false) }, "Skip")))));
+}
+// Status history with notes, newest first (application page).
+function statusHistory(j) {
+  const L = (j.statusLog || []).slice().reverse();
+  if (!L.length) return null;
+  const last = L[0];
+  return h("details", { class: "status-hist" },
+    h("summary", null, h("span", { class: "sdot st-" + last.to }), h("span", { text: " " + statusLabel(last.to) + " · " + new Date(last.at).toLocaleDateString([], { day: "numeric", month: "short" }) }),
+      last.note ? h("span", { class: "muted", text: " — " + (last.note.length > 80 ? last.note.slice(0, 80) + "…" : last.note) }) : null,
+      h("span", { class: "muted small", text: L.length > 1 ? "  ·  history (" + L.length + ")" : "" })),
+    h("ol", null, L.map(e => h("li", null,
+      h("strong", { text: statusLabel(e.from) + " → " + statusLabel(e.to) }),
+      h("span", { class: "muted small", text: " · " + new Date(e.at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) }),
+      e.note ? h("div", { class: "small", text: e.note }) : null,
+      h("button", { class: "btn small ghost", onclick: () => { S.ui.statusNote = { jobId: j.id, i: j.statusLog.indexOf(e) }; render(); } }, e.note ? "Edit note" : "Add note")))));
 }
 function renderView() {
   const main = $("#main"); main.textContent = "";
@@ -202,6 +274,7 @@ function renderView() {
   if (!AI.ready() && S.view !== "settings" && S.view !== "master" && S.view !== "work") main.prepend(h("div", { class: "notice warn" }, AI.framed ? "Claude isn’t available right now, so generating is off. Reload the page to allow it. " : "No AI model is connected yet. Add your API key (Claude, OpenAI, Gemini, OpenRouter or a local model) to start. ", h("a", { href: "#settings" }, AI.framed ? "Settings" : "Add your key")));
   main.prepend(topBar());
   const mod = exportModal(); if (mod) main.append(mod);
+  const sn = statusNoteModal(); if (sn) main.append(sn);
   if ($("#preview")) schedulePreview(0);
 }
 
