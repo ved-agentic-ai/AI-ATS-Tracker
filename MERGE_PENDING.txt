@@ -1,6 +1,0 @@
-MERGE PENDING
-=============
-Branch: feature/spec-driven-architecture
-Status: Ready, not yet merged into main.
-
-Note: Merging feature/spec-driven-architecture into main is still pending.

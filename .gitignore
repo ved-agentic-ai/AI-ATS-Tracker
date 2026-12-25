@@ -8,3 +8,4 @@ dist/
 __pycache__/
 .pytest_cache/
 test-results/
+ApplicationDesk/my-work-projects.json
